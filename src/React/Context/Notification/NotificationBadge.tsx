@@ -42,8 +42,6 @@ const NotificationBadge: React.FC<NotificationBadgeProps> = ({ section, itemId =
         }
     }
 
-    console.log('NotificationBadge section:', section);
-    console.log('NotificationBadge count:', count);
     if (!count || count <= 0) return null;
 
     const display = count > 99 ? '99+' : String(count);

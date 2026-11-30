@@ -24,7 +24,6 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
         async (evt: ChangeEvent<UserLoggedInEvent>) => {
             try {
                 if (!isUserEvent(evt.data.userTag, evt.data.connectionId)) return;
-                console.log('Handling user login event for connection ID:', evt.data.connectionId);
                 dispatch({ type: UserActionType.AddConnectionId, payload: { connectionId: evt.data.connectionId } });
 
                 await window.electron.sendRequestAsync(new AddUserConnectionIdCommand(evt.data.connectionId));
@@ -56,7 +55,6 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
 
     function isUserEvent(tag: string, id: string): boolean {
         if (user?.userTag !== tag || user.connectionId === id) {
-            console.log('User event for different userTag received, ignoring.');
             return false;
         }
         return true;

@@ -28,7 +28,6 @@ export const ContactProvider: React.FC<{ children: React.ReactNode }> = ({ child
         try {
             const loadedContacts = await syncFriends();
             contactDispatch({type: ContactActionType.Initialize, payload: loadedContacts});
-            console.log("Contacts loaded from new provider:", loadedContacts);
         } catch (error) {
             console.error("Error loading contacts:", error);
         }

@@ -182,8 +182,7 @@ export class MessageReceiver implements IMessageReceiver {
         if (!group) return true;
         if (group.lifecycle === GroupLifecycle.Left) return false;
 
-        const user = await this.userRepository.get(true);
-        if (user.connectionIds?.some((connection) => connection.connectionId === senderId)) return true;
+        if (await this.isOwnDevice(senderId)) return true;
 
         if (await this.chatStore.getChat(chatId)) {
             const chat = await this.chatStore.getChatWithMembers(chatId);
@@ -194,6 +193,11 @@ export class MessageReceiver implements IMessageReceiver {
         if (!syncResult.success || syncResult.data.halted || syncResult.data.stalledAt !== null) return false;
 
         return [...syncResult.data.state.members.values()].some((member) => member.connectionIds.includes(senderId));
+    }
+
+    private async isOwnDevice(senderId: string): Promise<boolean> {
+        const user = await this.userRepository.get(true);
+        return user.connectionIds?.some((connection) => connection.connectionId === senderId) ?? false;
     }
 
     private async handleChatMessage(message: ServerMessage, payload: MessagePayload): Promise<void> {
@@ -249,6 +253,8 @@ export class MessageReceiver implements IMessageReceiver {
     }
 
     private async notifyMessage(senderId: string, payload: MessagePayload, mediaCount: number): Promise<void> {
+        if (await this.isOwnDevice(senderId)) return;
+
         const chat = await this.chatStore.getChatWithMembers(payload.chatId);
         if (chat.muted) return;
 
