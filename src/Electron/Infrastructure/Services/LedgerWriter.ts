@@ -14,7 +14,7 @@ import { ILedgerSyncService } from '#electron/Application/Contracts/Services/ILe
 import { LEDGER_TOKEN_ORIGIN } from '#electron/Application/Contracts/Services/IBlindTokenService';
 import { IPrivateTokenRepository } from '#electron/Application/Contracts/Repositories/IPrivateTokenRepository';
 import { KeyChanges, KeyGrant } from '#electron/Domain/Protocol/KeyChanges';
-import { DeviceLeftOperation, GroupClosedOperation, LedgerOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { DeviceLeftOperation, GroupClosedOperation, LedgerOperation, PrivilegeChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { GroupState } from '#electron/Domain/Projections/GroupState';
 import { keyChangesFor } from '#electron/Domain/Services/GroupReducer';
 import { buildOperationSigningInput, buildSigningInput, encryptPayload, hashEvent, signOuter } from '../Crypto/LedgerCodec.js';
@@ -122,6 +122,10 @@ export class LedgerWriter implements ILedgerWriter {
         return Result.fail(new ErrorMessage('LedgerWriter', 'Gave up appending after repeated conflicts.'));
     }
 
+    public appendHandOver(groupId: string, operation: PrivilegeChangedOperation, state: GroupState): Promise<Result<void>> {
+        return this.appendAt(groupId, state.version, state.headHash, operation, keyChangesFor(state, operation));
+    }
+
     public async appendDeviceLeft(groupId: string, operation: DeviceLeftOperation): Promise<Result<void>> {
         const keyChanges = keyChangesFor(new GroupState(groupId), operation);
 
@@ -132,28 +136,40 @@ export class LedgerWriter implements ILedgerWriter {
             const head = await this.ledgerProvider.getHead(groupId, readProof(groupId, writeKey));
             if (!head.success) return Result.fail(head.errorMessage);
 
-            const sealed = await this.seal(groupId, head.data.version + 1, head.data.hash, operation, keyChanges);
-            if (!sealed.success) return Result.fail(sealed.errorMessage);
-
-            const result = await this.ledgerProvider.appendEvent(
-                groupId,
-                new LedgerAppend(
-                    head.data.version,
-                    head.data.hash,
-                    sealed.data.payload,
-                    sealed.data.writeKey.publicKey,
-                    sealed.data.signature,
-                    [],
-                    [],
-                    keyChanges.removed.map(fromBase64),
-                    [],
-                ),
-            );
+            const result = await this.appendAt(groupId, head.data.version, head.data.hash, operation, keyChanges);
 
             if (result.success || !isLedgerConflict(result)) return result;
         }
 
         return Result.fail(new ErrorMessage('LedgerWriter', 'Gave up appending after repeated conflicts.'));
+    }
+
+    private async appendAt(
+        groupId: string,
+        version: number,
+        headHash: Buffer,
+        operation: LedgerOperation,
+        keyChanges: KeyChanges,
+    ): Promise<Result<void>> {
+        const sealed = await this.seal(groupId, version + 1, headHash, operation, keyChanges);
+        if (!sealed.success) return Result.fail(sealed.errorMessage);
+
+        const { payload, writeKey, signature } = sealed.data;
+
+        return this.ledgerProvider.appendEvent(
+            groupId,
+            new LedgerAppend(
+                version,
+                headHash,
+                payload,
+                writeKey.publicKey,
+                signature,
+                keyChanges.added.map(fromBase64),
+                keyChanges.invites.map(toLedgerGrant),
+                keyChanges.removed.map(fromBase64),
+                keyChanges.roles.map(toLedgerGrant),
+            ),
+        );
     }
 
     private async takePrivateToken(): Promise<Buffer | null> {

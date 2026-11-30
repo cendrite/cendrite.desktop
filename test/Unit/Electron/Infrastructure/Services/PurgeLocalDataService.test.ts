@@ -3,7 +3,10 @@ import { PurgeLocalDataService } from '../../../../../src/Electron/Infrastructur
 import { Group } from '../../../../../src/Electron/Domain/Entities/Group.js';
 import { GroupLifecycle } from '../../../../../src/Electron/Domain/Enums/GroupLifecycle.js';
 import { LedgerOperationType } from '../../../../../src/Electron/Domain/Enums/LedgerOperationType.js';
-import { DeviceLeftOperation } from '../../../../../src/Electron/Domain/Protocol/LedgerOperation.js';
+import { GroupMember } from '../../../../../src/Electron/Domain/Projections/GroupMember.js';
+import { GroupState } from '../../../../../src/Electron/Domain/Projections/GroupState.js';
+import { DeviceLeftOperation, PrivilegeChangedOperation } from '../../../../../src/Electron/Domain/Protocol/LedgerOperation.js';
+import { ChatPrivileges } from '../../../../../src/Shared/Enums/ChatPrivileges.js';
 import { ErrorMessage } from '../../../../../src/Shared/Result/ErrorMessage.js';
 import { Result } from '../../../../../src/Shared/Result/Result.js';
 
@@ -16,9 +19,31 @@ interface Setup {
     isInvite?: boolean;
     append?: () => Promise<Result<void>>;
     device?: { connectionId: string } | null;
+    privilege?: ChatPrivileges;
+    state?: GroupState;
+    halted?: { version: number; reason: string } | null;
+    stalledAt?: number | null;
+    handOver?: () => Promise<Result<void>>;
 }
 
-function setup({ groups = {}, isInvite = false, append = async () => Result.success(), device = { connectionId: 'alice-laptop' } }: Setup = {}) {
+function stateWith(alice: ChatPrivileges | null, bob: ChatPrivileges = ChatPrivileges.Member) {
+    const state = new GroupState(GROUP_A);
+    if (alice !== null) state.members.set('alice', new GroupMember('alice', 'Alice', alice, 1, [Buffer.from('alice-key').toString('base64')]));
+    state.members.set('bob', new GroupMember('bob', 'Bob', bob, 2, ['bob-key']));
+    return state;
+}
+
+function setup({
+    groups = {},
+    isInvite = false,
+    append = async () => Result.success(),
+    device = { connectionId: 'alice-laptop' },
+    privilege = ChatPrivileges.Member,
+    state = stateWith(ChatPrivileges.Member, ChatPrivileges.Owner),
+    halted = null,
+    stalledAt = null,
+    handOver = async () => Result.success(),
+}: Setup = {}) {
     const order: string[] = [];
     const eventRepository = cleared();
     const mediaStore = cleared();
@@ -30,9 +55,13 @@ function setup({ groups = {}, isInvite = false, append = async () => Result.succ
     const groupRepository = {
         ...cleared(),
         getIds: vi.fn(async () => Object.keys(groups)),
-        get: vi.fn(async (groupId: string) => new Group(groupId, groups[groupId])),
+        get: vi.fn(async (groupId: string) => Object.assign(new Group(groupId, groups[groupId]), { privilege })),
     };
     const ledgerWriter = {
+        appendHandOver: vi.fn(async (_groupId: string, _operation: PrivilegeChangedOperation, _state: GroupState) => {
+            order.push('hand over');
+            return handOver();
+        }),
         appendDeviceLeft: vi.fn(async (_groupId: string, _operation: DeviceLeftOperation) => {
             order.push('leave');
             return append();
@@ -48,11 +77,12 @@ function setup({ groups = {}, isInvite = false, append = async () => Result.succ
         { accountScoped: () => [] } as never,
         groupKeyRepository as never,
         groupRepository as never,
-        cleared() as never,
+        { ...cleared(), getAll: vi.fn(async () => []) } as never,
         cleared() as never,
         eventRepository as never,
         mediaStore as never,
         ledgerWriter as never,
+        { replay: vi.fn(async () => ({ state, rejected: [], verified: [], halted, stalledAt })) } as never,
     );
 
     return { sut, order, eventRepository, mediaStore, groupKeyRepository, ledgerWriter };
@@ -147,5 +177,81 @@ describe('purging local data', () => {
 
         expect(ledgerWriter.appendDeviceLeft).not.toHaveBeenCalled();
         expect(groupKeyRepository.deleteAll).toHaveBeenCalledOnce();
+    });
+});
+
+describe('handing over ownership before leaving', () => {
+    const groups = { [GROUP_A]: GroupLifecycle.Active };
+    const privilege = ChatPrivileges.Owner;
+
+    test('promotes a successor before the only owner removes their last device', async () => {
+        const state = stateWith(ChatPrivileges.Owner);
+        const { sut, order, ledgerWriter } = setup({ groups, privilege, state });
+
+        await sut.purgeLocalData();
+
+        expect(order).toEqual(['hand over', 'leave', 'wipe']);
+        const [groupId, operation, handOverState] = ledgerWriter.appendHandOver.mock.calls[0];
+        expect(groupId).toBe(GROUP_A);
+        expect(operation.authorTag).toBe('alice');
+        expect(operation.userTag).toBe('bob');
+        expect(operation.privilege).toBe(ChatPrivileges.Owner);
+        expect(handOverState).toBe(state);
+    });
+
+    test('leaves without a promotion when another owner remains', async () => {
+        const { sut, order } = setup({ groups, privilege, state: stateWith(ChatPrivileges.Owner, ChatPrivileges.Owner) });
+
+        await sut.purgeLocalData();
+
+        expect(order).toEqual(['leave', 'wipe']);
+    });
+
+    test('keeps its key in the group but still wipes when the promotion fails', async () => {
+        const { sut, order } = setup({
+            groups,
+            privilege,
+            state: stateWith(ChatPrivileges.Owner),
+            handOver: async () => Result.fail(new ErrorMessage('Conflict', 'stale')),
+        });
+
+        await sut.purgeLocalData();
+
+        expect(order).toEqual(['hand over', 'wipe']);
+    });
+
+    test.each([
+        ['halted', { halted: { version: 2, reason: 'broken' } }],
+        ['stalled', { stalledAt: 2 }],
+        ['not listing this member', { state: stateWith(null) }],
+    ])('with a log that is %s, an owner keeps their key and a member still leaves', async (_, log) => {
+        const owner = setup({ groups, state: stateWith(ChatPrivileges.Owner), ...log, privilege: ChatPrivileges.Owner });
+        const member = setup({ groups, state: stateWith(ChatPrivileges.Member), ...log, privilege: ChatPrivileges.Member });
+
+        await owner.sut.purgeLocalData();
+        await member.sut.purgeLocalData();
+
+        expect(owner.order).toEqual(['wipe']);
+        expect(member.order).toEqual(['leave', 'wipe']);
+    });
+
+    test('does not leave or block the wipe when the promotion hangs', async () => {
+        vi.useFakeTimers();
+        try {
+            const { sut, order } = setup({
+                groups,
+                privilege,
+                state: stateWith(ChatPrivileges.Owner),
+                handOver: () => new Promise(() => undefined),
+            });
+
+            const purge = sut.purgeLocalData();
+            await vi.advanceTimersByTimeAsync(5_000);
+            await purge;
+
+            expect(order).toEqual(['hand over', 'wipe']);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
