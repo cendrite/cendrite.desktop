@@ -18,6 +18,7 @@ import { GroupEpochKey } from '../../../../../src/Electron/Domain/Encryption/Gro
 import { GroupWriteKey } from '../../../../../src/Electron/Domain/Encryption/GroupWriteKey.js';
 import { Group } from '../../../../../src/Electron/Domain/Entities/Group.js';
 import { LedgerEventRecord } from '../../../../../src/Electron/Domain/Entities/LedgerEventRecord.js';
+import { GroupMember } from '../../../../../src/Electron/Domain/Projections/GroupMember.js';
 import { GroupState } from '../../../../../src/Electron/Domain/Projections/GroupState.js';
 import {
     DeviceLeftOperation,
@@ -638,5 +639,48 @@ describe('a device leaving', () => {
 
         expect((await writer().appendDeviceLeft(GROUP_ID, operation())).success).toBe(false);
         expect(provider.appends).toHaveLength(0);
+    });
+});
+
+describe('handing over ownership', () => {
+    const bobKey = Buffer.alloc(32, 0xb2);
+
+    function handOver() {
+        const state = new GroupState(GROUP_ID);
+        state.version = 4;
+        state.headHash = Buffer.alloc(32, 0x5a);
+        state.members.set('bob', new GroupMember('bob', 'Bob', ChatPrivileges.Member, 2, [bobKey.toString('base64')]));
+
+        let syncs = 0;
+        const writer = new LedgerWriter(
+            provider,
+            keyRepository,
+            groupRepository(new Group(GROUP_ID)),
+            syncService(state, () => syncs++),
+            ledgerIdentity,
+            wallet(),
+            tokenManager(),
+        );
+        const operation = new PrivilegeChangedOperation('alice', 'bob', ChatPrivileges.Owner);
+
+        return { run: () => writer.appendHandOver(GROUP_ID, operation, state), syncs: () => syncs };
+    }
+
+    test('appends on the replayed head without touching local state', async () => {
+        const { run, syncs } = handOver();
+
+        expect((await run()).success).toBe(true);
+
+        expect(syncs()).toBe(0);
+        expect(provider.appends[0].expectedVersion).toBe(4);
+        expect(provider.appends[0].previousHash).toEqual(Buffer.alloc(32, 0x5a));
+        expect(provider.appends[0].rolesChanged).toEqual([{ publicKey: bobKey, role: WriteKeyRole.Owner }]);
+    });
+
+    test('does not retry a conflict, because the successor was chosen from an old head', async () => {
+        provider.conflictsLeft = 1;
+
+        expect((await handOver().run()).success).toBe(false);
+        expect(provider.appends).toHaveLength(1);
     });
 });

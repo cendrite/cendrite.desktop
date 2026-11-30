@@ -11,9 +11,13 @@ import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMedia
 import { IProtocolStore } from '../Interfaces/IProtocolStore.js';
 import { IOutboxRepository } from '../Interfaces/IOutboxRepository.js';
 import { ISettingsRegistry } from '#electron/Application/Contracts/Services/ISettingsRegistry';
+import { ILedgerReplayService } from '#electron/Application/Contracts/Services/ILedgerReplayService';
 import { ILedgerWriter } from '#electron/Application/Contracts/Services/ILedgerWriter';
+import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
-import { DeviceLeftOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { DeviceLeftOperation, PrivilegeChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { successorFor } from '#electron/Domain/Services/GroupSuccession';
+import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 
 const LEAVE_GROUPS_TIMEOUT_MS = 5_000;
 
@@ -32,6 +36,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         private readonly eventRepository: IOutboxRepository,
         private readonly mediaStore: IMediaStore,
         private readonly ledgerWriter: ILedgerWriter,
+        private readonly ledgerReplayService: ILedgerReplayService,
     ) { }
 
     public async purgeLocalData(): Promise<void> {
@@ -90,9 +95,31 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         const writeKey = await this.groupKeyRepository.getWriteKey(groupId);
         if (!writeKey || writeKey.isInvite) return;
 
-        const operation = new DeviceLeftOperation(userTag, writeKey.publicKey.toString('base64'), connectionId);
+        const writeKeyPublic = writeKey.publicKey.toString('base64');
+
+        if (!(await this.handOver(group, userTag, writeKeyPublic))) {
+            console.warn(`PurgeLocalDataService: kept this device's key in group ${groupId}, ownership could not be handed over`);
+            return;
+        }
+
+        const operation = new DeviceLeftOperation(userTag, writeKeyPublic, connectionId);
         const result = await this.ledgerWriter.appendDeviceLeft(groupId, operation);
 
         if (!result.success) console.warn(`PurgeLocalDataService: could not leave group ${groupId}: ${result.errorMessage.message}`);
+    }
+
+    private async handOver(group: Group, userTag: string, writeKeyPublic: string): Promise<boolean> {
+        const events = await this.ledgerLogRepository.getAll(group.groupId);
+        const { state, halted, stalledAt } = await this.ledgerReplayService.replay(group.groupId, events);
+
+        if (halted !== null || stalledAt !== null || !state.members.has(userTag)) return group.privilege !== ChatPrivileges.Owner;
+
+        const successor = successorFor(state, userTag, writeKeyPublic);
+        if (!successor) return true;
+
+        const operation = new PrivilegeChangedOperation(userTag, successor.userTag, ChatPrivileges.Owner);
+        const result = await this.ledgerWriter.appendHandOver(group.groupId, operation, state);
+
+        return result.success;
     }
 }
