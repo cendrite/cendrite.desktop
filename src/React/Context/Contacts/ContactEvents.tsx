@@ -63,7 +63,6 @@ export function useContactEvents(
         async (evt: ChangeEvent<UserLoggedInEvent>) => {
             try {
                 if (!isContactEvent(evt.data.userTag)) return;
-                console.log(`Contact ${evt.data.userTag} logged in with connection ID ${evt.data.connectionId}`);
                 dispatch({
                     type: ContactActionType.AddConnectionId,
                     payload: { id: evt.data.userTag, connectionId: evt.data.connectionId },
@@ -80,7 +79,6 @@ export function useContactEvents(
         async (evt: ChangeEvent<UserLoggedOutEvent>) => {
             try {
                 if (!isContactEvent(evt.data.userTag)) return;
-                console.log(`Contact ${evt.data.userTag} logged out with connection ID ${evt.data.connectionId}`);
                 dispatch({
                     type: ContactActionType.RemoveConnectionId,
                     payload: { id: evt.data.userTag, connectionId: evt.data.connectionId },
@@ -100,7 +98,6 @@ export function useContactEvents(
 
     function isContactEvent(tag: string): boolean {
         if(!getById(contacts, tag)) {
-            console.log('Contact event for unknown contact received, ignoring.');
             return false;
         }
         return true;

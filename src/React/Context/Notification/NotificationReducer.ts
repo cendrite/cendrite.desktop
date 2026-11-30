@@ -30,8 +30,6 @@ export function reducer(state: NotificationState, action: NotificationAction): N
 
     switch (action.type) {
         case NotificationActionType.RemoveChat: {
-            const chat = state.chatNotifications.find((n) => n.chatId === action.payload.chatId);
-            if(!chat) console.log('Chat notification not found for removal:', action.payload.chatId);
             const chatNotifications = state.chatNotifications.filter((n) => n.chatId !== action.payload.chatId);
 
             if (chatNotifications.length === state.chatNotifications.length) return state;

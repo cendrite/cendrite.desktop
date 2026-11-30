@@ -80,7 +80,6 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     };
 
     const onDeclineFriendRequest = async () => {
-        console.log(friendTag);
         const result = await window.electron.sendRequestAsync(new DeclineFriendRequestCommand(friendTag));
         if (result.success) {
             setFriendAdded(false);
