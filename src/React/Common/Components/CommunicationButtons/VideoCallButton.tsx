@@ -8,10 +8,8 @@ interface VideoCallButtonProps {
     className?: string;
 }
 
-const VideoCallButton: React.FC<VideoCallButtonProps> = ({withText, contact, className = ""}) => {
-    const handleVideoCall = () => {
-        console.log(contact)
-    };
+const VideoCallButton: React.FC<VideoCallButtonProps> = ({withText, className = ""}) => {
+    const handleVideoCall = () => { };
 
     return (
         <button

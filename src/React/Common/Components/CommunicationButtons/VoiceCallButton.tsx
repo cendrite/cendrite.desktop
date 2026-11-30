@@ -8,10 +8,8 @@ interface VoiceCallButtonProps {
     className?: string;
 }
 
-const VoiceCallButton: React.FC<VoiceCallButtonProps> = ({contact, withText, className = ""}) => {
-    const handleVoiceCall = () => {
-        console.log("Voice call to contact:", contact);
-    };
+const VoiceCallButton: React.FC<VoiceCallButtonProps> = ({withText, className = ""}) => {
+    const handleVoiceCall = () => { };
 
     return (
         <button

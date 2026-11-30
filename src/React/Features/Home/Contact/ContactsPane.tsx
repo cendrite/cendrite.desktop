@@ -10,7 +10,6 @@ import { TrayIcon, UserPlusIcon } from '@phosphor-icons/react';
 
 export const ContactsPane: React.FC = () => {
     const { contacts } = useContacts();
-    console.log(contacts.length);
     const { pendingContacts } = usePendingContacts();
     const [isSearchUserModalOpen, setIsSearchUserModalOpen] = useState(false);
     const [requestListToggled, setRequestListToggled] = useState(false);

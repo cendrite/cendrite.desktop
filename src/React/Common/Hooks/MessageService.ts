@@ -40,7 +40,6 @@ export function useMessageService() {
             );
 
             if (msg) {
-                console.log('Sent message:', msg);
                 chatDispatch({ type: ChatActionType.AddMessage, payload: msg });
             }
         },
