@@ -17,6 +17,7 @@ export function groupStateHash(state: GroupState): Buffer {
         uint32(state.epoch),
         state.name === null ? ABSENT : Buffer.concat([PRESENT, text(state.name)]),
         state.messageTtl === null ? ABSENT : Buffer.concat([PRESENT, uint32(state.messageTtl)]),
+        state.picture === null ? ABSENT : Buffer.concat([PRESENT, text(state.picture)]),
         uint32(members.length),
         ...members.map((member) =>
             Buffer.concat([

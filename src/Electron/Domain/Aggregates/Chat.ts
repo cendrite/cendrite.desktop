@@ -4,6 +4,7 @@ import { ChatMember } from '../Entities/ChatMember.js';
 export class Chat {
     id: string;
     groupName: string | null;
+    groupPicture: string | null;
     members: ChatMember[];
     messages: Message[];
     messageTtl: number | null;
@@ -24,6 +25,7 @@ export class Chat {
         this.members = members;
         this.muteTimer = null;
         this.groupName = groupName;
+        this.groupPicture = null;
         this.messageTtl = messageTtl;
         this.muted = muted;
         this.listed = listed;

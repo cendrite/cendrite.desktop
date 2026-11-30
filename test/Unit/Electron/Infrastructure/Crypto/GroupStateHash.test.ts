@@ -42,6 +42,7 @@ describe('group state hash', () => {
                     Buffer.from([1]),
                     txt('Trip'),
                     Buffer.from([0]),
+                    Buffer.from([0]),
                     u32(2),
                     txt('alice'),
                     Buffer.from([ChatPrivileges.Owner]),
@@ -71,6 +72,16 @@ describe('group state hash', () => {
         renamed.displayName = 'Ali';
 
         expect(groupStateHash(state([renamed, bob()]))).toEqual(groupStateHash(state([alice(), bob()])));
+    });
+
+    test('changes with the group picture', () => {
+        const first = state([alice(), bob()]);
+        const second = state([alice(), bob()]);
+        first.picture = 'one';
+        second.picture = 'two';
+
+        expect(groupStateHash(first)).not.toEqual(groupStateHash(state([alice(), bob()])));
+        expect(groupStateHash(first)).not.toEqual(groupStateHash(second));
     });
 
     test('changes with a privilege, a key or a device', () => {

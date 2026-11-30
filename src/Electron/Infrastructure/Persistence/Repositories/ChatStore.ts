@@ -142,6 +142,10 @@ export class ChatStore implements IChatStore {
         await this.chatRepository.update({ id: chatId }, { groupName: name });
     }
 
+    public async setGroupPicture(chatId: string, picture: string | null): Promise<void> {
+        await this.chatRepository.update({ id: chatId }, { groupPicture: picture });
+    }
+
     public async setMemberPrivilege(memberId: string, privilege: ChatPrivileges): Promise<void> {
         await this.memberRepository.update({ id: memberId }, { privilege });
     }

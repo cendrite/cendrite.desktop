@@ -18,6 +18,10 @@ export const ChatSchema = new EntitySchema<Chat>({
             type: "text",
             nullable: true,
         },
+        groupPicture: {
+            type: "text",
+            nullable: true,
+        },
         messageTtl: {
             type: "integer",
             nullable: true,

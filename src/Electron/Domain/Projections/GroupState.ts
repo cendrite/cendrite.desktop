@@ -6,6 +6,7 @@ export class GroupState {
     epoch = 1;
     name: string | null = null;
     messageTtl: number | null = null;
+    picture: string | null = null;
     members = new Map<string, GroupMember>();
     removed = new Set<string>();
     rejected: number[] = [];

@@ -42,6 +42,7 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
                         chat.id,
                         groupIds.has(chat.id),
                         chat.groupName,
+                        chat.groupPicture,
                         chat.members.map(
                             (member) =>
                                 new ChatMemberContract(

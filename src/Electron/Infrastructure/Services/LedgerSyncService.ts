@@ -141,6 +141,7 @@ export class LedgerSyncService implements ILedgerSyncService {
         const missing = [...state.members.values()].filter((member) => member.userTag !== userTag && !known.has(member.userTag));
         const name = state.name ?? null;
         const renamed = name !== (chat.groupName ?? null);
+        const pictureChanged = state.picture !== (chat.groupPicture ?? null);
 
         const changedPrivileges = chat.members.flatMap((member) => {
             const privilege = state.members.get(member.userTag)?.privilege;
@@ -157,7 +158,7 @@ export class LedgerSyncService implements ILedgerSyncService {
             return unchanged ? [] : [{ memberId: member.id, connectionIds }];
         });
 
-        if (missing.length === 0 && !renamed && changedPrivileges.length === 0 && removedIds.length === 0 && changedDevices.length === 0) return false;
+        if (missing.length === 0 && !renamed && !pictureChanged && changedPrivileges.length === 0 && removedIds.length === 0 && changedDevices.length === 0) return false;
 
         await this.chatStore.removeMembers(removedIds);
 
@@ -171,6 +172,7 @@ export class LedgerSyncService implements ILedgerSyncService {
         }
 
         if (renamed) await this.chatStore.setGroupName(groupId, name);
+        if (pictureChanged) await this.chatStore.setGroupPicture(groupId, state.picture);
 
         for (const { memberId, privilege } of changedPrivileges) {
             await this.chatStore.setMemberPrivilege(memberId, privilege);

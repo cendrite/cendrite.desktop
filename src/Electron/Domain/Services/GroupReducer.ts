@@ -69,6 +69,7 @@ export function rejectReasonFor(
             return author.privilege === ChatPrivileges.Owner ? null : 'only the owner may change privileges';
 
         case LedgerOperationType.SettingsChanged:
+        case LedgerOperationType.GroupPictureChanged:
             return requireAdmin(author);
 
         case LedgerOperationType.DeviceListPublished:
@@ -146,6 +147,10 @@ export function applyOperation(state: GroupState, operation: LedgerOperation, co
         case LedgerOperationType.SettingsChanged:
             if (operation.name !== null) state.name = operation.name;
             if (operation.messageTtl !== null) state.messageTtl = operation.messageTtl;
+            break;
+
+        case LedgerOperationType.GroupPictureChanged:
+            state.picture = operation.picture;
             break;
 
         case LedgerOperationType.DeviceListPublished:

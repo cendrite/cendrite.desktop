@@ -6,6 +6,8 @@ import { useGroupPrivilege } from '@/React/Common/Hooks/GroupPrivilege.ts';
 import { ChatPrivileges } from '@/Shared/Enums/ChatPrivileges';
 import AddMemberModal from '../Modals/AddMemberModal.tsx';
 import RenameGroupModal from '../Modals/RenameGroupModal.tsx';
+import GroupPictureModal from '../Modals/GroupPictureModal.tsx';
+import GroupPictureMenuItem from './GroupPictureMenuItem.tsx';
 import ManageMembersModal from '../Modals/ManageMembersModal.tsx';
 import LeaveGroupModal from '../Modals/LeaveGroupModal.tsx';
 import DeleteGroupModal from '../Modals/DeleteGroupModal.tsx';
@@ -23,6 +25,7 @@ const ChatSettingsMenu: React.FC<ChatSettingsMenu> = ({ chat }) => {
     const editable = privilege >= ChatPrivileges.Admin;
     const [addingMember, setAddingMember] = useState(false);
     const [renaming, setRenaming] = useState(false);
+    const [changingPicture, setChangingPicture] = useState(false);
     const [managingMembers, setManagingMembers] = useState(false);
     const [leaving, setLeaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -88,6 +91,17 @@ const ChatSettingsMenu: React.FC<ChatSettingsMenu> = ({ chat }) => {
                                                 </button>
                                             )}
                                         </MenuItem>
+                                    )}
+
+                                    {chat.isGroup && editable && (
+                                        <GroupPictureMenuItem
+                                            groupId={chat.id}
+                                            className={menuButtonClass}
+                                            onSelect={() => {
+                                                close();
+                                                setChangingPicture(true);
+                                            }}
+                                        />
                                     )}
 
                                     {chat.isGroup && editable && (
@@ -175,6 +189,7 @@ const ChatSettingsMenu: React.FC<ChatSettingsMenu> = ({ chat }) => {
 
             <AddMemberModal chat={chat} isOpen={addingMember} onClose={() => setAddingMember(false)} />
             <RenameGroupModal chat={chat} isOpen={renaming} onClose={() => setRenaming(false)} />
+            {chat.isGroup && <GroupPictureModal chat={chat} isOpen={changingPicture} onClose={() => setChangingPicture(false)} />}
             <ManageMembersModal chat={chat} privilege={privilege} isOpen={managingMembers} onClose={() => setManagingMembers(false)} />
             <LeaveGroupModal chat={chat} privilege={privilege} isOpen={leaving} onClose={() => setLeaving(false)} />
             <DeleteGroupModal chat={chat} isOpen={deleting} onClose={() => setDeleting(false)} />

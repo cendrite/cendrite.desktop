@@ -18,6 +18,7 @@ import { LedgerEventRecord } from '../../../../../src/Electron/Domain/Entities/L
 import {
     GroupCreatedOperation,
     GroupMemberRef,
+    GroupPictureChangedOperation,
     LedgerOperation,
     DeviceLeftOperation,
     MemberAddedOperation,
@@ -32,6 +33,7 @@ import { ChatPrivileges } from '../../../../../src/Shared/Enums/ChatPrivileges.j
 import { KeyGrant } from '../../../../../src/Electron/Domain/Protocol/KeyChanges.js';
 import { roleFor } from '../../../../../src/Electron/Domain/Services/GroupReducer.js';
 import { IDeviceVerifier } from '../../../../../src/Electron/Application/Contracts/Services/IDeviceVerifier.js';
+import { jpeg, picture } from '../../Fixtures/GroupPictureFixture.js';
 
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const EPOCH = 1;
@@ -1228,5 +1230,56 @@ describe('closing a group', () => {
 
         expect(result.rejected).toEqual([{ version: 4, reason: 'author is not an admin' }]);
         expect(result.state.members.size).toBe(2);
+    });
+});
+
+describe('the group picture', () => {
+    test('is set and removed by an owner', async () => {
+        const alice = new Member('alice', 'Alice');
+        const builder = new LogBuilder()
+            .add(alice, created(alice), createdKeys(alice))
+            .add(alice, new GroupPictureChangedOperation(alice.userTag, picture()));
+
+        expect((await sut().replay(GROUP_ID, builder.build())).state.picture).toBe(picture());
+
+        builder.add(alice, new GroupPictureChangedOperation(alice.userTag, null));
+
+        const result = await sut().replay(GROUP_ID, builder.build());
+        expect(result.rejected).toEqual([]);
+        expect(result.state.picture).toBeNull();
+    });
+
+    test('keeps the old picture when a later one is unusable', async () => {
+        const alice = new Member('alice', 'Alice');
+        const events = new LogBuilder()
+            .add(alice, created(alice), createdKeys(alice))
+            .add(alice, new GroupPictureChangedOperation(alice.userTag, picture()))
+            .add(alice, new GroupPictureChangedOperation(alice.userTag, jpeg(65535, 65535).toString('base64')))
+            .build();
+
+        const result = await sut().replay(GROUP_ID, events);
+
+        expect(result.rejected).toEqual([{ version: 3, reason: 'operation is malformed' }]);
+        expect(result.state.picture).toBe(picture());
+    });
+
+    test('cannot be changed by a member', async () => {
+        const alice = new Member('alice', 'Alice');
+        const bob = new Member('bob', 'Bob');
+        const next = generateWriteKeyPair();
+        const nextPublic = next.publicKey.toString('base64');
+        const events = new LogBuilder()
+            .add(alice, created(alice, bob), createdKeys(alice, bob))
+            .add(bob, new WriteKeyRegisteredOperation(bob.userTag, bob.writeKeyPublic, nextPublic), {
+                keysAdded: [nextPublic],
+                keysRemoved: [bob.writeKeyPublic],
+            })
+            .add(bob, new GroupPictureChangedOperation(bob.userTag, picture()), { outerKey: next })
+            .build();
+
+        const result = await sut().replay(GROUP_ID, events);
+
+        expect(result.rejected).toEqual([{ version: 3, reason: 'author is not an admin' }]);
+        expect(result.state.picture).toBeNull();
     });
 });

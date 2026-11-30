@@ -242,3 +242,29 @@ describe('delivery status updates', () => {
         expect(state.chats[0]).toBe(existing);
     });
 });
+
+describe('the group picture', () => {
+    const withPicture = (picture: string | null, messages = [message('m1')]) =>
+        new ChatViewModel('c1', [], messages, true, 'group', false, null, picture);
+
+    test.each<[string, ChatAction]>([
+        ['a new message', { type: ChatActionType.AddMessage, payload: message('m2') }],
+        ['older messages', { type: ChatActionType.PrependMessages, payload: { chatId: 'c1', messages: [message('m0')] } }],
+        ['reading messages', { type: ChatActionType.MarkAsRead, payload: { chatId: 'c1', messagesIds: ['m1'] } }],
+        [
+            'a delivery status',
+            { type: ChatActionType.UpdateMessageDeliveryStatus, payload: { chatId: 'c1', messageIds: ['m1'], status: DeliveryStatus.Read } },
+        ],
+    ])('survives %s', (_, action) => {
+        expect(chatReducer(stateOf([withPicture('picture')]), action).chats[0].groupPicture).toBe('picture');
+    });
+
+    test.each([
+        [null, 'picture'],
+        ['picture', null],
+    ])('syncing the group replaces %s with %s', (before, after) => {
+        const state = chatReducer(stateOf([withPicture(before)]), { type: ChatActionType.SyncGroup, payload: withPicture(after) });
+
+        expect(state.chats[0].groupPicture).toBe(after);
+    });
+});

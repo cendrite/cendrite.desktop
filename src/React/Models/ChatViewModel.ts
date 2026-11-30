@@ -10,6 +10,7 @@ export class ChatViewModel {
     groupName: string | null;
     muted: boolean = false;
     mutedTimer: Date | null = null;
+    groupPicture: string | null;
 
     constructor(
         id: string,
@@ -19,6 +20,7 @@ export class ChatViewModel {
         groupName: string | null = null,
         muted: boolean = false,
         mutedTimer: Date | null = null,
+        groupPicture: string | null = null,
     ) {
         this.id = id;
         this.chatMembers = contact;
@@ -27,6 +29,7 @@ export class ChatViewModel {
         this.groupName = groupName;
         this.muted = muted;
         this.mutedTimer = mutedTimer;
+        this.groupPicture = groupPicture;
     }
 
     get connectionIds(): string[] {

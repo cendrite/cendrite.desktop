@@ -92,13 +92,14 @@ function replayService(result: Partial<ReplayResult> = {}): ILedgerReplayService
     };
 }
 
-function chatDependencies(chat: { members: { id?: string; userTag: string; privilege?: ChatPrivileges; connectionIds?: string[] | null }[]; groupName?: string | null } | null = null, send = vi.fn()) {
+function chatDependencies(chat: { members: { id?: string; userTag: string; privilege?: ChatPrivileges; connectionIds?: string[] | null }[]; groupName?: string | null; groupPicture?: string | null } | null = null, send = vi.fn()) {
     return [
         {
             getChat: async () => chat,
             getChatWithMembers: async () => chat,
             addMembers: vi.fn(async (_chatId: string, members: { userTag: string }[]) => void chat?.members.push(...members)),
             setGroupName: vi.fn(async (_chatId: string, name: string | null) => void (chat && (chat.groupName = name))),
+            setGroupPicture: vi.fn(async (_chatId: string, picture: string | null) => void (chat && (chat.groupPicture = picture))),
             setMemberPrivilege: vi.fn(async (memberId: string, privilege: ChatPrivileges) => {
                 const member = chat?.members.find((candidate) => candidate.id === memberId);
                 if (member) member.privilege = privilege;
@@ -300,6 +301,25 @@ describe('syncing', () => {
         await sut.sync(GROUP_ID);
 
         expect(chat.groupName).toBe('New name');
+        expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });
+    });
+
+    test.each([
+        ['new', null, 'picture'],
+        ['removed', 'picture', null],
+    ])('copies a %s group picture from the ledger and tells the window', async (_, before, after) => {
+        const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
+        const state = new GroupState(GROUP_ID);
+        state.picture = after;
+        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
+        const chat = { members: [{ userTag: 'bob', privilege: ChatPrivileges.Member }], groupPicture: before as string | null };
+        const send = vi.fn();
+
+        const sut = new LedgerSyncService(p, logRepository().repository, groupRepository().repository, replayService({ state }), groupKeys(), ...chatDependencies(chat, send));
+
+        await sut.sync(GROUP_ID);
+
+        expect(chat.groupPicture).toBe(after);
         expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });
     });
 

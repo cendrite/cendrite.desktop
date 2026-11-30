@@ -4,6 +4,7 @@ import {
     parseSignedLedgerOperation,
 } from '../../../../../src/Electron/Domain/Protocol/LedgerOperationParser.js';
 import { LedgerOperationType } from '../../../../../src/Electron/Domain/Enums/LedgerOperationType.js';
+import { jpeg, picture } from '../../Fixtures/GroupPictureFixture.js';
 
 const member = {
     userTag: 'alice',
@@ -92,6 +93,18 @@ describe('parseLedgerOperation', () => {
         const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupClosed });
 
         expect(parseLedgerOperation(json)?.type).toBe(LedgerOperationType.GroupClosed);
+    });
+
+    it.each([picture(), null])('parses a group picture change', (value) => {
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupPictureChanged, picture: value });
+
+        expect(parseLedgerOperation(json)?.type).toBe(LedgerOperationType.GroupPictureChanged);
+    });
+
+    it.each([undefined, 5, '', jpeg(65535, 65535).toString('base64')])('rejects an unusable group picture', (value) => {
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupPictureChanged, picture: value });
+
+        expect(parseLedgerOperation(json)).toBeNull();
     });
 
     it('rejects an unknown operation type', () => {

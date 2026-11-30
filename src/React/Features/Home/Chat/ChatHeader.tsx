@@ -5,7 +5,7 @@ import VideoCallButton from '@/React/Common/Components/CommunicationButtons/Vide
 import ChatSettingsMenu from './ChatSettingsMenu.tsx';
 import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
 import CreateGroupButton from './CreateGroupButton.tsx';
-import AvatarStack from '@/React/Common/Components/Avatar/AvatarStack.tsx';
+import GroupAvatar from '@/React/Common/Components/Avatar/GroupAvatar.tsx';
 import { CaretLeftIcon } from '@phosphor-icons/react';
 
 interface ChatHeaderProps {
@@ -25,7 +25,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onClose }) => {
 
                 {chat.isGroup ? (
                     <>
-                        <AvatarStack className="w-7 h-7 ml-3" members={chat.chatMembers} />
+                        <GroupAvatar className="w-7 h-7 ml-3" picture={chat.groupPicture} members={chat.chatMembers} name={chat.displayName} />
                         <div className="flex flex-col ml-3">
                             <span className="text-fg text-sm">{chat.displayName}</span>
                             <span className="text-fg-subtle text-xs">{chat.chatMembers.length + 1} members</span>

@@ -64,7 +64,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                 ...state,
                 chats: state.chats.map((chat) =>
                     chat.id === action.payload.id
-                        ? new ChatViewModel(chat.id, action.payload.chatMembers, chat.messages, chat.isGroup, action.payload.groupName, chat.muted, chat.mutedTimer)
+                        ? new ChatViewModel(chat.id, action.payload.chatMembers, chat.messages, chat.isGroup, action.payload.groupName, chat.muted, chat.mutedTimer, action.payload.groupPicture)
                         : chat,
                 ),
             };
@@ -88,6 +88,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                     chat.groupName,
                     chat.muted,
                     chat.mutedTimer,
+                    chat.groupPicture,
                 );
             });
             return { ...state, chats };
@@ -108,6 +109,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                     chat.groupName,
                     chat.muted,
                     chat.mutedTimer,
+                    chat.groupPicture,
                 );
             });
             return { ...state, chats };
@@ -142,6 +144,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                     chat.groupName,
                     chat.muted,
                     chat.mutedTimer,
+                    chat.groupPicture,
                 );
             });
 
@@ -175,6 +178,7 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                     chat.groupName,
                     chat.muted,
                     chat.mutedTimer,
+                    chat.groupPicture,
                 );
             });
 

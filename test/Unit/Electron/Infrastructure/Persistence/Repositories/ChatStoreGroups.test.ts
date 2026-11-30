@@ -39,6 +39,18 @@ async function storeFriend(id: string): Promise<Friend> {
 }
 
 describe('a group chat', () => {
+    test('stores and removes its picture', async () => {
+        const sut = new ChatStore();
+        await sut.create(new Chat(GROUP_ID, [], [], 'Trip'));
+        expect((await sut.getChats(10))[0].groupPicture).toBeNull();
+
+        await sut.setGroupPicture(GROUP_ID, 'picture');
+        expect((await sut.getChats(10))[0].groupPicture).toBe('picture');
+
+        await sut.setGroupPicture(GROUP_ID, null);
+        expect((await sut.getChats(10))[0].groupPicture).toBeNull();
+    });
+
     test('stores a member who is not a friend', async () => {
         const sut = new ChatStore();
         const external = ChatMember.createExternal('m1', ChatPrivileges.Member, 'carol', 'Carol', ['carol-device']);

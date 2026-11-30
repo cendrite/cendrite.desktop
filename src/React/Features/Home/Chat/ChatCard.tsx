@@ -4,7 +4,7 @@ import { useHomePage } from '@/React/Context/HomePage/HomePageContext.tsx';
 import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
 import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
-import AvatarStack from '@/React/Common/Components/Avatar/AvatarStack.tsx';
+import GroupAvatar from '@/React/Common/Components/Avatar/GroupAvatar.tsx';
 
 interface ChatCardProps {
     chat: ChatViewModel;
@@ -35,7 +35,7 @@ export const ChatCard: React.FC<ChatCardProps> = ({ chat }) => {
     return (
         <div className={cardClasses} onClick={onHandleClick}>
             {chat.isGroup ? (
-                <AvatarStack className="w-11 h-11" members={chat.chatMembers} />
+                <GroupAvatar className="w-11 h-11" picture={chat.groupPicture} members={chat.chatMembers} name={name} />
             ) : (
                 <div className="w-11 h-11 rounded-full flex items-center justify-center overflow-hidden bg-media">
                     <Avatar

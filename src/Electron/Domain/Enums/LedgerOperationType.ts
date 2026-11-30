@@ -9,4 +9,5 @@ export enum LedgerOperationType {
     DeviceLeft = 7,
     MemberLeft = 8,
     GroupClosed = 9,
+    GroupPictureChanged = 10,
 }

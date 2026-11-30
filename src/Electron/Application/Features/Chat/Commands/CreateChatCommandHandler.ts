@@ -44,6 +44,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
             chat.id,
             isGroup,
             chat.groupName,
+            chat.groupPicture,
             chat.members.map(
                 (member) =>
                     new ChatMemberContract(

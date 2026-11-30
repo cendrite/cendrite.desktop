@@ -26,6 +26,7 @@ import {
     GroupMemberRef,
     LedgerOperation,
     MemberAddedOperation,
+    GroupPictureChangedOperation,
     PrivilegeChangedOperation,
     SettingsChangedOperation,
     GroupClosedOperation,
@@ -46,6 +47,8 @@ import { ErrorMessage } from '../../../../../src/Shared/Result/ErrorMessage.js';
 import { IPrivateTokenRepository } from '../../../../../src/Electron/Application/Contracts/Repositories/IPrivateTokenRepository.js';
 import { ITokenManager } from '../../../../../src/Electron/Application/Contracts/Services/ITokenManager.js';
 import { IDeviceVerifier } from '../../../../../src/Electron/Application/Contracts/Services/IDeviceVerifier.js';
+import { picture } from '../../Fixtures/GroupPictureFixture.js';
+import { GROUP_PICTURE_MAX_BYTES } from '#shared/Groups/SetGroupPicture';
 
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 
@@ -426,6 +429,23 @@ describe('appending', () => {
         expect(provider.appends).toHaveLength(1);
         expect(provider.appends[0].expectedVersion).toBe(4);
         expect(provider.appends[0].previousHash).toEqual(head);
+    });
+
+    test('fits the largest group picture within the ledger payload limit', async () => {
+        const sut = new LedgerWriter(
+            provider,
+            keyRepository,
+            groupRepository(new Group(GROUP_ID)),
+            syncService(new GroupState(GROUP_ID)),
+            ledgerIdentity,
+            wallet(),
+            tokenManager(),
+        );
+
+        await sut.append(GROUP_ID, new GroupPictureChangedOperation('alice', picture(GROUP_PICTURE_MAX_BYTES)));
+
+        expect(provider.appends[0].payload.length).toBeGreaterThan(GROUP_PICTURE_MAX_BYTES);
+        expect(provider.appends[0].payload.length).toBeLessThanOrEqual(64 * 1024);
     });
 
     test('syncs before every attempt, so it never signs against a stale head', async () => {

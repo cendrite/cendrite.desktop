@@ -29,6 +29,7 @@ export interface IChatStore {
      * Set the name of a group chat
      **/
     setGroupName(chatId: string, name: string | null): Promise<void>;
+    setGroupPicture(chatId: string, picture: string | null): Promise<void>;
 
     /**
      * Set the privilege of a chat member

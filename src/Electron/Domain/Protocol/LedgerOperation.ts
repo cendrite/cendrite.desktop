@@ -144,6 +144,18 @@ export class GroupClosedOperation extends LedgerOperationBase {
     }
 }
 
+export class GroupPictureChangedOperation extends LedgerOperationBase {
+    readonly type = LedgerOperationType.GroupPictureChanged;
+
+    constructor(
+        authorTag: string,
+        public readonly picture: string | null,
+        at?: number,
+    ) {
+        super(authorTag, at);
+    }
+}
+
 export type LedgerOperation =
     | GroupCreatedOperation
     | MemberAddedOperation
@@ -154,7 +166,8 @@ export type LedgerOperation =
     | WriteKeyRegisteredOperation
     | DeviceLeftOperation
     | MemberLeftOperation
-    | GroupClosedOperation;
+    | GroupClosedOperation
+    | GroupPictureChangedOperation;
 
 /**
  * The operation is kept as the exact bytes that were signed, so a receiver verifies what it decrypted

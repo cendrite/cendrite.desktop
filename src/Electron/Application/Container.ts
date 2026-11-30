@@ -33,6 +33,7 @@ import { GetMediaQueryHandler } from './Features/Files/Queries/GetMediaQueryHand
 import { CreateChatCommandHandler } from './Features/Chat/Commands/CreateChatCommandHandler.js';
 import { DeleteChatCommandHandler } from './Features/Chat/Commands/DeleteChatCommandHandler.js';
 import { AddGroupMemberCommandHandler } from './Features/Groups/Commands/AddGroupMemberCommandHandler.js';
+import { SetGroupPictureCommandHandler } from './Features/Groups/Commands/SetGroupPictureCommandHandler.js';
 import { RenameGroupCommandHandler } from './Features/Groups/Commands/RenameGroupCommandHandler.js';
 import { ChangeMemberPrivilegeCommandHandler } from './Features/Groups/Commands/ChangeMemberPrivilegeCommandHandler.js';
 import { RemoveGroupMemberCommandHandler } from './Features/Groups/Commands/RemoveGroupMemberCommandHandler.js';
@@ -99,6 +100,7 @@ const chatHandlers = {
     createChatCommandHandler: asClass(CreateChatCommandHandler, { lifetime: Lifetime.SINGLETON }),
     deleteChatCommandHandler: asClass(DeleteChatCommandHandler, { lifetime: Lifetime.SINGLETON }),
     addGroupMemberCommandHandler: asClass(AddGroupMemberCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    setGroupPictureCommandHandler: asClass(SetGroupPictureCommandHandler, { lifetime: Lifetime.SINGLETON }),
     renameGroupCommandHandler: asClass(RenameGroupCommandHandler, { lifetime: Lifetime.SINGLETON }),
     changeMemberPrivilegeCommandHandler: asClass(ChangeMemberPrivilegeCommandHandler, { lifetime: Lifetime.SINGLETON }),
     removeGroupMemberCommandHandler: asClass(RemoveGroupMemberCommandHandler, { lifetime: Lifetime.SINGLETON }),

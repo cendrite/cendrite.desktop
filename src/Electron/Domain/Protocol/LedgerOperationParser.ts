@@ -1,5 +1,6 @@
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { LedgerOperationType } from '../Enums/LedgerOperationType.js';
+import { isGroupPicture } from '../Services/GroupPicture.js';
 import { GroupMemberRef, LedgerOperation, SignedLedgerOperation } from './LedgerOperation.js';
 
 type Json = Record<string, unknown>;
@@ -62,6 +63,10 @@ export function parseLedgerOperation(json: string): LedgerOperation | null {
             return typeof value.writeKeyPublic === 'string' ? (value as unknown as LedgerOperation) : null;
         case LedgerOperationType.GroupClosed:
             return value as unknown as LedgerOperation;
+        case LedgerOperationType.GroupPictureChanged:
+            return value.picture === null || (typeof value.picture === 'string' && isGroupPicture(value.picture))
+                ? (value as unknown as LedgerOperation)
+                : null;
         default:
             return null;
     }

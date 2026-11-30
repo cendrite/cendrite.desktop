@@ -3,6 +3,7 @@ import { CreateChatCommand } from '@/Shared/Chat/CreateChat.ts';
 import { DeleteChatCommand } from '@/Shared/Chat/DeleteChat.ts';
 import { AddGroupMemberCommand } from '@/Shared/Groups/AddGroupMember.ts';
 import { RenameGroupCommand } from '@/Shared/Groups/RenameGroup.ts';
+import { SetGroupPictureCommand } from '@/Shared/Groups/SetGroupPicture.ts';
 import { ChangeMemberPrivilegeCommand } from '@/Shared/Groups/ChangeMemberPrivilege.ts';
 import { RemoveGroupMemberCommand } from '@/Shared/Groups/RemoveGroupMember.ts';
 import { LeaveGroupCommand } from '@/Shared/Groups/LeaveGroup.ts';
@@ -107,6 +108,12 @@ export class ChatService {
 
     public async renameGroup(groupId: string, name: string): Promise<string | null> {
         const result = await window.electron.sendRequestAsync(new RenameGroupCommand(groupId, name));
+
+        return result.success ? null : result.errorMessage.message;
+    }
+
+    public async setGroupPicture(groupId: string, picture: string | null): Promise<string | null> {
+        const result = await window.electron.sendRequestAsync(new SetGroupPictureCommand(groupId, picture));
 
         return result.success ? null : result.errorMessage.message;
     }
@@ -227,6 +234,7 @@ export class ChatService {
                 chatDto.groupName,
                 chatDto.muted,
                 chatDto.muteTimer ? new Date(chatDto.muteTimer) : null,
+                chatDto.groupPicture,
             );
         });
     }

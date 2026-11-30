@@ -12,9 +12,10 @@ import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { GroupChangeEvent } from '#electron/Domain/Events/GroupChangeEvent';
 import { ChatMember } from '#electron/Domain/Entities/ChatMember';
 import { LedgerOperationType } from '#electron/Domain/Enums/LedgerOperationType';
+import { isGroupPicture } from '#electron/Domain/Services/GroupPicture';
 import { keyChangesFor, rejectReasonFor } from '#electron/Domain/Services/GroupReducer';
 import { GroupState } from '#electron/Domain/Projections/GroupState';
-import { GroupClosedOperation, GroupCreatedOperation, GroupMemberRef, LedgerOperation, MemberAddedOperation, MemberLeftOperation, MemberRemovedOperation, PrivilegeChangedOperation, SettingsChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { GroupClosedOperation, GroupCreatedOperation, GroupMemberRef, GroupPictureChangedOperation, LedgerOperation, MemberAddedOperation, MemberLeftOperation, MemberRemovedOperation, PrivilegeChangedOperation, SettingsChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { generateEpochKey, generateWriteKeyPair } from '#electron/Infrastructure/Crypto/LedgerCodec';
 import { Envelope, GroupStrapPayload, GroupUpdatedPayload, Payload } from '#electron/Domain/Protocol/Payload';
 import { IOutboxRepository } from '#electron/Infrastructure/Interfaces/IOutboxRepository';
@@ -35,6 +36,7 @@ export interface IGroupService {
     startGroup(groupId: string): Promise<Result<Record<string, GroupStrapPayload> | null>>;
     addMember(groupId: string, friendId: string): Promise<Result>;
     renameGroup(groupId: string, name: string): Promise<Result>;
+    setGroupPicture(groupId: string, picture: string | null): Promise<Result>;
     changeMemberPrivilege(groupId: string, userTag: string, privilege: ChatPrivileges): Promise<Result>;
     removeMember(groupId: string, userTag: string): Promise<Result>;
     leaveGroup(groupId: string, successorTag: string | null): Promise<Result>;
@@ -254,6 +256,26 @@ export class GroupService implements IGroupService {
         }
 
         const operation = new SettingsChangedOperation(userTag, trimmed, null);
+        await this.eventRepository.appendEvent(new GroupChangeEvent(uuid().toString(), groupId, operation, {}, new Date()));
+
+        return Result.success();
+    }
+
+    public async setGroupPicture(groupId: string, picture: string | null): Promise<Result> {
+        if (picture !== null && !isGroupPicture(picture)) return refused('This picture cannot be used');
+
+        const group = await this.groupRepository.get(groupId);
+        if (group?.lifecycle === GroupLifecycle.Draft) return refused('Send the first message before changing the picture');
+        if (group?.lifecycle !== GroupLifecycle.Active) return refused('This group cannot be changed');
+
+        const writeKey = await this.groupKeyRepository.getWriteKey(groupId);
+        if (!writeKey || writeKey.isInvite) return refused('This device cannot change the group yet');
+
+        const { userTag } = await this.userRepository.get(true);
+        const adminStateResult = await this.adminState(groupId, userTag, 'Only an owner or admin can change the group picture');
+        if (!adminStateResult.success) return adminStateResult;
+
+        const operation = new GroupPictureChangedOperation(userTag, picture);
         await this.eventRepository.appendEvent(new GroupChangeEvent(uuid().toString(), groupId, operation, {}, new Date()));
 
         return Result.success();
@@ -594,6 +616,8 @@ function changeStatus(state: GroupState, operation: LedgerOperation): 'pending' 
             const ttlApplied = operation.messageTtl === null || state.messageTtl === operation.messageTtl;
             return nameApplied && ttlApplied ? 'applied' : 'pending';
         }
+        case LedgerOperationType.GroupPictureChanged:
+            return state.picture === operation.picture ? 'applied' : 'pending';
         case LedgerOperationType.MemberRemoved:
             return state.members.has(operation.userTag) ? 'pending' : 'applied';
         case LedgerOperationType.MemberLeft:
