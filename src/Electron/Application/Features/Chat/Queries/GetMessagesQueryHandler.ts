@@ -33,6 +33,8 @@ export class GetMessagesQueryHandler implements Handler<GetMessagesQuery, Messag
                     message.timestamp,
                     mediaDtos,
                     message.deliveryStatus,
+                    message.messageToken,
+                    message.senderName,
                 );
             }),
         );

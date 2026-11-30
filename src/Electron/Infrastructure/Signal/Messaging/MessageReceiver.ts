@@ -210,6 +210,7 @@ export class MessageReceiver implements IMessageReceiver {
 
         await this.ensureChat(payload.chatId, payload);
         await this.chatStore.markListed(payload.chatId);
+        const senderName = await this.senderNameFor(payload.chatId, message.senderId);
 
         await this.chatStore.storeMessage(
             new Message(
@@ -221,6 +222,7 @@ export class MessageReceiver implements IMessageReceiver {
                 media.map((m) => new MessageMedia(m.id, m.type, payload.messageId)),
                 DeliveryStatus.Received,
                 payload.messageToken,
+                senderName,
             ),
         );
 
@@ -239,6 +241,7 @@ export class MessageReceiver implements IMessageReceiver {
                 media,
                 DeliveryStatus.Received,
                 payload.messageToken,
+                senderName,
             ),
         });
 
@@ -254,6 +257,13 @@ export class MessageReceiver implements IMessageReceiver {
         const preview = payload.text || (mediaCount > 1 ? `Sent ${mediaCount} attachments` : 'Sent an attachment');
 
         await this.notificationService.notifyMessage(title, preview);
+    }
+
+    private async senderNameFor(chatId: string, senderId: string): Promise<string | null> {
+        const chat = await this.chatStore.getChatWithMembers(chatId);
+        const sender = chat.members.find((member) => member.devices.includes(senderId));
+
+        return sender?.friend?.displayName ?? sender?.displayName ?? null;
     }
 
     private async ensureChat(chatId: string, payload: MessagePayload): Promise<void> {

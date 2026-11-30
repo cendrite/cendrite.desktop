@@ -17,6 +17,22 @@ function stateOf(chats: ChatViewModel[], activeChatId: string | null = null): Ch
     return { chats, activeChatId };
 }
 
+describe('the saved sender name', () => {
+    test.each<[string, ChatAction]>([
+        ['reading the message', { type: ChatActionType.MarkAsRead, payload: { chatId: 'c1', messagesIds: ['m1'] } }],
+        [
+            'a delivery status',
+            { type: ChatActionType.UpdateMessageDeliveryStatus, payload: { chatId: 'c1', messageIds: ['m1'], status: DeliveryStatus.Read } },
+        ],
+    ])('survives %s, like the message token', (_, action) => {
+        const saved = new MessageViewModel('m1', 'c1', 'bob-laptop', 'hi', new Date(0), [], DeliveryStatus.Received, 'token', 'Bob');
+
+        const updated = chatReducer(stateOf([chat('c1', [saved])]), action).chats[0].messages[0];
+
+        expect(updated).toMatchObject({ senderName: 'Bob', messageToken: 'token', deliveryStatus: DeliveryStatus.Read });
+    });
+});
+
 describe('chats', () => {
     test('init replaces the chats and keeps the active chat', () => {
         const state = chatReducer(stateOf([chat('old')], 'old'), {
