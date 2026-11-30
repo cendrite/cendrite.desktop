@@ -130,6 +130,8 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                             msg.date,
                             msg.media,
                             DeliveryStatus.Read,
+                            msg.messageToken,
+                            msg.senderName,
                         )
                         : msg;
                 });
@@ -164,6 +166,8 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                         msg.date,
                         msg.media,
                         status,
+                        msg.messageToken,
+                        msg.senderName,
                     );
                 });
 

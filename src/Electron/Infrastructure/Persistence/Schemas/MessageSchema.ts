@@ -21,6 +21,10 @@ export const MessageSchema = new EntitySchema<Message>({
             type: 'uuid',
             nullable: false,
         },
+        senderName: {
+            type: 'text',
+            nullable: true,
+        },
         content: {
             type: 'text',
             nullable: false,

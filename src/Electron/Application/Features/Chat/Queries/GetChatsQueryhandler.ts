@@ -79,7 +79,8 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
             message.timestamp,
             mediaDtos,
             message.deliveryStatus,
-            message.messageToken
+            message.messageToken,
+            message.senderName,
         );
     }
 }

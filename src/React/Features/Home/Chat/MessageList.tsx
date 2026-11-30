@@ -1,11 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MessageViewModel } from '@/React/Models/MessageViewModel.ts';
 import MessageBubble from './MessageBubble.tsx';
+import { senderNameFor } from './MessageSender.ts';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
 import { useChatContext } from '@/React/Context/Chat/ChatContext.tsx';
 import { useMessageService } from '@/React/Common/Hooks/MessageService.ts';
 import { ChatViewModel } from '@/React/Models/ChatViewModel.ts';
-import { ChatMemberViewModel } from '@/React/Models/ChatMemberViewModel.ts';
 import { ChatActionType } from '@/React/Context/Chat/ChatReducer.ts';
 import { IconChevronDown } from '@tabler/icons-react';
 
@@ -27,21 +27,6 @@ function shouldShowStatus(messages: MessageViewModel[], index: number, isMine: (
     }
 
     return true;
-}
-
-function findSender(chat: ChatViewModel, senderId: string): ChatMemberViewModel | undefined {
-    return chat.chatMembers.find((m) => m.devices.includes(senderId));
-}
-
-function senderNameFor(chat: ChatViewModel, index: number, isMine: (senderId: string) => boolean): string | undefined {
-    const message = chat.messages[index];
-    if (!chat.isGroup || isMine(message.senderId)) return undefined;
-
-    const sender = findSender(chat, message.senderId);
-    const previous = chat.messages[index - 1];
-    if (previous && !isMine(previous.senderId) && findSender(chat, previous.senderId) === sender) return undefined;
-
-    return sender?.name;
 }
 
 interface ChatScroll {

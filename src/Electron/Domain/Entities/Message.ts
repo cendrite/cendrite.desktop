@@ -6,6 +6,7 @@ export class Message {
     id: string;
     messageToken: string | null;
     senderId: string;
+    senderName: string | null;
     timestamp: Date;
     deliveryStatus: DeliveryStatus;
     chatId: string;
@@ -22,6 +23,7 @@ export class Message {
         messageMedia: MessageMedia[] | null = null,
         deliveryStatus: DeliveryStatus,
         messageToken: string | null = null,
+        senderName: string | null = null,
     ) {
         this.id = id;
         this.chatId = chatId;
@@ -31,5 +33,6 @@ export class Message {
         this.messageMedia = messageMedia ?? null;
         this.content = content || '';
         this.messageToken = messageToken;
+        this.senderName = senderName;
     }
 }

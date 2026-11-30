@@ -8,6 +8,7 @@ export class MessageViewModel {
     chatId: string;
     messageToken: string | null = null;
     senderId: string;
+    senderName: string | null;
     text: string;
     media: Media[];
     date: Date;
@@ -22,6 +23,7 @@ export class MessageViewModel {
         media: Media[],
         deliveryStatus: DeliveryStatus,
         messageToken: string | null = null,
+        senderName: string | null = null,
     ) {
         this.id = id;
         this.chatId = chatId;
@@ -31,6 +33,7 @@ export class MessageViewModel {
         this.media = media;
         this.deliveryStatus = deliveryStatus;
         this.messageToken = messageToken;
+        this.senderName = senderName;
     }
 
     get hasText(): boolean {
@@ -90,6 +93,7 @@ export class MessageViewModel {
             msg.media.map((m) => new Media(m.id, m.type, m.content)),
             msg.deliveryStatus,
             msg.messageToken,
+            msg.senderName,
         );
     }
 }

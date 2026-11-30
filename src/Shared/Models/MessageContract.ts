@@ -6,6 +6,7 @@ export class MessageContract {
     chatId: string;
     messageToken: string | null = null;
     senderId: string;
+    senderName: string | null;
     text: string;
     media: MediaContract[];
     date: Date;
@@ -20,6 +21,7 @@ export class MessageContract {
         media: MediaContract[],
         deliveryStatus: DeliveryStatus,
         messageToken: string | null = null,
+        senderName: string | null = null,
     ) {
         this.id = id;
         this.chatId = chatId;
@@ -29,5 +31,6 @@ export class MessageContract {
         this.media = media;
         this.deliveryStatus = deliveryStatus;
         this.messageToken = messageToken;
+        this.senderName = senderName;
     }
 }
