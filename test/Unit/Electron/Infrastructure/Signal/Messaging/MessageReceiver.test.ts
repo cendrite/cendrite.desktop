@@ -41,6 +41,8 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
         updateDeliveryStatus: vi.fn(async () => undefined),
     };
     const ledgerSyncService = { sync: vi.fn(async () => sync) };
+    const notificationService = { notifyMessage: vi.fn(async () => undefined) };
+    const windowSend = vi.fn();
 
     const sut = new MessageReceiver(
         { decrypt: async () => new Envelope([payload]) } as never,
@@ -51,13 +53,13 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
         { get: async () => ({ userTag: 'alice', connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) } as never,
         { get: async () => (group ? new Group(CHAT_ID, lifecycle) : null) } as never,
         {} as never,
-        { webContents: { send: vi.fn() } } as never,
-        { notify: vi.fn(async () => undefined), notifyMessage: vi.fn(async () => undefined) } as never,
+        { webContents: { send: windowSend } } as never,
+        notificationService as never,
         { notify: vi.fn() } as never,
         ledgerSyncService as never,
     );
 
-    return { sut, chatStore, ledgerSyncService };
+    return { sut, chatStore, ledgerSyncService, notificationService, windowSend };
 }
 
 function replayed(state: GroupState, halted = false, stalledAt: number | null = null) {
@@ -148,5 +150,31 @@ describe('accepting a group message', () => {
 
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+    });
+});
+
+describe('notifying about a message', () => {
+    test.each([
+        ['a group', true],
+        ['a direct chat', false],
+    ])('stays silent in %s when this user sent it from another device, but still shows the message', async (_name, group) => {
+        const { sut, chatStore, notificationService, windowSend } = setup({ group });
+
+        await sut.handle(from('alice-phone'));
+
+        expect(notificationService.notifyMessage).not.toHaveBeenCalled();
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+        expect(windowSend).toHaveBeenCalledWith('eventMessage', expect.objectContaining({ kind: 'message' }));
+    });
+
+    test.each([
+        ['a group', true],
+        ['a direct chat', false],
+    ])('notifies in %s when someone else sent it', async (_name, group) => {
+        const { sut, notificationService } = setup({ group });
+
+        await sut.handle(from('bob-laptop'));
+
+        expect(notificationService.notifyMessage).toHaveBeenCalledOnce();
     });
 });
