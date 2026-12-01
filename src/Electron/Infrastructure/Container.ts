@@ -37,6 +37,7 @@ import { MediaProvider } from './Clients/MediaProvider.js';
 import { UserClient } from './Clients/UserClient.js';
 import { FriendClient } from './Clients/FriendClient.js';
 import { EventRepository } from './Persistence/Repositories/EventRepository.js';
+import { InboxRepository } from './Persistence/Repositories/InboxRepository.js';
 import { AppearanceSettingsRepository } from './Persistence/Repositories/AppearanceSettingsRepository.js';
 import { EmojiSettingsRepository } from './Persistence/Repositories/EmojiSettingsRepository.js';
 import { NotificationSettingsRepository } from './Persistence/Repositories/NotificationSettingsRepository.js';
@@ -81,6 +82,7 @@ const persistence = {
     mediaStore: asClass(MediaStore, { lifetime: Lifetime.SINGLETON }),
     friendRepository: asClass(FriendRepository, { lifetime: Lifetime.SINGLETON }),
     eventRepository: asClass(EventRepository, { lifetime: Lifetime.SINGLETON }),
+    inboxRepository: asClass(InboxRepository, { lifetime: Lifetime.SINGLETON }),
     appearanceSettingsRepository: asClass(AppearanceSettingsRepository, { lifetime: Lifetime.SINGLETON }),
     emojiSettingsRepository: asClass(EmojiSettingsRepository, { lifetime: Lifetime.SINGLETON }),
     notificationSettingsRepository: asClass(NotificationSettingsRepository, { lifetime: Lifetime.SINGLETON }),
