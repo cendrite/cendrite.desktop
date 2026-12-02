@@ -10,6 +10,9 @@ import { SignalManager } from './Signal/SignalManager.js';
 import { MessageHubHandler } from './Signal/Messaging/MessageHubHandler.js';
 import { ChangeEventHubHandler } from './Signal/ChangeEvent/ChangeEventHubHandler.js';
 import { MessageReceiver } from './Signal/Messaging/MessageReceiver.js';
+import { GroupStrapHandler } from './Signal/Messaging/Handlers/GroupStrapHandler.js';
+import { ChatMessageHandler } from './Signal/Messaging/Handlers/ChatMessageHandler.js';
+import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatusHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -93,6 +96,9 @@ const signalR = {
     messageHubHandler: asClass(MessageHubHandler, { lifetime: Lifetime.SINGLETON }),
     changeEventHubHandler: asClass(ChangeEventHubHandler, { lifetime: Lifetime.SINGLETON }),
     messageReceiver: asClass(MessageReceiver, { lifetime: Lifetime.SINGLETON }),
+    groupStrapHandler: asClass(GroupStrapHandler, { lifetime: Lifetime.SINGLETON }),
+    chatMessageHandler: asClass(ChatMessageHandler, { lifetime: Lifetime.SINGLETON }),
+    deliveryStatusHandler: asClass(DeliveryStatusHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {

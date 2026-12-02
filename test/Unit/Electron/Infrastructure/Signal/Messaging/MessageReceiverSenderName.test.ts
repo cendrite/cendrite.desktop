@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { MessageReceiver } from '#electron/Infrastructure/Signal/Messaging/MessageReceiver';
+import { ChatMessageHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/ChatMessageHandler';
 import { ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
 import { Message } from '#electron/Domain/Entities/Message';
 import { Envelope, MessagePayload } from '#electron/Domain/Protocol/Payload';
@@ -12,22 +13,28 @@ async function receive(senderId: string, members: unknown[]) {
     const storeMessage = vi.fn(async (_message: Message) => undefined);
     const send = vi.fn();
 
+    const chatStore = {
+        getChat: async () => ({ id: CHAT_ID }),
+        getChatWithMembers: async () => ({ id: CHAT_ID, members }),
+        markListed: async () => undefined,
+        storeMessage,
+    };
+    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: [] }) };
+
     const sut = new MessageReceiver(
         { decrypt: async () => new Envelope([payload]) } as never,
-        {
-            getChat: async () => ({ id: CHAT_ID }),
-            getChatWithMembers: async () => ({ id: CHAT_ID, members }),
-            markListed: async () => undefined,
-            storeMessage,
-        } as never,
         {} as never,
-        { get: async () => [] } as never,
-        {} as never,
-        { get: async () => ({ userTag: 'alice', connectionIds: [] }) } as never,
-        { get: async () => null } as never,
-        {} as never,
-        { webContents: { send } } as never,
-        { notifyMessage: async () => undefined } as never,
+        new ChatMessageHandler(
+            chatStore as never,
+            {} as never,
+            { get: async () => [] } as never,
+            {} as never,
+            userRepository as never,
+            { webContents: { send } } as never,
+            { notifyMessage: async () => undefined } as never,
+            { get: async () => null } as never,
+            {} as never,
+        ),
         {} as never,
         {} as never,
     );

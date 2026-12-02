@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { MessageReceiver } from '#electron/Infrastructure/Signal/Messaging/MessageReceiver';
+import { ChatMessageHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/ChatMessageHandler';
+import { DeliveryStatusHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/DeliveryStatusHandler';
 import { ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
 import { ReplayResult } from '#electron/Application/Contracts/Services/ILedgerReplayService';
 import { Group } from '#electron/Domain/Entities/Group';
@@ -44,19 +46,26 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
     const notificationService = { notifyMessage: vi.fn(async () => undefined) };
     const windowSend = vi.fn();
 
+    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) };
+    const groupRepository = { get: async () => (group ? new Group(CHAT_ID, lifecycle) : null) };
+    const mainWindow = { webContents: { send: windowSend } };
+
     const sut = new MessageReceiver(
         { decrypt: async () => new Envelope([payload]) } as never,
-        chatStore as never,
-        { store: vi.fn() } as never,
-        { get: async () => [] } as never,
-        { getById: async () => null } as never,
-        { get: async () => ({ userTag: 'alice', connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) } as never,
-        { get: async () => (group ? new Group(CHAT_ID, lifecycle) : null) } as never,
         {} as never,
-        { webContents: { send: windowSend } } as never,
-        notificationService as never,
+        new ChatMessageHandler(
+            chatStore as never,
+            { store: vi.fn() } as never,
+            { get: async () => [] } as never,
+            { getById: async () => null } as never,
+            userRepository as never,
+            mainWindow as never,
+            notificationService as never,
+            groupRepository as never,
+            ledgerSyncService as never,
+        ),
+        new DeliveryStatusHandler(chatStore as never, mainWindow as never, groupRepository as never, ledgerSyncService as never, userRepository as never),
         { notify: vi.fn() } as never,
-        ledgerSyncService as never,
     );
 
     return { sut, chatStore, ledgerSyncService, notificationService, windowSend };
