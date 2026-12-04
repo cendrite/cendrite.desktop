@@ -30,7 +30,7 @@ export class InboxRepository implements IInboxRepository {
         await this.messages.update({ sequence }, { nextAttemptAt, attempts: () => 'attempts + 1' });
     }
 
-    public async makeWaitingMessagesReady(now: Date): Promise<void> {
+    public async makeMessagesReady(now: Date): Promise<void> {
         await this.messages.update({ nextAttemptAt: MoreThan(now) }, { nextAttemptAt: now });
     }
 

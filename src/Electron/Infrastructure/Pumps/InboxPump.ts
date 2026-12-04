@@ -59,7 +59,7 @@ export class InboxPump extends Pump {
         let envelope: Envelope<Payload>;
 
         try {
-            envelope = await this.getDecryptedEnvelope(message);
+            envelope = await this.getEnvelope(message);
         } catch (error) {
             if (this.isGenericSignalError(error)) {
                 await this.scheduleRetry(message, error);
@@ -80,7 +80,7 @@ export class InboxPump extends Pump {
         }
     }
 
-    private async getDecryptedEnvelope(message: InboxMessage): Promise<Envelope<Payload>> {
+    private async getEnvelope(message: InboxMessage): Promise<Envelope<Payload>> {
         if (message.isDecrypted) return JSON.parse(message.content);
 
         const envelope = await this.sessionManager.decrypt(message.content, message.senderId);
@@ -104,7 +104,7 @@ export class InboxPump extends Pump {
     private async handlePayload(senderId: string, payload: Payload): Promise<PayloadOutcome> {
         switch (payload.type) {
             case PayloadType.GroupCreated:
-                return this.handleGroupStrapAndMakeWaitingMessagesReady(senderId, payload as GroupStrapPayload);
+                return this.handleGroupStrap(senderId, payload as GroupStrapPayload);
             case PayloadType.GroupUpdated:
                 this.writeKeySwapPump.notify();
                 return PayloadOutcome.Handled;
@@ -118,9 +118,9 @@ export class InboxPump extends Pump {
         }
     }
 
-    private async handleGroupStrapAndMakeWaitingMessagesReady(senderId: string, payload: GroupStrapPayload): Promise<PayloadOutcome> {
+    private async handleGroupStrap(senderId: string, payload: GroupStrapPayload): Promise<PayloadOutcome> {
         const outcome = await this.groupStrapHandler.handlePayload(senderId, payload);
-        await this.inboxRepository.makeWaitingMessagesReady(new Date());
+        await this.inboxRepository.makeMessagesReady(new Date());
 
         return outcome;
     }

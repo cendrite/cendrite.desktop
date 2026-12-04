@@ -5,7 +5,7 @@ export interface IInboxRepository {
     getMessage(now: Date): Promise<InboxMessage | null>;
     saveDecryptedContent(sequence: number, content: string): Promise<void>;
     scheduleRetry(sequence: number, nextAttemptAt: Date): Promise<void>;
-    makeWaitingMessagesReady(now: Date): Promise<void>;
+    makeMessagesReady(now: Date): Promise<void>;
     deleteMessage(sequence: number): Promise<void>;
     deleteAll(): Promise<void>;
 }

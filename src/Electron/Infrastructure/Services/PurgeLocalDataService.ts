@@ -10,6 +10,7 @@ import { IUserRepository } from '#electron/Application/Contracts/Repositories/IU
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
 import { IProtocolStore } from '../Interfaces/IProtocolStore.js';
 import { IOutboxRepository } from '../Interfaces/IOutboxRepository.js';
+import { IInboxRepository } from '../Interfaces/IInboxRepository.js';
 import { ISettingsRegistry } from '#electron/Application/Contracts/Services/ISettingsRegistry';
 import { ILedgerReplayService } from '#electron/Application/Contracts/Services/ILedgerReplayService';
 import { ILedgerWriter } from '#electron/Application/Contracts/Services/ILedgerWriter';
@@ -34,6 +35,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         private readonly ledgerLogRepository: ILedgerLogRepository,
         private readonly privateTokenRepository: IPrivateTokenRepository,
         private readonly eventRepository: IOutboxRepository,
+        private readonly inboxRepository: IInboxRepository,
         private readonly mediaStore: IMediaStore,
         private readonly ledgerWriter: ILedgerWriter,
         private readonly ledgerReplayService: ILedgerReplayService,
@@ -54,6 +56,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         await this.groupKeyRepository.deleteAll();
         await this.privateTokenRepository.deleteAll();
         await this.eventRepository.deleteAll();
+        await this.inboxRepository.deleteAll();
         await this.mediaStore.clear();
 
         // Device-scoped settings (theme, window prefs) deliberately survive logout.

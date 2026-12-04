@@ -46,6 +46,7 @@ function setup({
 }: Setup = {}) {
     const order: string[] = [];
     const eventRepository = cleared();
+    const inboxRepository = cleared();
     const mediaStore = cleared();
     const groupKeyRepository = {
         ...cleared(),
@@ -80,12 +81,13 @@ function setup({
         { ...cleared(), getAll: vi.fn(async () => []) } as never,
         cleared() as never,
         eventRepository as never,
+        inboxRepository as never,
         mediaStore as never,
         ledgerWriter as never,
         { replay: vi.fn(async () => ({ state, rejected: [], verified: [], halted, stalledAt })) } as never,
     );
 
-    return { sut, order, eventRepository, mediaStore, groupKeyRepository, ledgerWriter };
+    return { sut, order, eventRepository, inboxRepository, mediaStore, groupKeyRepository, ledgerWriter };
 }
 
 describe('purging local data', () => {
@@ -96,6 +98,14 @@ describe('purging local data', () => {
 
         expect(eventRepository.deleteAll).toHaveBeenCalledOnce();
         expect(mediaStore.clear).toHaveBeenCalledOnce();
+    });
+
+    test('clears the inbox', async () => {
+        const { sut, inboxRepository } = setup();
+
+        await sut.purgeLocalData();
+
+        expect(inboxRepository.deleteAll).toHaveBeenCalledOnce();
     });
 
     test('removes this device from every active group before wiping its keys', async () => {

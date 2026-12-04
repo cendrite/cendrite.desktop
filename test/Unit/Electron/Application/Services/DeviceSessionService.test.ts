@@ -30,6 +30,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         deliveryStatusUpdatePump: { start: vi.fn() },
         preKeyPump: { start: vi.fn() },
         writeKeySwapPump: { start: vi.fn() },
+        inboxPump: { start: vi.fn() },
         purgeLocalDataService: { purgeLocalData: track('purge') },
     };
 
@@ -44,6 +45,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         deps.deliveryStatusUpdatePump as never,
         deps.preKeyPump as never,
         deps.writeKeySwapPump as never,
+        deps.inboxPump as never,
         deps.purgeLocalDataService as never,
     );
 

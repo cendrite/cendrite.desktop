@@ -56,7 +56,7 @@ describe('picking the next message', () => {
         const message = await sut.getMessage(new Date(1_000));
         await sut.scheduleRetry(message!.sequence, new Date(10_000));
 
-        await sut.makeWaitingMessagesReady(new Date(2_000));
+        await sut.makeMessagesReady(new Date(2_000));
 
         expect(await sut.getMessage(new Date(2_000))).toMatchObject({ messageId: 'msg-1' });
     });

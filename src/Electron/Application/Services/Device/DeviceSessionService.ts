@@ -29,6 +29,7 @@ export class DeviceSessionService implements IDeviceSessionService {
         private readonly deliveryStatusUpdatePump: IPump,
         private readonly preKeyPump: IPump,
         private readonly writeKeySwapPump: IPump,
+        private readonly inboxPump: IPump,
         private readonly purgeLocalDataService: IPurgeLocalData,
     ) { }
 
@@ -72,6 +73,7 @@ export class DeviceSessionService implements IDeviceSessionService {
         this.deliveryStatusUpdatePump.start();
         this.preKeyPump.start();
         this.writeKeySwapPump.start();
+        this.inboxPump.start();
 
         return new UserContract(
             savedUser.id,
