@@ -1,9 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
-import { MessageReceiver } from '#electron/Infrastructure/Signal/Messaging/MessageReceiver';
 import { ChatMessageHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/ChatMessageHandler';
-import { ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
 import { Message } from '#electron/Domain/Entities/Message';
-import { Envelope, MessagePayload } from '#electron/Domain/Protocol/Payload';
+import { MessagePayload } from '#electron/Domain/Protocol/Payload';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 
 const CHAT_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
@@ -21,25 +19,19 @@ async function receive(senderId: string, members: unknown[]) {
     };
     const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: [] }) };
 
-    const sut = new MessageReceiver(
-        { decrypt: async () => new Envelope([payload]) } as never,
+    const sut = new ChatMessageHandler(
+        chatStore as never,
         {} as never,
-        new ChatMessageHandler(
-            chatStore as never,
-            {} as never,
-            { get: async () => [] } as never,
-            {} as never,
-            userRepository as never,
-            { webContents: { send } } as never,
-            { notifyMessage: async () => undefined } as never,
-            { get: async () => null } as never,
-            {} as never,
-        ),
+        { get: async () => [] } as never,
         {} as never,
+        userRepository as never,
+        { webContents: { send } } as never,
+        { notifyMessage: async () => undefined } as never,
+        { get: async () => null } as never,
         {} as never,
     );
 
-    await sut.handle(new ServerMessage('server-1', senderId, 'alice-laptop', 'cipher'));
+    await sut.handlePayload(senderId, payload);
 
     return { stored: storeMessage.mock.calls[0][0].senderName, shown: send.mock.calls[0][1].message.senderName };
 }
