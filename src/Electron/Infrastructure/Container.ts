@@ -50,6 +50,7 @@ import { MessagePump } from './Pumps/MessagePump.js';
 import { DeliveryStatusUpdatePump } from './Pumps/DeliveryUpdatePump.js';
 import { PreKeyPump } from './Pumps/PreKeyPump.js';
 import { WriteKeySwapPump } from './Pumps/WriteKeySwapPump.js';
+import { InboxPump } from './Pumps/InboxPump.js';
 import { MetaDataStripper } from './Services/MediaMetadataStripper.js';
 import { BlindTokenService } from './Services/BlindTokenService.js';
 import { PinnedTokenIssuerKey } from './Services/PinnedTokenIssuerKey.js';
@@ -134,6 +135,7 @@ const jobs = {
     deliveryStatusUpdatePump: asClass(DeliveryStatusUpdatePump, { lifetime: Lifetime.SINGLETON }),
     preKeyPump: asClass(PreKeyPump, { lifetime: Lifetime.SINGLETON }),
     writeKeySwapPump: asClass(WriteKeySwapPump, { lifetime: Lifetime.SINGLETON }),
+    inboxPump: asClass(InboxPump, { lifetime: Lifetime.SINGLETON }),
 }
 
 const httpClients = {

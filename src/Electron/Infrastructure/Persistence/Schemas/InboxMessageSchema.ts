@@ -30,6 +30,15 @@ export const InboxMessageSchema = new EntitySchema<InboxMessage>({
             type: 'datetime',
             nullable: false,
         },
+        nextAttemptAt: {
+            type: 'datetime',
+            nullable: false,
+        },
+        attempts: {
+            type: 'integer',
+            nullable: false,
+            default: 0,
+        },
     },
     uniques: [{ columns: ['messageId'] }],
 });

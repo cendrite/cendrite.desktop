@@ -12,7 +12,7 @@ import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { GroupStrapPayload } from '#electron/Domain/Protocol/Payload';
 import { publicKeyFromPrivate } from '#electron/Infrastructure/Crypto/LedgerCodec';
 import { v4 as uuid } from 'uuid';
-import { IPayloadHandler } from './IPayloadHandler.js';
+import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
 export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
     constructor(
@@ -23,20 +23,20 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
         private readonly writeKeySwapPump: IPump,
     ) { }
 
-    public async handlePayload(senderId: string, payload: GroupStrapPayload): Promise<void> {
+    public async handlePayload(senderId: string, payload: GroupStrapPayload): Promise<PayloadOutcome> {
         const existing = await this.chatStore.getChat(payload.groupId);
-        if (existing) return;
+        if (existing) return PayloadOutcome.Handled;
 
         const user = await this.userRepository.get(true);
 
         if (!payload.members.some((member) => member.userTag === user.userTag)) {
             console.warn(`GroupStrapHandler: ${senderId} sent a group that does not list us, ignored`);
-            return;
+            return PayloadOutcome.Handled;
         }
 
         if (!payload.members.some((member) => member.connectionIds.includes(senderId))) {
             console.warn(`GroupStrapHandler: ${senderId} is not a member of ${payload.groupId}, ignored`);
-            return;
+            return PayloadOutcome.Handled;
         }
 
         const inviteKeyPrivate = Buffer.from(payload.inviteKeyPrivate, 'base64');
@@ -86,5 +86,7 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
         );
 
         this.writeKeySwapPump.notify();
+
+        return PayloadOutcome.Handled;
     }
 }

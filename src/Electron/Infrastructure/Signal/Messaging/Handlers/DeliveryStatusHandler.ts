@@ -6,7 +6,7 @@ import { IGroupRepository } from '#electron/Application/Contracts/Repositories/I
 import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { DeliveryStatusPayload } from '#electron/Domain/Protocol/Payload';
-import { IPayloadHandler } from './IPayloadHandler.js';
+import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
 export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayload> {
     constructor(
@@ -17,15 +17,15 @@ export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayl
         private readonly userRepository: IUserRepository,
     ) { }
 
-    public async handlePayload(senderId: string, payload: DeliveryStatusPayload): Promise<void> {
+    public async handlePayload(senderId: string, payload: DeliveryStatusPayload): Promise<PayloadOutcome> {
         const group = await this.groupRepository.get(payload.chatId);
-        if (group?.lifecycle === GroupLifecycle.Left) return;
+        if (group?.lifecycle === GroupLifecycle.Left) return PayloadOutcome.Handled;
 
         const isOwnDevice = await this.isOwnDevice(senderId);
 
         if (!(await this.isAllowedSender(group, senderId, isOwnDevice))) {
             console.warn(`DeliveryStatusHandler: dropped a delivery status from ${senderId}, not a member of ${payload.chatId}`);
-            return;
+            return PayloadOutcome.Handled;
         }
 
         await this.chatStore.updateDeliveryStatus(payload.chatId, payload.messageIds, payload.deliveryStatus);
@@ -40,6 +40,8 @@ export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayl
             messageIds: payload.messageIds,
             status: payload.deliveryStatus,
         });
+
+        return PayloadOutcome.Handled;
     }
 
     private async isAllowedSender(group: Group | null, senderId: string, isOwnDevice: boolean): Promise<boolean> {

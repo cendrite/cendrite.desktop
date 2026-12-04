@@ -18,7 +18,7 @@ import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { MessageContract } from '#shared/Models/MessageContract';
 import { v4 as uuid } from 'uuid';
-import { IPayloadHandler } from './IPayloadHandler.js';
+import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
 export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     constructor(
@@ -33,15 +33,15 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         private readonly ledgerSyncService: ILedgerSyncService,
     ) { }
 
-    public async handlePayload(senderId: string, payload: MessagePayload): Promise<void> {
+    public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
         const group = await this.groupRepository.get(payload.chatId);
-        if (group?.lifecycle === GroupLifecycle.Left) return;
+        if (group?.lifecycle === GroupLifecycle.Left) return PayloadOutcome.Handled;
 
         const isOwnDevice = await this.isOwnDevice(senderId);
 
         if (!(await this.isAllowedSender(group, senderId, isOwnDevice))) {
             console.warn(`ChatMessageHandler: dropped a message from ${senderId}, not a member of ${payload.chatId}`);
-            return;
+            return PayloadOutcome.Handled;
         }
 
         const media = await this.mediaService.get(payload.media);
@@ -88,6 +88,8 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         });
 
         if (!isOwnDevice) await this.notifyMessage(chat, senderId, payload, media.length);
+
+        return PayloadOutcome.Handled;
     }
 
     private async isAllowedSender(group: Group | null, senderId: string, isOwnDevice: boolean): Promise<boolean> {
