@@ -17,7 +17,7 @@ import { MessagePayload } from '#electron/Domain/Protocol/Payload';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { MessageContract } from '#shared/Models/MessageContract';
-import { v4 as uuid } from 'uuid';
+import { v4 as uuid, validate as isUuid } from 'uuid';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
 export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
@@ -36,6 +36,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
         const group = await this.groupRepository.get(payload.chatId);
         if (group?.lifecycle === GroupLifecycle.Left) return PayloadOutcome.Handled;
+        if (!group && isUuid(payload.chatId)) return PayloadOutcome.Waiting;
 
         const isOwnDevice = await this.isOwnDevice(senderId);
 

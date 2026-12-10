@@ -4,7 +4,7 @@ import { Message } from '#electron/Domain/Entities/Message';
 import { MessagePayload } from '#electron/Domain/Protocol/Payload';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 
-const CHAT_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
+const CHAT_ID = '3f2b8c1d9e4a7b6c5d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e';
 
 async function receive(senderId: string, members: unknown[]) {
     const payload = new MessagePayload('msg-1', CHAT_ID, 'hi', [], ['alice', 'bob'], DeliveryStatus.Pending, 'token', new Date(1));
