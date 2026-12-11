@@ -24,6 +24,7 @@ import { GroupRecordSchema } from '../Schemas/GroupRecordSchema.js';
 import { PrivateTokenSchema } from '../Schemas/PrivateTokenSchema.js';
 import { MessageMediaSchema } from '../Schemas/MessageMediaSchema.js';
 import { OutboxEventSchema } from '../Schemas/OutboxEventSchema.js';
+import { InboxMessageSchema } from '../Schemas/InboxMessageSchema.js';
 import { KyberPreKeySchema } from '../Schemas/KyberPreKeySchema.js';
 import { AppearanceSettingsSchema } from '../Schemas/AppearanceSettingsSchema.js';
 import { EmojiSettingsSchema } from '../Schemas/EmojiSettingsSchema.js';
@@ -56,6 +57,7 @@ export async function initializeDatabase(dbPath: string | null = null): Promise<
             SignedPreKeySchema,
             KyberPreKeySchema,
             OutboxEventSchema,
+            InboxMessageSchema,
             AppearanceSettingsSchema,
             EmojiSettingsSchema,
             NotificationSettingsSchema,

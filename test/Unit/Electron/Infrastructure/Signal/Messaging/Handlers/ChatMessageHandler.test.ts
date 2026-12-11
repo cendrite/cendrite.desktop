@@ -1,0 +1,170 @@
+import { describe, expect, test, vi } from 'vitest';
+import { ChatMessageHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/ChatMessageHandler';
+import { PayloadOutcome } from '#electron/Infrastructure/Signal/Messaging/Handlers/IPayloadHandler';
+import { ReplayResult } from '#electron/Application/Contracts/Services/ILedgerReplayService';
+import { Group } from '#electron/Domain/Entities/Group';
+import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
+import { GroupMember } from '#electron/Domain/Projections/GroupMember';
+import { GroupState } from '#electron/Domain/Projections/GroupState';
+import { MessagePayload } from '#electron/Domain/Protocol/Payload';
+import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
+import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
+import { ErrorMessage } from '#shared/Result/ErrorMessage';
+import { Result } from '#shared/Result/Result';
+
+const CHAT_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
+const DIRECT_CHAT_ID = '3f2b8c1d9e4a7b6c5d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e';
+
+const chatMessage = (chatId = CHAT_ID) => new MessagePayload('msg-1', chatId, 'hi', [], ['alice', 'bob'], DeliveryStatus.Pending, 'token', new Date(1));
+
+function stateWith(...devices: string[]) {
+    const state = new GroupState(CHAT_ID);
+    state.members.set('member', new GroupMember('member', 'Member', ChatPrivileges.Member, 1, [], [], devices));
+    return state;
+}
+
+interface Setup {
+    group?: boolean;
+    lifecycle?: GroupLifecycle;
+    memberDevices?: string[];
+    ownDevices?: string[];
+    sync?: Result<ReplayResult>;
+}
+
+function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices = ['bob-laptop'], ownDevices = ['alice-phone'], sync = replayed(stateWith()) }: Setup = {}) {
+    const chat = { id: CHAT_ID, members: [{ devices: memberDevices }] };
+    const chatStore = {
+        getChat: vi.fn(async () => chat),
+        getChatWithMembers: vi.fn(async () => chat),
+        markListed: vi.fn(async () => undefined),
+        storeMessage: vi.fn(async () => undefined),
+    };
+    const ledgerSyncService = { sync: vi.fn(async () => sync) };
+    const notificationService = { notifyMessage: vi.fn(async () => undefined) };
+    const windowSend = vi.fn();
+
+    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) };
+    const groupRepository = { get: async () => (group ? new Group(CHAT_ID, lifecycle) : null) };
+
+    const sut = new ChatMessageHandler(
+        chatStore as never,
+        { store: vi.fn() } as never,
+        { get: async () => [] } as never,
+        { getById: async () => null } as never,
+        userRepository as never,
+        { webContents: { send: windowSend } } as never,
+        notificationService as never,
+        groupRepository as never,
+        ledgerSyncService as never,
+    );
+
+    return { sut, chatStore, ledgerSyncService, notificationService, windowSend };
+}
+
+function replayed(state: GroupState, halted = false, stalledAt: number | null = null) {
+    return Result.success<ReplayResult>({ state, rejected: [], verified: [], halted: halted ? { version: 1, reason: 'bad' } : null, stalledAt });
+}
+
+describe('accepting a group message', () => {
+    test('accepts a device of a member without syncing', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup();
+
+        await sut.handlePayload('bob-laptop', chatMessage());
+
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+    });
+
+    test('accepts this user\'s other device without syncing', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup();
+
+        await sut.handlePayload('alice-phone', chatMessage());
+
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+    });
+
+    test('syncs once and accepts a member this device did not know yet', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup({ sync: replayed(stateWith('carol-laptop')) });
+
+        await sut.handlePayload('carol-laptop', chatMessage());
+
+        expect(ledgerSyncService.sync).toHaveBeenCalledOnce();
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+    });
+
+    test('drops a sender who is not in the group after syncing', async () => {
+        const { sut, chatStore } = setup({ sync: replayed(stateWith('bob-laptop')) });
+
+        await sut.handlePayload('mallory-laptop', chatMessage());
+
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['the ledger cannot be reached', Result.fail<ReplayResult>(new ErrorMessage('ApiError', 'offline'))],
+        ['the log halted', replayed(stateWith('carol-laptop'), true)],
+        ['the log stalled', replayed(stateWith('carol-laptop'), false, 2)],
+    ])('drops an unknown sender when %s', async (_name, sync) => {
+        const { sut, chatStore } = setup({ sync });
+
+        await sut.handlePayload('carol-laptop', chatMessage());
+
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+    });
+
+    test('drops anything for a group this user was removed from, without syncing', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup({ lifecycle: GroupLifecycle.Left });
+
+        await sut.handlePayload('bob-laptop', chatMessage());
+
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+    });
+
+    test('does not check direct messages', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup({ group: false });
+
+        await sut.handlePayload('anyone', chatMessage(DIRECT_CHAT_ID));
+
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+    });
+
+    test('waits for a group message whose group is not known yet', async () => {
+        const { sut, chatStore, ledgerSyncService } = setup({ group: false });
+
+        const outcome = await sut.handlePayload('bob-laptop', chatMessage());
+
+        expect(outcome).toBe(PayloadOutcome.Waiting);
+        expect(chatStore.getChat).not.toHaveBeenCalled();
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+    });
+});
+
+describe('notifying about a message', () => {
+    test.each([
+        ['a group', true],
+        ['a direct chat', false],
+    ])('stays silent in %s when this user sent it from another device, but still shows the message', async (_name, group) => {
+        const { sut, chatStore, notificationService, windowSend } = setup({ group });
+
+        await sut.handlePayload('alice-phone', chatMessage(group ? CHAT_ID : DIRECT_CHAT_ID));
+
+        expect(notificationService.notifyMessage).not.toHaveBeenCalled();
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+        expect(windowSend).toHaveBeenCalledWith('eventMessage', expect.objectContaining({ kind: 'message' }));
+    });
+
+    test.each([
+        ['a group', true],
+        ['a direct chat', false],
+    ])('notifies in %s when someone else sent it', async (_name, group) => {
+        const { sut, notificationService } = setup({ group });
+
+        await sut.handlePayload('bob-laptop', chatMessage(group ? CHAT_ID : DIRECT_CHAT_ID));
+
+        expect(notificationService.notifyMessage).toHaveBeenCalledOnce();
+    });
+});

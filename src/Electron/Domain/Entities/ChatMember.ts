@@ -24,7 +24,7 @@ export class ChatMember {
         return cm;
     }
 
-    // A group member need not be a friend, so their name and devices come from the ledger instead.
+    //TODO: Consolidate into constructor and do not enforce passing in a friend object. A group member need not be a friend, so their name and devices come from the ledger instead.
     static createExternal(
         id: string,
         privilege: ChatPrivileges,

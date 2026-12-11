@@ -1,38 +1,37 @@
 import { describe, expect, test, vi } from 'vitest';
-import { MessageReceiver } from '#electron/Infrastructure/Signal/Messaging/MessageReceiver';
-import { ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
+import { ChatMessageHandler } from '#electron/Infrastructure/Signal/Messaging/Handlers/ChatMessageHandler';
 import { Message } from '#electron/Domain/Entities/Message';
-import { Envelope, MessagePayload } from '#electron/Domain/Protocol/Payload';
+import { MessagePayload } from '#electron/Domain/Protocol/Payload';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 
-const CHAT_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
+const CHAT_ID = '3f2b8c1d9e4a7b6c5d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e';
 
 async function receive(senderId: string, members: unknown[]) {
     const payload = new MessagePayload('msg-1', CHAT_ID, 'hi', [], ['alice', 'bob'], DeliveryStatus.Pending, 'token', new Date(1));
     const storeMessage = vi.fn(async (_message: Message) => undefined);
     const send = vi.fn();
 
-    const sut = new MessageReceiver(
-        { decrypt: async () => new Envelope([payload]) } as never,
-        {
-            getChat: async () => ({ id: CHAT_ID }),
-            getChatWithMembers: async () => ({ id: CHAT_ID, members }),
-            markListed: async () => undefined,
-            storeMessage,
-        } as never,
+    const chatStore = {
+        getChat: async () => ({ id: CHAT_ID }),
+        getChatWithMembers: async () => ({ id: CHAT_ID, members }),
+        markListed: async () => undefined,
+        storeMessage,
+    };
+    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: [] }) };
+
+    const sut = new ChatMessageHandler(
+        chatStore as never,
         {} as never,
         { get: async () => [] } as never,
         {} as never,
-        { get: async () => ({ userTag: 'alice', connectionIds: [] }) } as never,
-        { get: async () => null } as never,
-        {} as never,
+        userRepository as never,
         { webContents: { send } } as never,
         { notifyMessage: async () => undefined } as never,
-        {} as never,
+        { get: async () => null } as never,
         {} as never,
     );
 
-    await sut.handle(new ServerMessage('server-1', senderId, 'alice-laptop', 'cipher'));
+    await sut.handlePayload(senderId, payload);
 
     return { stored: storeMessage.mock.calls[0][0].senderName, shown: send.mock.calls[0][1].message.senderName };
 }

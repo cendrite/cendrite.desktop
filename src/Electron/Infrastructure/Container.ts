@@ -10,6 +10,9 @@ import { SignalManager } from './Signal/SignalManager.js';
 import { MessageHubHandler } from './Signal/Messaging/MessageHubHandler.js';
 import { ChangeEventHubHandler } from './Signal/ChangeEvent/ChangeEventHubHandler.js';
 import { MessageReceiver } from './Signal/Messaging/MessageReceiver.js';
+import { GroupStrapHandler } from './Signal/Messaging/Handlers/GroupStrapHandler.js';
+import { ChatMessageHandler } from './Signal/Messaging/Handlers/ChatMessageHandler.js';
+import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatusHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -37,6 +40,7 @@ import { MediaProvider } from './Clients/MediaProvider.js';
 import { UserClient } from './Clients/UserClient.js';
 import { FriendClient } from './Clients/FriendClient.js';
 import { EventRepository } from './Persistence/Repositories/EventRepository.js';
+import { InboxRepository } from './Persistence/Repositories/InboxRepository.js';
 import { AppearanceSettingsRepository } from './Persistence/Repositories/AppearanceSettingsRepository.js';
 import { EmojiSettingsRepository } from './Persistence/Repositories/EmojiSettingsRepository.js';
 import { NotificationSettingsRepository } from './Persistence/Repositories/NotificationSettingsRepository.js';
@@ -46,6 +50,7 @@ import { MessagePump } from './Pumps/MessagePump.js';
 import { DeliveryStatusUpdatePump } from './Pumps/DeliveryUpdatePump.js';
 import { PreKeyPump } from './Pumps/PreKeyPump.js';
 import { WriteKeySwapPump } from './Pumps/WriteKeySwapPump.js';
+import { InboxPump } from './Pumps/InboxPump.js';
 import { MetaDataStripper } from './Services/MediaMetadataStripper.js';
 import { BlindTokenService } from './Services/BlindTokenService.js';
 import { PinnedTokenIssuerKey } from './Services/PinnedTokenIssuerKey.js';
@@ -81,6 +86,7 @@ const persistence = {
     mediaStore: asClass(MediaStore, { lifetime: Lifetime.SINGLETON }),
     friendRepository: asClass(FriendRepository, { lifetime: Lifetime.SINGLETON }),
     eventRepository: asClass(EventRepository, { lifetime: Lifetime.SINGLETON }),
+    inboxRepository: asClass(InboxRepository, { lifetime: Lifetime.SINGLETON }),
     appearanceSettingsRepository: asClass(AppearanceSettingsRepository, { lifetime: Lifetime.SINGLETON }),
     emojiSettingsRepository: asClass(EmojiSettingsRepository, { lifetime: Lifetime.SINGLETON }),
     notificationSettingsRepository: asClass(NotificationSettingsRepository, { lifetime: Lifetime.SINGLETON }),
@@ -91,6 +97,9 @@ const signalR = {
     messageHubHandler: asClass(MessageHubHandler, { lifetime: Lifetime.SINGLETON }),
     changeEventHubHandler: asClass(ChangeEventHubHandler, { lifetime: Lifetime.SINGLETON }),
     messageReceiver: asClass(MessageReceiver, { lifetime: Lifetime.SINGLETON }),
+    groupStrapHandler: asClass(GroupStrapHandler, { lifetime: Lifetime.SINGLETON }),
+    chatMessageHandler: asClass(ChatMessageHandler, { lifetime: Lifetime.SINGLETON }),
+    deliveryStatusHandler: asClass(DeliveryStatusHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {
@@ -126,6 +135,7 @@ const jobs = {
     deliveryStatusUpdatePump: asClass(DeliveryStatusUpdatePump, { lifetime: Lifetime.SINGLETON }),
     preKeyPump: asClass(PreKeyPump, { lifetime: Lifetime.SINGLETON }),
     writeKeySwapPump: asClass(WriteKeySwapPump, { lifetime: Lifetime.SINGLETON }),
+    inboxPump: asClass(InboxPump, { lifetime: Lifetime.SINGLETON }),
 }
 
 const httpClients = {

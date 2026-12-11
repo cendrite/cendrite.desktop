@@ -20,6 +20,7 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         private readonly deliveryStatusUpdatePump: IPump,
         private readonly preKeyPump: IPump,
         private readonly writeKeySwapPump: IPump,
+        private readonly inboxPump: IPump,
         private readonly purgeLocalDataService: IPurgeLocalData,
     ) { }
 
@@ -65,6 +66,7 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         this.deliveryStatusUpdatePump.start();
         this.preKeyPump.start();
         this.writeKeySwapPump.start();
+        this.inboxPump.start();
 
         return Result.success({
             user: returnUsr,
