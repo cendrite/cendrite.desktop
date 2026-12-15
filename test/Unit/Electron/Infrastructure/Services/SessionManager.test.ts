@@ -19,7 +19,7 @@ import { EcPreKey } from '../../../../../src/Electron/Domain/Encryption/EcPreKey
 import { KyberPreKey } from '../../../../../src/Electron/Domain/Encryption/KyberPreKey.js';
 import { SessionRecord } from '../../../../../src/Electron/Domain/Encryption/SessionRecord.js';
 import { IdentityCache } from '../../../../../src/Electron/Domain/Encryption/IdentityCache.js';
-import { Envelope, Payload, PayloadType } from '../../../../../src/Electron/Domain/Protocol/Payload.js';
+import { Payload, PayloadType } from '../../../../../src/Electron/Domain/Protocol/Payload.js';
 import { Result } from '../../../../../src/Shared/Result/Result.js';
 import { ErrorMessage } from '../../../../../src/Shared/Result/ErrorMessage.js';
 import { DeviceGoneError, UntrustedDeviceError } from '#electron/Application/Errors';
@@ -117,8 +117,8 @@ async function createParty(server: IKeyStoreProvider, connectionId: string = ran
     return { connectionId, sessionManager, preKeys, mainWindow, verifier, identity };
 }
 
-function envelope(text: string): Envelope<Payload> {
-    return new Envelope(PayloadType.ChatMessage, { text } as unknown as Payload);
+function payload(text: string): Payload {
+    return { type: PayloadType.DirectMessage, text } as unknown as Payload;
 }
 
 function messageType(ciphertext: string): number {
@@ -131,19 +131,19 @@ describe('SessionManager', () => {
         const alice = await createParty(server);
         const bob = await createParty(server);
 
-        const first = await alice.sessionManager.encrypt(envelope('hello bob'), bob.connectionId);
+        const first = await alice.sessionManager.encrypt(payload('hello bob'), bob.connectionId);
         expect(messageType(first)).toBe(CiphertextMessageType.PreKey);
 
         const received = await bob.sessionManager.decrypt(first, alice.connectionId);
-        expect(received).toEqual(envelope('hello bob'));
+        expect(JSON.parse(received)).toEqual(payload('hello bob'));
 
-        const reply = await bob.sessionManager.encrypt(envelope('hi alice'), alice.connectionId);
+        const reply = await bob.sessionManager.encrypt(payload('hi alice'), alice.connectionId);
         expect(messageType(reply)).toBe(CiphertextMessageType.Whisper);
-        expect(await alice.sessionManager.decrypt(reply, bob.connectionId)).toEqual(envelope('hi alice'));
+        expect(JSON.parse(await alice.sessionManager.decrypt(reply, bob.connectionId))).toEqual(payload('hi alice'));
 
-        const followUp = await alice.sessionManager.encrypt(envelope('how are you'), bob.connectionId);
+        const followUp = await alice.sessionManager.encrypt(payload('how are you'), bob.connectionId);
         expect(messageType(followUp)).toBe(CiphertextMessageType.Whisper);
-        expect(await bob.sessionManager.decrypt(followUp, alice.connectionId)).toEqual(envelope('how are you'));
+        expect(JSON.parse(await bob.sessionManager.decrypt(followUp, alice.connectionId))).toEqual(payload('how are you'));
     });
 
     test('rejects a message when the sender address differs from the one it encrypted as', async () => {
@@ -151,7 +151,7 @@ describe('SessionManager', () => {
         const alice = await createParty(server);
         const bob = await createParty(server);
 
-        const first = await alice.sessionManager.encrypt(envelope('hello bob'), bob.connectionId);
+        const first = await alice.sessionManager.encrypt(payload('hello bob'), bob.connectionId);
 
         await expect(bob.sessionManager.decrypt(first, randomUUID())).rejects.toThrow('decryption failed');
     });
@@ -161,8 +161,8 @@ describe('SessionManager', () => {
         const alice = await createParty(server);
         const bob = await createParty(server);
 
-        await alice.sessionManager.encrypt(envelope('one'), bob.connectionId);
-        await alice.sessionManager.encrypt(envelope('two'), bob.connectionId);
+        await alice.sessionManager.encrypt(payload('one'), bob.connectionId);
+        await alice.sessionManager.encrypt(payload('two'), bob.connectionId);
 
         expect(server.getPreKeyBundle).toHaveBeenCalledTimes(1);
     });
@@ -173,7 +173,7 @@ describe('SessionManager', () => {
         const bob = await createParty(server);
         expect(bob.preKeys.size).toBe(100);
 
-        const first = await alice.sessionManager.encrypt(envelope('hello'), bob.connectionId);
+        const first = await alice.sessionManager.encrypt(payload('hello'), bob.connectionId);
         await bob.sessionManager.decrypt(first, alice.connectionId);
 
         expect(bob.preKeys.size).toBe(99);
@@ -186,12 +186,12 @@ describe('SessionManager', () => {
 
         const texts = ['a', 'b', 'c', 'd', 'e'];
         const ciphertexts = await Promise.all(
-            texts.map((t) => alice.sessionManager.encrypt(envelope(t), bob.connectionId)),
+            texts.map((t) => alice.sessionManager.encrypt(payload(t), bob.connectionId)),
         );
 
         expect(server.getPreKeyBundle).toHaveBeenCalledTimes(1);
         for (const [i, ciphertext] of ciphertexts.entries()) {
-            expect(await bob.sessionManager.decrypt(ciphertext, alice.connectionId)).toEqual(envelope(texts[i]));
+            expect(JSON.parse(await bob.sessionManager.decrypt(ciphertext, alice.connectionId))).toEqual(payload(texts[i]));
         }
     });
 
@@ -235,22 +235,22 @@ describe('KeyGenerator', () => {
         const server = createKeyStoreServer();
         const alice = await createParty(server);
         const bob = await createParty(server);
-        await bob.sessionManager.decrypt(await alice.sessionManager.encrypt(envelope('hello bob'), bob.connectionId), alice.connectionId);
+        await bob.sessionManager.decrypt(await alice.sessionManager.encrypt(payload('hello bob'), bob.connectionId), alice.connectionId);
 
         const mallory = await createParty(server, bob.connectionId);
-        const forged = await mallory.sessionManager.encrypt(envelope('it is me, bob'), alice.connectionId);
+        const forged = await mallory.sessionManager.encrypt(payload('it is me, bob'), alice.connectionId);
 
         await expect(alice.sessionManager.decrypt(forged, bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([bob.connectionId]);
         expect(alice.mainWindow.webContents.send).toHaveBeenCalledWith('eventMessage', { kind: 'untrustedDevice', connectionId: bob.connectionId });
-        await expect(alice.sessionManager.encrypt(envelope('still there?'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
+        await expect(alice.sessionManager.encrypt(payload('still there?'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
     });
 
     test('lists no untrusted devices while every key matches', async () => {
         const server = createKeyStoreServer();
         const alice = await createParty(server);
         const bob = await createParty(server);
-        await bob.sessionManager.decrypt(await alice.sessionManager.encrypt(envelope('hi'), bob.connectionId), alice.connectionId);
+        await bob.sessionManager.decrypt(await alice.sessionManager.encrypt(payload('hi'), bob.connectionId), alice.connectionId);
 
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([]);
         expect(await bob.sessionManager.getUntrustedDevices()).toEqual([]);
@@ -270,7 +270,7 @@ describe('KeyGenerator', () => {
         const bob = await createParty(server);
         alice.verifier.verify.mockResolvedValue(null);
 
-        await expect(alice.sessionManager.encrypt(envelope('hi'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
+        await expect(alice.sessionManager.encrypt(payload('hi'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
 
         expect(alice.verifier.verify).toHaveBeenCalledWith(bob.connectionId, bob.identity.publicKey);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([bob.connectionId]);
@@ -283,7 +283,7 @@ describe('KeyGenerator', () => {
         const bob = await createParty(server);
         alice.verifier.verify.mockResolvedValue({ userTag: 'tag', removed: true });
 
-        await expect(alice.sessionManager.encrypt(envelope('hi'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
+        await expect(alice.sessionManager.encrypt(payload('hi'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([bob.connectionId]);
     });
 
@@ -291,7 +291,7 @@ describe('KeyGenerator', () => {
         const server = createKeyStoreServer();
         const alice = await createParty(server);
 
-        await expect(alice.sessionManager.encrypt(envelope('hi'), 'logged-out-device')).rejects.toBeInstanceOf(DeviceGoneError);
+        await expect(alice.sessionManager.encrypt(payload('hi'), 'logged-out-device')).rejects.toBeInstanceOf(DeviceGoneError);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([]);
     });
 
@@ -301,7 +301,7 @@ describe('KeyGenerator', () => {
         const bob = await createParty(server);
         bob.verifier.verify.mockResolvedValue(null);
 
-        const first = await alice.sessionManager.encrypt(envelope('hello bob'), bob.connectionId);
+        const first = await alice.sessionManager.encrypt(payload('hello bob'), bob.connectionId);
 
         await expect(bob.sessionManager.decrypt(first, alice.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
         expect(bob.verifier.verify).toHaveBeenCalledWith(alice.connectionId, alice.identity.publicKey);
@@ -312,8 +312,8 @@ describe('KeyGenerator', () => {
         const alice = await createParty(server);
         const bob = await createParty(server);
 
-        await alice.sessionManager.encrypt(envelope('one'), bob.connectionId);
-        await alice.sessionManager.encrypt(envelope('two'), bob.connectionId);
+        await alice.sessionManager.encrypt(payload('one'), bob.connectionId);
+        await alice.sessionManager.encrypt(payload('two'), bob.connectionId);
 
         expect(alice.verifier.verify).toHaveBeenCalledOnce();
     });

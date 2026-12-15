@@ -4,12 +4,12 @@ import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { UntrustedDeviceError } from '#electron/Application/Errors';
 import {
     DeliveryStatusPayload,
-    Envelope,
     GroupStrapPayload,
+    GroupUpdatedPayload,
     MessagePayload,
     Payload,
-    PayloadType,
 } from '#electron/Domain/Protocol/Payload';
+import { parsePayload } from '#electron/Domain/Protocol/PayloadParser';
 import { IInboxRepository } from '../Interfaces/IInboxRepository.js';
 import { InboxMessage } from '../Models/InboxMessage.js';
 import { IPayloadHandler, PayloadOutcome } from '../Signal/Messaging/Handlers/IPayloadHandler.js';
@@ -56,10 +56,10 @@ export class InboxPump extends Pump {
             return;
         }
 
-        let envelope: Envelope<Payload>;
+        let plaintext: string;
 
         try {
-            envelope = await this.getEnvelope(message);
+            plaintext = await this.getPlaintext(message);
         } catch (error) {
             if (this.isGenericSignalError(error)) {
                 await this.scheduleRetry(message, error);
@@ -69,53 +69,45 @@ export class InboxPump extends Pump {
             return;
         }
 
+        const payload = parsePayload(plaintext);
+
+        if (payload === null) {
+            await this.discardMessage(message, 'its payload is not valid');
+            return;
+        }
+
         try {
-            if ((await this.handlePayloads(message.senderId, envelope)) === PayloadOutcome.Handled) {
+            if ((await this.handlePayload(message.senderId, payload)) === PayloadOutcome.Handled) {
                 await this.inboxRepository.deleteMessage(message.sequence);
             } else {
-                await this.scheduleRetry(message, 'a payload is waiting');
+                await this.scheduleRetry(message, 'the payload is waiting');
             }
         } catch (error) {
             await this.scheduleRetry(message, error);
         }
     }
 
-    private async getEnvelope(message: InboxMessage): Promise<Envelope<Payload>> {
-        if (message.isDecrypted) return JSON.parse(message.content);
+    private async getPlaintext(message: InboxMessage): Promise<string> {
+        if (message.isDecrypted) return message.content;
 
-        const envelope = await this.sessionManager.decrypt(message.content, message.senderId);
-        await this.inboxRepository.saveDecryptedContent(message.sequence, JSON.stringify(envelope));
+        const plaintext = await this.sessionManager.decrypt(message.content, message.senderId);
+        await this.inboxRepository.saveDecryptedContent(message.sequence, plaintext);
 
-        return envelope;
-    }
-
-    private async handlePayloads(senderId: string, envelope: Envelope<Payload>): Promise<PayloadOutcome> {
-        let outcome = PayloadOutcome.Handled;
-
-        for (const payload of envelope.payloads) {
-            if ((await this.handlePayload(senderId, payload)) === PayloadOutcome.Waiting) {
-                outcome = PayloadOutcome.Waiting;
-            }
-        }
-
-        return outcome;
+        return plaintext;
     }
 
     private async handlePayload(senderId: string, payload: Payload): Promise<PayloadOutcome> {
-        switch (payload.type) {
-            case PayloadType.GroupCreated:
-                return this.handleGroupStrap(senderId, payload as GroupStrapPayload);
-            case PayloadType.GroupUpdated:
-                this.writeKeySwapPump.notify();
-                return PayloadOutcome.Handled;
-            case PayloadType.ChatMessage:
-                return this.chatMessageHandler.handlePayload(senderId, payload as MessagePayload);
-            case PayloadType.DeliveryStatus:
-                return this.deliveryStatusHandler.handlePayload(senderId, payload as DeliveryStatusPayload);
-            default:
-                console.warn(`Unhandled payload type ${payload.type}`);
-                return PayloadOutcome.Handled;
+        if (payload instanceof GroupStrapPayload) return this.handleGroupStrap(senderId, payload);
+        if (payload instanceof MessagePayload) return this.chatMessageHandler.handlePayload(senderId, payload);
+        if (payload instanceof DeliveryStatusPayload) return this.deliveryStatusHandler.handlePayload(senderId, payload);
+
+        if (payload instanceof GroupUpdatedPayload) {
+            this.writeKeySwapPump.notify();
+            return PayloadOutcome.Handled;
         }
+
+        console.warn(`Unhandled payload type ${payload.type}`);
+        return PayloadOutcome.Handled;
     }
 
     private async handleGroupStrap(senderId: string, payload: GroupStrapPayload): Promise<PayloadOutcome> {

@@ -7,9 +7,9 @@ import { Message } from '../../../../../../../src/Electron/Domain/Entities/Messa
 import { DeliveryStatus } from '../../../../../../../src/Shared/Enums/DeliveryStatus.js';
 import { MessageSentEvent } from '../../../../../../../src/Electron/Domain/Events/MessageSentEvent.js';
 import { MessageContract } from '../../../../../../../src/Shared/Models/MessageContract.js';
-import { Payload } from '../../../../../../../src/Electron/Domain/Protocol/Payload.js';
+import { Payload, PayloadType } from '../../../../../../../src/Electron/Domain/Protocol/Payload.js';
 
-const storedStraps = { 'bob-laptop': [{ type: 6 }] as unknown as Payload[] };
+const storedStraps = { 'bob-laptop': [{ type: PayloadType.GroupStrap }] as unknown as Payload[] };
 
 function storedEvent(payloads: Record<string, Payload[]> = {}): MessageSentEvent {
     return new MessageSentEvent(

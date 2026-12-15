@@ -6,7 +6,7 @@ import { GroupChangeEvent } from '#electron/Domain/Events/GroupChangeEvent';
 import { GroupMember } from '#electron/Domain/Projections/GroupMember';
 import { GroupState } from '#electron/Domain/Projections/GroupState';
 import { GroupMemberRef, MemberAddedOperation } from '#electron/Domain/Protocol/LedgerOperation';
-import { Envelope, GroupStrapPayload, Payload, PayloadType } from '#electron/Domain/Protocol/Payload';
+import { GroupStrapPayload, Payload, PayloadType } from '#electron/Domain/Protocol/Payload';
 import { ReplayResult } from '#electron/Application/Contracts/Services/ILedgerReplayService';
 import { ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
@@ -72,8 +72,8 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
     };
     const encrypted = new Map<string, Payload>();
     const sessionManager = {
-        encrypt: vi.fn(async (envelope: Envelope<Payload>, connectionId: string) => {
-            encrypted.set(connectionId, envelope.payloads[0]);
+        encrypt: vi.fn(async (payload: Payload, connectionId: string) => {
+            encrypted.set(connectionId, payload);
             return `cipher-${connectionId}`;
         }),
     };
@@ -180,7 +180,7 @@ describe('delivering an invite', () => {
 
         expect(ledgerWriter.append).toHaveBeenCalledOnce();
         const strap = encrypted.get('carol-laptop') as GroupStrapPayload;
-        expect(strap.type).toBe(PayloadType.GroupCreated);
+        expect(strap.type).toBe(PayloadType.GroupStrap);
         expect(strap.inviteKeyPrivate).toBe('carol-private');
         expect(strap.version).toBe(5);
         expect(strap.epochKeys).toEqual([Buffer.from('first').toString('base64'), Buffer.from('second').toString('base64')]);

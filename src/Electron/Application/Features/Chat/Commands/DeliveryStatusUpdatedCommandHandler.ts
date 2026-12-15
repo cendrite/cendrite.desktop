@@ -2,7 +2,7 @@ import { Result } from "#shared/Result/Result";
 import { DeliveryStatus } from "#shared/Enums/DeliveryStatus";
 import { ISessionManager } from "#electron/Application/Contracts/Services/ISessionManager";
 import { IMessageHubHandler, ServerMessage } from "#electron/Application/Contracts/Services/IMessageHubHandler";
-import { DeliveryStatusPayload, Envelope, Payload } from "#electron/Domain/Protocol/Payload";
+import { DeliveryStatusPayload, Payload } from "#electron/Domain/Protocol/Payload";
 import { Handler } from "#electron/Application/Mediator/Handler";
 import { v4 as uuid } from 'uuid';
 import { UnreachableDeviceError } from '#electron/Application/Errors';
@@ -15,7 +15,6 @@ export class DeliveryStatusUpdatedCommand implements MediatorRequest<void> {
         public readonly chatId: string,
         public readonly messageIds: string[],
         public readonly connectionIds: string[],
-        public readonly participants: string[],
         public readonly deliveryStatus: DeliveryStatus,
     ) { }
 }
@@ -29,13 +28,8 @@ export class DeliveryStatusUpdatedCommandHandler implements Handler<DeliveryStat
         const meessages: ServerMessage[] = [];
 
         for (const conId of cmd.connectionIds) {
-            const envelope = new Envelope(new DeliveryStatusPayload(
-                cmd.chatId,
-                cmd.messageIds,
-                cmd.deliveryStatus,
-                [cmd.senderId, conId],
-            ));
-            const cipher = await this.encryptOrSkip(envelope, conId);
+            const payload = new DeliveryStatusPayload(cmd.chatId, cmd.messageIds, cmd.deliveryStatus);
+            const cipher = await this.encryptOrSkip(payload, conId);
             if (cipher === null) continue;
 
             meessages.push(
@@ -53,9 +47,9 @@ export class DeliveryStatusUpdatedCommandHandler implements Handler<DeliveryStat
         return Result.success();
     }
 
-    private async encryptOrSkip(envelope: Envelope<Payload>, connectionId: string): Promise<string | null> {
+    private async encryptOrSkip(payload: Payload, connectionId: string): Promise<string | null> {
         try {
-            return await this.sessionManager.encrypt(envelope, connectionId);
+            return await this.sessionManager.encrypt(payload, connectionId);
         } catch (error) {
             if (error instanceof UnreachableDeviceError) return null;
             throw error;

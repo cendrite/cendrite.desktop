@@ -8,7 +8,6 @@ export class UpdateDeliveryStatusCommand implements MediatorRequest<void> {
         public readonly senderId: string,
         public readonly messageIds: string[],
         public readonly connectionIds: string[],
-        public readonly participants: string[],
         public readonly deliveryStatus: DeliveryStatus,
     ) { }
 }

@@ -87,7 +87,6 @@ export class ChatService {
                 user.connectionId,
                 messageIds,
                 chat.chatMembers.map((m) => m.devices).flat(),
-                chat.chatMembers.map((m) => m.userTag),
                 deliveryStatus,
             ),
         );

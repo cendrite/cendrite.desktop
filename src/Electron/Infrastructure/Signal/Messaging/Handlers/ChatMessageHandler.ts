@@ -13,11 +13,12 @@ import { Group } from '#electron/Domain/Entities/Group';
 import { Message } from '#electron/Domain/Entities/Message';
 import { MessageMedia } from '#electron/Domain/Entities/MessageMedia';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
-import { MessagePayload } from '#electron/Domain/Protocol/Payload';
+import { DirectMessagePayload, GroupMessagePayload, MessagePayload } from '#electron/Domain/Protocol/Payload';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
+import { MediaContract } from '#shared/Models/MediaContract';
 import { MessageContract } from '#shared/Models/MessageContract';
-import { v4 as uuid, validate as isUuid } from 'uuid';
+import { v4 as uuid } from 'uuid';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
 export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
@@ -34,24 +35,55 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     ) { }
 
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
+        if (payload instanceof GroupMessagePayload) return this.handleGroupMessage(senderId, payload);
+        if (payload instanceof DirectMessagePayload) return this.handleDirectMessage(senderId, payload);
+
+        throw new Error(`ChatMessageHandler: unknown message payload type ${payload.type}`);
+    }
+
+    private async handleGroupMessage(senderId: string, payload: GroupMessagePayload): Promise<PayloadOutcome> {
         const group = await this.groupRepository.get(payload.chatId);
-        if (group?.lifecycle === GroupLifecycle.Left) return PayloadOutcome.Handled;
-        if (!group && isUuid(payload.chatId)) return PayloadOutcome.Waiting;
+        if (!group) return PayloadOutcome.Waiting;
+        if (group.lifecycle === GroupLifecycle.Left) return PayloadOutcome.Handled;
 
         const isOwnDevice = await this.isOwnDevice(senderId);
 
-        if (!(await this.isAllowedSender(group, senderId, isOwnDevice))) {
+        if (!isOwnDevice && !(await this.isGroupMember(group, senderId))) {
             console.warn(`ChatMessageHandler: dropped a message from ${senderId}, not a member of ${payload.chatId}`);
             return PayloadOutcome.Handled;
         }
 
+        const media = await this.downloadMedia(payload);
+        const chat = await this.chatStore.getChatWithMembers(payload.chatId);
+
+        return this.saveMessage(senderId, payload, chat, media, isOwnDevice);
+    }
+
+    private async handleDirectMessage(senderId: string, payload: DirectMessagePayload): Promise<PayloadOutcome> {
+        const isOwnDevice = await this.isOwnDevice(senderId);
+        const media = await this.downloadMedia(payload);
+        const chat = await this.ensureChat(payload);
+
+        return this.saveMessage(senderId, payload, chat, media, isOwnDevice);
+    }
+
+    private async downloadMedia(payload: MessagePayload): Promise<MediaContract[]> {
         const media = await this.mediaService.get(payload.media);
 
         for (const m of media) {
             await this.mediaStore.store(m.id, m.content);
         }
 
-        const chat = await this.ensureChat(payload.chatId, payload);
+        return media;
+    }
+
+    private async saveMessage(
+        senderId: string,
+        payload: MessagePayload,
+        chat: Chat,
+        media: MediaContract[],
+        isOwnDevice: boolean,
+    ): Promise<PayloadOutcome> {
         await this.chatStore.markListed(payload.chatId);
         const senderName = this.senderNameFor(chat, senderId);
 
@@ -93,10 +125,6 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         return PayloadOutcome.Handled;
     }
 
-    private async isAllowedSender(group: Group | null, senderId: string, isOwnDevice: boolean): Promise<boolean> {
-        return !group || isOwnDevice || (await this.isGroupMember(group, senderId));
-    }
-
     private async isGroupMember(group: Group, senderId: string): Promise<boolean> {
         if (await this.chatStore.getChat(group.groupId)) {
             const chat = await this.chatStore.getChatWithMembers(group.groupId);
@@ -130,13 +158,14 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         return sender?.friend?.displayName ?? sender?.displayName ?? null;
     }
 
-    private async ensureChat(chatId: string, payload: MessagePayload): Promise<Chat> {
+    private async ensureChat(payload: DirectMessagePayload): Promise<Chat> {
+        const chatId = payload.chatId;
         const existing = await this.chatStore.getChat(chatId);
         if (existing) return this.chatStore.getChatWithMembers(chatId);
 
         const user = await this.userRepository.get(true);
 
-        const friendTag = payload.participants.find((tag) => tag !== user.userTag);
+        const friendTag = payload.userTags.find((tag) => tag !== user.userTag);
         if (!friendTag) {
             throw new Error(`Cannot resolve a friend tag for chat ${chatId}`);
         }

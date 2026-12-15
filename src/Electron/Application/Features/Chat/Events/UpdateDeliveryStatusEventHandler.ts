@@ -24,7 +24,6 @@ export class UpdateDeliveryStatusCommandHandler implements Handler<UpdateDeliver
             cmd.chatId,
             cmd.messageIds,
             cmd.deliveryStatus,
-            cmd.participants,
             cmd.connectionIds)
         );
 

@@ -2,7 +2,7 @@ import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { LedgerOperationType } from '../Enums/LedgerOperationType.js';
 import { GroupMemberRef, LedgerOperation, SignedLedgerOperation } from './LedgerOperation.js';
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 export function parseSignedLedgerOperation(json: string): SignedLedgerOperation | null {
     const value = parseObject(json);
@@ -67,7 +67,7 @@ export function parseLedgerOperation(json: string): LedgerOperation | null {
     }
 }
 
-function parseObject(json: string): Json | null {
+export function parseObject(json: string): Json | null {
     try {
         const value: unknown = JSON.parse(json);
         return isObject(value) ? value : null;
@@ -76,7 +76,7 @@ function parseObject(json: string): Json | null {
     }
 }
 
-function isMemberRef(value: unknown): value is GroupMemberRef {
+export function isMemberRef(value: unknown): value is GroupMemberRef {
     return (
         isObject(value) &&
         typeof value.userTag === 'string' &&
@@ -93,22 +93,22 @@ function isPrivilege(value: unknown): value is ChatPrivileges {
     return typeof value === 'number' && value in ChatPrivileges;
 }
 
-function isObject(value: unknown): value is Json {
+export function isObject(value: unknown): value is Json {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isNumber(value: unknown): value is number {
+export function isNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isNullableString(value: unknown): value is string | null | undefined {
+export function isNullableString(value: unknown): value is string | null | undefined {
     return value === null || value === undefined || typeof value === 'string';
 }
 
-function isString(value: unknown): value is string {
+export function isString(value: unknown): value is string {
     return typeof value === 'string';
 }
 
-function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
+export function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
     return Array.isArray(value) && value.every(guard);
 }

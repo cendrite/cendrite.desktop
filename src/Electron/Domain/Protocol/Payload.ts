@@ -2,44 +2,47 @@ import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { GroupMemberRef } from './LedgerOperation.js';
 
 export enum PayloadType {
-    ChatMessage = 0,
+    DirectMessage = 0,
     DeliveryStatus = 1,
-    SettingsUpdate = 2,
-    DeleteMessage = 3,
-    EditMessage = 4,
     GroupUpdated = 5,
-    GroupCreated = 6,
-}
-
-export class Envelope<T extends Payload> {
-    public readonly payloads: T[];
-
-    constructor(payloads: T[]);
-    constructor(payload: T);
-    constructor(input: T | T[]) {
-        this.payloads = Array.isArray(input) ? input : [input];
-    }
+    GroupStrap = 6,
+    GroupMessage = 7,
 }
 
 export abstract class Payload {
     abstract readonly type: PayloadType;
-    constructor(public readonly participants: string[]) { }
 }
 
-export class MessagePayload extends Payload {
-    type = PayloadType.ChatMessage;
+export abstract class MessagePayload extends Payload {
     constructor(
         public readonly messageId: string,
         public readonly chatId: string,
         public readonly text: string,
         public readonly media: MediaPointer[],
-        public readonly participants: string[],
-        public readonly deliveryStatus: DeliveryStatus,
         public readonly messageToken: string,
         public readonly timestamp: Date,
     ) {
-        super(participants);
+        super();
     }
+}
+
+export class DirectMessagePayload extends MessagePayload {
+    type = PayloadType.DirectMessage;
+    constructor(
+        messageId: string,
+        chatId: string,
+        public readonly userTags: string[],
+        text: string,
+        media: MediaPointer[],
+        messageToken: string,
+        timestamp: Date,
+    ) {
+        super(messageId, chatId, text, media, messageToken, timestamp);
+    }
+}
+
+export class GroupMessagePayload extends MessagePayload {
+    type = PayloadType.GroupMessage;
 }
 
 export class DeliveryStatusPayload extends Payload {
@@ -48,9 +51,8 @@ export class DeliveryStatusPayload extends Payload {
         public readonly chatId: string,
         public readonly messageIds: string[],
         public readonly deliveryStatus: DeliveryStatus,
-        public readonly participants: string[],
     ) {
-        super(participants);
+        super();
     }
 }
 
@@ -63,12 +65,12 @@ export class GroupUpdatedPayload extends Payload {
         public readonly epochNumber: number,
         public readonly headHash: string,
     ) {
-        super([]);
+        super();
     }
 }
 
 export class GroupStrapPayload extends Payload {
-    type = PayloadType.GroupCreated;
+    type = PayloadType.GroupStrap;
     constructor(
         public readonly groupId: string,
         public readonly groupName: string | null,
@@ -78,7 +80,7 @@ export class GroupStrapPayload extends Payload {
         public readonly inviteKeyPrivate: string,
         public readonly members: GroupMemberRef[],
     ) {
-        super([]);
+        super();
     }
 }
 
