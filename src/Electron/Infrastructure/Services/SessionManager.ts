@@ -16,7 +16,7 @@ import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { SignalProtocolStore } from './SignalProtocolStore.js';
 import { mapToPreKeyBundle } from '../Mappers/KeyMapper.js';
-import { Envelope, Payload } from '#electron/Domain/Protocol/Payload';
+import { Payload } from '#electron/Domain/Protocol/Payload';
 import { DeviceGoneError, UntrustedDeviceError } from '#electron/Application/Errors';
 
 /**
@@ -85,17 +85,17 @@ export class SessionManager implements ISessionManager {
 
     /**
      * Encrypts an envelope (payload type + payload) into a ciphertext string.
-     * @param envelope The envelope to encrypt.
+     * @param payload The payload to encrypt.
      * @returns A promise that resolves to the encrypted ciphertext string.
      */
-    public async encrypt(envelope: Envelope<Payload>, connectionId: string): Promise<string> {
+    public async encrypt(payload: Payload, connectionId: string): Promise<string> {
         const address = this.address(connectionId);
 
         return this.runExclusive(address, () => this.refuseUntrusted(address, connectionId, async () => {
             const localAddress = await this.localAddress();
             await this.ensureSession(address, localAddress);
 
-            const plaintext = new TextEncoder().encode(JSON.stringify(envelope));
+            const plaintext = new TextEncoder().encode(JSON.stringify(payload));
             const ciphertext = await signalEncrypt(plaintext, address, localAddress, this.store, this.store);
 
             return JSON.stringify({
@@ -106,12 +106,12 @@ export class SessionManager implements ISessionManager {
     }
 
     /**
-     * Decrypts a ciphertext string into an envelope. The caller must switch on
-     * envelope.payloadType before trusting the shape of envelope.payload.
+     * Decrypts a ciphertext string into a payload. The caller must switch on
+     * payload.type before trusting the shape of the payload.
      * @param ciphertext The ciphertext string to decrypt.
-     * @returns A promise that resolves to the decrypted envelope.
+     * @returns A promise that resolves to the decrypted payload.
      */
-    public async decrypt(ciphertext: string, connectionId: string): Promise<Envelope<Payload>> {
+    public async decrypt(ciphertext: string, connectionId: string): Promise<Payload> {
         const { type, body } = JSON.parse(ciphertext);
         const address = this.address(connectionId);
         const bodyBytes = SessionManager.fromBase64(body ?? '');

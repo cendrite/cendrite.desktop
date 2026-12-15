@@ -8,7 +8,7 @@ import { GroupChangeEvent } from '#electron/Domain/Events/GroupChangeEvent';
 import { GroupMember } from '#electron/Domain/Projections/GroupMember';
 import { GroupState } from '#electron/Domain/Projections/GroupState';
 import { GroupClosedOperation, MemberLeftOperation, PrivilegeChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
-import { Envelope, Payload, PayloadType } from '#electron/Domain/Protocol/Payload';
+import { Payload, PayloadType } from '#electron/Domain/Protocol/Payload';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { Result } from '#shared/Result/Result';
@@ -45,8 +45,8 @@ function setup(group: Group, state = stateWith(ChatPrivileges.Member), options: 
     };
     const encrypted = new Map<string, Payload>();
     const sessionManager = {
-        encrypt: vi.fn(async (envelope: Envelope<Payload>, connectionId: string) => {
-            encrypted.set(connectionId, envelope.payloads[0]);
+        encrypt: vi.fn(async (payload: Payload, connectionId: string) => {
+            encrypted.set(connectionId, payload);
             return 'cipher';
         }),
     };

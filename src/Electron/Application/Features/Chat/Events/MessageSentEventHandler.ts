@@ -3,7 +3,7 @@ import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { MessageContract } from '#shared/Models/MessageContract';
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IMessageHubHandler, ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
-import { Envelope, MessagePayload, Payload } from '#electron/Domain/Protocol/Payload';
+import { MessagePayload, Payload } from '#electron/Domain/Protocol/Payload';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { IMediaService } from '#electron/Application/Services/Media/MediaService';
 import { v4 as uuid } from 'uuid';
@@ -50,7 +50,7 @@ export class MessageSentCommandHandler implements Handler<MessageSentCommand, De
         const messages: ServerMessage[] = [];
 
         for (const conId of cmd.connectionIds) {
-            const envelope = new Envelope([
+            const payloads: Payload[] = [
                 ...(cmd.payloads[conId] ?? []),
                 new MessagePayload(
                     cmd.message.id,
@@ -62,14 +62,14 @@ export class MessageSentCommandHandler implements Handler<MessageSentCommand, De
                     cmd.message.messageToken,
                     cmd.message.date,
                 ),
-            ]);
+            ];
 
-            console.log('payload count for connection', conId, envelope.payloads.length);
+            for (const payload of payloads) {
+                const cipher = await this.encryptOrSkip(payload, conId);
+                if (cipher === null) continue;
 
-            const cipher = await this.encryptOrSkip(envelope, conId);
-            if (cipher === null) continue;
-
-            messages.push(new ServerMessage(uuid().toString(), cmd.message.senderId, conId, cipher));
+                messages.push(new ServerMessage(uuid().toString(), cmd.message.senderId, conId, cipher));
+            }
         }
 
         if (messages.length === 0) return Result.success(DeliveryStatus.Failed);
@@ -79,9 +79,9 @@ export class MessageSentCommandHandler implements Handler<MessageSentCommand, De
         return Result.success(receipt);
     }
 
-    private async encryptOrSkip(envelope: Envelope<Payload>, connectionId: string): Promise<string | null> {
+    private async encryptOrSkip(payload: Payload, connectionId: string): Promise<string | null> {
         try {
-            return await this.sessionManager.encrypt(envelope, connectionId);
+            return await this.sessionManager.encrypt(payload, connectionId);
         } catch (error) {
             if (error instanceof UnreachableDeviceError) return null;
             throw error;

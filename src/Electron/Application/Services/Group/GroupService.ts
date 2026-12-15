@@ -16,7 +16,7 @@ import { keyChangesFor, rejectReasonFor } from '#electron/Domain/Services/GroupR
 import { GroupState } from '#electron/Domain/Projections/GroupState';
 import { GroupClosedOperation, GroupCreatedOperation, GroupMemberRef, LedgerOperation, MemberAddedOperation, MemberLeftOperation, MemberRemovedOperation, PrivilegeChangedOperation, SettingsChangedOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { generateEpochKey, generateWriteKeyPair } from '#electron/Infrastructure/Crypto/LedgerCodec';
-import { Envelope, GroupStrapPayload, GroupUpdatedPayload, Payload } from '#electron/Domain/Protocol/Payload';
+import { GroupStrapPayload, GroupUpdatedPayload, Payload } from '#electron/Domain/Protocol/Payload';
 import { IOutboxRepository } from '#electron/Infrastructure/Interfaces/IOutboxRepository';
 import { IChatStore } from '../../Contracts/Repositories/IChatStore.js';
 import { IDeviceRepository } from '../../Contracts/Repositories/IDeviceRepository.js';
@@ -574,7 +574,7 @@ export class GroupService implements IGroupService {
 
     private async addMessage(messages: ServerMessage[], senderId: string, connectionId: string, payload: Payload): Promise<void> {
         try {
-            const cipher = await this.sessionManager.encrypt(new Envelope([payload]), connectionId);
+            const cipher = await this.sessionManager.encrypt(payload, connectionId);
             messages.push(new ServerMessage(uuid().toString(), senderId, connectionId, cipher));
         } catch (error) {
             if (!(error instanceof UnreachableDeviceError)) throw error;

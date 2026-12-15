@@ -4,7 +4,6 @@ import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { UntrustedDeviceError } from '#electron/Application/Errors';
 import {
     DeliveryStatusPayload,
-    Envelope,
     GroupStrapPayload,
     MessagePayload,
     Payload,
@@ -56,10 +55,10 @@ export class InboxPump extends Pump {
             return;
         }
 
-        let envelope: Envelope<Payload>;
+        let payload: Payload;
 
         try {
-            envelope = await this.getEnvelope(message);
+            payload = await this.getPayload(message);
         } catch (error) {
             if (this.isGenericSignalError(error)) {
                 await this.scheduleRetry(message, error);
@@ -70,35 +69,23 @@ export class InboxPump extends Pump {
         }
 
         try {
-            if ((await this.handlePayloads(message.senderId, envelope)) === PayloadOutcome.Handled) {
+            if ((await this.handlePayload(message.senderId, payload)) === PayloadOutcome.Handled) {
                 await this.inboxRepository.deleteMessage(message.sequence);
             } else {
-                await this.scheduleRetry(message, 'a payload is waiting');
+                await this.scheduleRetry(message, 'the payload is waiting');
             }
         } catch (error) {
             await this.scheduleRetry(message, error);
         }
     }
 
-    private async getEnvelope(message: InboxMessage): Promise<Envelope<Payload>> {
+    private async getPayload(message: InboxMessage): Promise<Payload> {
         if (message.isDecrypted) return JSON.parse(message.content);
 
-        const envelope = await this.sessionManager.decrypt(message.content, message.senderId);
-        await this.inboxRepository.saveDecryptedContent(message.sequence, JSON.stringify(envelope));
+        const payload = await this.sessionManager.decrypt(message.content, message.senderId);
+        await this.inboxRepository.saveDecryptedContent(message.sequence, JSON.stringify(payload));
 
-        return envelope;
-    }
-
-    private async handlePayloads(senderId: string, envelope: Envelope<Payload>): Promise<PayloadOutcome> {
-        let outcome = PayloadOutcome.Handled;
-
-        for (const payload of envelope.payloads) {
-            if ((await this.handlePayload(senderId, payload)) === PayloadOutcome.Waiting) {
-                outcome = PayloadOutcome.Waiting;
-            }
-        }
-
-        return outcome;
+        return payload;
     }
 
     private async handlePayload(senderId: string, payload: Payload): Promise<PayloadOutcome> {

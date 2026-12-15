@@ -11,16 +11,6 @@ export enum PayloadType {
     GroupCreated = 6,
 }
 
-export class Envelope<T extends Payload> {
-    public readonly payloads: T[];
-
-    constructor(payloads: T[]);
-    constructor(payload: T);
-    constructor(input: T | T[]) {
-        this.payloads = Array.isArray(input) ? input : [input];
-    }
-}
-
 export abstract class Payload {
     abstract readonly type: PayloadType;
     constructor(public readonly participants: string[]) { }
