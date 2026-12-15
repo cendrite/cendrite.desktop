@@ -1,0 +1,129 @@
+import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
+import { validate as isUuid } from 'uuid';
+import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString, Json, parseObject } from './LedgerOperationParser.js';
+import {
+    DeliveryStatusPayload,
+    DirectMessagePayload,
+    GroupMessagePayload,
+    GroupStrapPayload,
+    GroupUpdatedPayload,
+    MediaPointer,
+    Payload,
+    PayloadType,
+} from './Payload.js';
+
+const DIRECT_CHAT_ID = /^[0-9a-f]{64}$/;
+
+export function parsePayload(json: string): Payload | null {
+    const value = parseObject(json);
+    if (!value) return null;
+
+    switch (value.type) {
+        case PayloadType.DirectMessage:
+            return parseDirectMessage(value);
+        case PayloadType.GroupMessage:
+            return parseGroupMessage(value);
+        case PayloadType.DeliveryStatus:
+            return parseDeliveryStatus(value);
+        case PayloadType.GroupUpdated:
+            return parseGroupUpdated(value);
+        case PayloadType.GroupCreated:
+            return parseGroupStrap(value);
+        default:
+            return null;
+    }
+}
+
+function parseDirectMessage(value: Json): DirectMessagePayload | null {
+    const { messageId, chatId, userTags, text, media, messageToken, timestamp } = value;
+    if (
+        typeof messageId !== 'string' ||
+        typeof chatId !== 'string' ||
+        !DIRECT_CHAT_ID.test(chatId) ||
+        !isArrayOf(userTags, isString) ||
+        typeof text !== 'string' ||
+        !isArrayOf(media, isMediaPointer) ||
+        typeof messageToken !== 'string' ||
+        !isTimestamp(timestamp)
+    ) {
+        return null;
+    }
+
+    return new DirectMessagePayload(messageId, chatId, userTags, text, media, messageToken, new Date(timestamp));
+}
+
+function parseGroupMessage(value: Json): GroupMessagePayload | null {
+    const { messageId, chatId, text, media, messageToken, timestamp } = value;
+    if (
+        typeof messageId !== 'string' ||
+        typeof chatId !== 'string' ||
+        !isUuid(chatId) ||
+        typeof text !== 'string' ||
+        !isArrayOf(media, isMediaPointer) ||
+        typeof messageToken !== 'string' ||
+        !isTimestamp(timestamp)
+    ) {
+        return null;
+    }
+
+    return new GroupMessagePayload(messageId, chatId, text, media, messageToken, new Date(timestamp));
+}
+
+function parseDeliveryStatus(value: Json): DeliveryStatusPayload | null {
+    const { chatId, messageIds, deliveryStatus } = value;
+    if (typeof chatId !== 'string' || !isArrayOf(messageIds, isString) || !isDeliveryStatus(deliveryStatus)) return null;
+
+    return new DeliveryStatusPayload(chatId, messageIds, deliveryStatus);
+}
+
+function parseGroupUpdated(value: Json): GroupUpdatedPayload | null {
+    const { groupId, groupName, version, epochNumber, headHash } = value;
+    if (
+        typeof groupId !== 'string' ||
+        !isUuid(groupId) ||
+        !isNullableString(groupName) ||
+        !isNumber(version) ||
+        !isNumber(epochNumber) ||
+        typeof headHash !== 'string'
+    ) {
+        return null;
+    }
+
+    return new GroupUpdatedPayload(groupId, groupName ?? null, version, epochNumber, headHash);
+}
+
+function parseGroupStrap(value: Json): GroupStrapPayload | null {
+    const { groupId, groupName, version, headHash, epochKeys, inviteKeyPrivate, members } = value;
+    if (
+        typeof groupId !== 'string' ||
+        !isUuid(groupId) ||
+        !isNullableString(groupName) ||
+        !isNumber(version) ||
+        typeof headHash !== 'string' ||
+        !isArrayOf(epochKeys, isString) ||
+        typeof inviteKeyPrivate !== 'string' ||
+        !isArrayOf(members, isMemberRef)
+    ) {
+        return null;
+    }
+
+    return new GroupStrapPayload(groupId, groupName ?? null, version, headHash, epochKeys, inviteKeyPrivate, members);
+}
+
+function isMediaPointer(value: unknown): value is MediaPointer {
+    return (
+        isObject(value) &&
+        typeof value.id === 'string' &&
+        typeof value.type === 'string' &&
+        typeof value.iv === 'string' &&
+        typeof value.key === 'string'
+    );
+}
+
+function isDeliveryStatus(value: unknown): value is DeliveryStatus {
+    return typeof value === 'number' && value in DeliveryStatus;
+}
+
+function isTimestamp(value: unknown): value is string {
+    return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}

@@ -11,7 +11,6 @@ export class DeliveryStatusUpdatedEvent extends DomainEvent {
         public readonly chatId: string,
         public readonly messageIds: string[],
         public readonly deliveryStatus: DeliveryStatus,
-        public readonly participants: string[],
         public readonly connectionIds: string[],
     ) {
         super(id, occurredOn);
@@ -26,7 +25,6 @@ registerDomainEvent(DeliveryStatusUpdatedEvent.type, DeliveryStatusUpdatedEvent,
         raw.chatId,
         raw.messageIds,
         raw.deliveryStatus,
-        raw.participants,
         raw.connectionIds,
     );
 });

@@ -28,7 +28,7 @@ describe('MessageSentCommandHandler', () => {
     test('skips an untrusted device and still sends to the others', async () => {
         const { sut, messageHubHandler, message } = setup(['bad-device']);
 
-        const result = await sut.handle(new MessageSentCommand(message, ['good-device', 'bad-device'], [], {}));
+        const result = await sut.handle(new MessageSentCommand(message, ['good-device', 'bad-device'], [], {}, false));
 
         expect(result.success && result.data).toBe(DeliveryStatus.Sent);
         const sent = messageHubHandler.sendMessage.mock.calls[0][0];
@@ -38,7 +38,7 @@ describe('MessageSentCommandHandler', () => {
     test('skips a device that has logged out and still sends to the others', async () => {
         const { sut, messageHubHandler, message } = setup([], ['gone-device']);
 
-        const result = await sut.handle(new MessageSentCommand(message, ['good-device', 'gone-device'], [], {}));
+        const result = await sut.handle(new MessageSentCommand(message, ['good-device', 'gone-device'], [], {}, false));
 
         expect(result.success && result.data).toBe(DeliveryStatus.Sent);
         const sent = messageHubHandler.sendMessage.mock.calls[0][0];
@@ -48,7 +48,7 @@ describe('MessageSentCommandHandler', () => {
     test('fails without sending when every device is untrusted', async () => {
         const { sut, messageHubHandler, message } = setup(['bad-device']);
 
-        const result = await sut.handle(new MessageSentCommand(message, ['bad-device'], [], {}));
+        const result = await sut.handle(new MessageSentCommand(message, ['bad-device'], [], {}, false));
 
         expect(result.success && result.data).toBe(DeliveryStatus.Failed);
         expect(messageHubHandler.sendMessage).not.toHaveBeenCalled();
@@ -58,13 +58,13 @@ describe('MessageSentCommandHandler', () => {
         const { sut, sessionManager, messageHubHandler, message } = setup([]);
         const strap = new GroupStrapPayload('chat-1', 'Group', 1, 'head', ['epoch'], 'invite', []);
 
-        await sut.handle(new MessageSentCommand(message, ['invited-device', 'other-device'], [], { 'invited-device': [strap] }));
+        await sut.handle(new MessageSentCommand(message, ['invited-device', 'other-device'], [], { 'invited-device': [strap] }, true));
 
         const encrypted = sessionManager.encrypt.mock.calls.map(([payload, connectionId]) => [connectionId, payload.type]);
         expect(encrypted).toEqual([
             ['invited-device', PayloadType.GroupCreated],
-            ['invited-device', PayloadType.ChatMessage],
-            ['other-device', PayloadType.ChatMessage],
+            ['invited-device', PayloadType.GroupMessage],
+            ['other-device', PayloadType.GroupMessage],
         ]);
         expect(messageHubHandler.sendMessage).toHaveBeenCalledOnce();
         expect(messageHubHandler.sendMessage.mock.calls[0][0].map((m) => m.recipientId)).toEqual(['invited-device', 'invited-device', 'other-device']);

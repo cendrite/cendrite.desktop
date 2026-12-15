@@ -118,7 +118,7 @@ async function createParty(server: IKeyStoreProvider, connectionId: string = ran
 }
 
 function payload(text: string): Payload {
-    return { type: PayloadType.ChatMessage, text } as unknown as Payload;
+    return { type: PayloadType.DirectMessage, text } as unknown as Payload;
 }
 
 function messageType(ciphertext: string): number {
@@ -135,15 +135,15 @@ describe('SessionManager', () => {
         expect(messageType(first)).toBe(CiphertextMessageType.PreKey);
 
         const received = await bob.sessionManager.decrypt(first, alice.connectionId);
-        expect(received).toEqual(payload('hello bob'));
+        expect(JSON.parse(received)).toEqual(payload('hello bob'));
 
         const reply = await bob.sessionManager.encrypt(payload('hi alice'), alice.connectionId);
         expect(messageType(reply)).toBe(CiphertextMessageType.Whisper);
-        expect(await alice.sessionManager.decrypt(reply, bob.connectionId)).toEqual(payload('hi alice'));
+        expect(JSON.parse(await alice.sessionManager.decrypt(reply, bob.connectionId))).toEqual(payload('hi alice'));
 
         const followUp = await alice.sessionManager.encrypt(payload('how are you'), bob.connectionId);
         expect(messageType(followUp)).toBe(CiphertextMessageType.Whisper);
-        expect(await bob.sessionManager.decrypt(followUp, alice.connectionId)).toEqual(payload('how are you'));
+        expect(JSON.parse(await bob.sessionManager.decrypt(followUp, alice.connectionId))).toEqual(payload('how are you'));
     });
 
     test('rejects a message when the sender address differs from the one it encrypted as', async () => {
@@ -191,7 +191,7 @@ describe('SessionManager', () => {
 
         expect(server.getPreKeyBundle).toHaveBeenCalledTimes(1);
         for (const [i, ciphertext] of ciphertexts.entries()) {
-            expect(await bob.sessionManager.decrypt(ciphertext, alice.connectionId)).toEqual(payload(texts[i]));
+            expect(JSON.parse(await bob.sessionManager.decrypt(ciphertext, alice.connectionId))).toEqual(payload(texts[i]));
         }
     });
 

@@ -128,7 +128,7 @@ export class MessagePump extends Pump {
         const recipients = isGroup ? await this.currentGroupDevices(event) : event.connectionIds;
 
         const messageSentResult = await this.mediator.send(
-            new MessageSentCommand(event.message, recipients, event.participants, event.payloads),
+            new MessageSentCommand(event.message, recipients, event.participants, event.payloads, isGroup),
         );
 
         if (!messageSentResult.success) return { status: DeliveryStatus.Failed, error: messageSentResult.errorMessage.message };

@@ -84,7 +84,7 @@ export class SessionManager implements ISessionManager {
     }
 
     /**
-     * Encrypts an envelope (payload type + payload) into a ciphertext string.
+     * Encrypts a payload into a ciphertext string.
      * @param payload The payload to encrypt.
      * @returns A promise that resolves to the encrypted ciphertext string.
      */
@@ -106,12 +106,11 @@ export class SessionManager implements ISessionManager {
     }
 
     /**
-     * Decrypts a ciphertext string into a payload. The caller must switch on
-     * payload.type before trusting the shape of the payload.
+     * Decrypts a ciphertext string into its plaintext. The caller parses the payload.
      * @param ciphertext The ciphertext string to decrypt.
-     * @returns A promise that resolves to the decrypted payload.
+     * @returns A promise that resolves to the plaintext.
      */
-    public async decrypt(ciphertext: string, connectionId: string): Promise<Payload> {
+    public async decrypt(ciphertext: string, connectionId: string): Promise<string> {
         const { type, body } = JSON.parse(ciphertext);
         const address = this.address(connectionId);
         const bodyBytes = SessionManager.fromBase64(body ?? '');
@@ -135,7 +134,7 @@ export class SessionManager implements ISessionManager {
             return signalDecrypt(SignalMessage.deserialize(bodyBytes), address, localAddress, this.store, this.store);
         }));
 
-        return JSON.parse(new TextDecoder().decode(plaintext));
+        return new TextDecoder().decode(plaintext);
     }
 
     /**

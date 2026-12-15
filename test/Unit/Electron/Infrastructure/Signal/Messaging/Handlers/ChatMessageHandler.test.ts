@@ -6,16 +6,16 @@ import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { GroupMember } from '#electron/Domain/Projections/GroupMember';
 import { GroupState } from '#electron/Domain/Projections/GroupState';
-import { MessagePayload } from '#electron/Domain/Protocol/Payload';
+import { DirectMessagePayload, GroupMessagePayload } from '#electron/Domain/Protocol/Payload';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
-import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 
 const CHAT_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const DIRECT_CHAT_ID = '3f2b8c1d9e4a7b6c5d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e';
 
-const chatMessage = (chatId = CHAT_ID) => new MessagePayload('msg-1', chatId, 'hi', [], ['alice', 'bob'], DeliveryStatus.Pending, 'token', new Date(1));
+const groupMessage = () => new GroupMessagePayload('msg-1', CHAT_ID, 'hi', [], 'token', new Date(1));
+const directMessage = () => new DirectMessagePayload('msg-1', DIRECT_CHAT_ID, ['alice', 'bob'], 'hi', [], 'token', new Date(1));
 
 function stateWith(...devices: string[]) {
     const state = new GroupState(CHAT_ID);
@@ -69,7 +69,7 @@ describe('accepting a group message', () => {
     test('accepts a device of a member without syncing', async () => {
         const { sut, chatStore, ledgerSyncService } = setup();
 
-        await sut.handlePayload('bob-laptop', chatMessage());
+        await sut.handlePayload('bob-laptop', groupMessage());
 
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe('accepting a group message', () => {
     test('accepts this user\'s other device without syncing', async () => {
         const { sut, chatStore, ledgerSyncService } = setup();
 
-        await sut.handlePayload('alice-phone', chatMessage());
+        await sut.handlePayload('alice-phone', groupMessage());
 
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('accepting a group message', () => {
     test('syncs once and accepts a member this device did not know yet', async () => {
         const { sut, chatStore, ledgerSyncService } = setup({ sync: replayed(stateWith('carol-laptop')) });
 
-        await sut.handlePayload('carol-laptop', chatMessage());
+        await sut.handlePayload('carol-laptop', groupMessage());
 
         expect(ledgerSyncService.sync).toHaveBeenCalledOnce();
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
@@ -96,7 +96,7 @@ describe('accepting a group message', () => {
     test('drops a sender who is not in the group after syncing', async () => {
         const { sut, chatStore } = setup({ sync: replayed(stateWith('bob-laptop')) });
 
-        await sut.handlePayload('mallory-laptop', chatMessage());
+        await sut.handlePayload('mallory-laptop', groupMessage());
 
         expect(chatStore.storeMessage).not.toHaveBeenCalled();
     });
@@ -108,7 +108,7 @@ describe('accepting a group message', () => {
     ])('drops an unknown sender when %s', async (_name, sync) => {
         const { sut, chatStore } = setup({ sync });
 
-        await sut.handlePayload('carol-laptop', chatMessage());
+        await sut.handlePayload('carol-laptop', groupMessage());
 
         expect(chatStore.storeMessage).not.toHaveBeenCalled();
     });
@@ -116,7 +116,7 @@ describe('accepting a group message', () => {
     test('drops anything for a group this user was removed from, without syncing', async () => {
         const { sut, chatStore, ledgerSyncService } = setup({ lifecycle: GroupLifecycle.Left });
 
-        await sut.handlePayload('bob-laptop', chatMessage());
+        await sut.handlePayload('bob-laptop', groupMessage());
 
         expect(chatStore.storeMessage).not.toHaveBeenCalled();
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ describe('accepting a group message', () => {
     test('does not check direct messages', async () => {
         const { sut, chatStore, ledgerSyncService } = setup({ group: false });
 
-        await sut.handlePayload('anyone', chatMessage(DIRECT_CHAT_ID));
+        await sut.handlePayload('anyone', directMessage());
 
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
@@ -134,7 +134,7 @@ describe('accepting a group message', () => {
     test('waits for a group message whose group is not known yet', async () => {
         const { sut, chatStore, ledgerSyncService } = setup({ group: false });
 
-        const outcome = await sut.handlePayload('bob-laptop', chatMessage());
+        const outcome = await sut.handlePayload('bob-laptop', groupMessage());
 
         expect(outcome).toBe(PayloadOutcome.Waiting);
         expect(chatStore.getChat).not.toHaveBeenCalled();
@@ -150,7 +150,7 @@ describe('notifying about a message', () => {
     ])('stays silent in %s when this user sent it from another device, but still shows the message', async (_name, group) => {
         const { sut, chatStore, notificationService, windowSend } = setup({ group });
 
-        await sut.handlePayload('alice-phone', chatMessage(group ? CHAT_ID : DIRECT_CHAT_ID));
+        await sut.handlePayload('alice-phone', (group ? groupMessage() : directMessage()));
 
         expect(notificationService.notifyMessage).not.toHaveBeenCalled();
         expect(chatStore.storeMessage).toHaveBeenCalledOnce();
@@ -163,7 +163,7 @@ describe('notifying about a message', () => {
     ])('notifies in %s when someone else sent it', async (_name, group) => {
         const { sut, notificationService } = setup({ group });
 
-        await sut.handlePayload('bob-laptop', chatMessage(group ? CHAT_ID : DIRECT_CHAT_ID));
+        await sut.handlePayload('bob-laptop', (group ? groupMessage() : directMessage()));
 
         expect(notificationService.notifyMessage).toHaveBeenCalledOnce();
     });

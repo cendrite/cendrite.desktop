@@ -39,7 +39,6 @@ export class DeliveryStatusUpdatePump extends Pump {
                     deliveryEvent.chatId,
                     deliveryEvent.messageIds,
                     deliveryEvent.connectionIds,
-                    deliveryEvent.participants,
                     deliveryEvent.deliveryStatus,
                 ),
             );

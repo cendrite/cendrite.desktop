@@ -15,7 +15,6 @@ export class DeliveryStatusUpdatedCommand implements MediatorRequest<void> {
         public readonly chatId: string,
         public readonly messageIds: string[],
         public readonly connectionIds: string[],
-        public readonly participants: string[],
         public readonly deliveryStatus: DeliveryStatus,
     ) { }
 }
@@ -29,12 +28,7 @@ export class DeliveryStatusUpdatedCommandHandler implements Handler<DeliveryStat
         const meessages: ServerMessage[] = [];
 
         for (const conId of cmd.connectionIds) {
-            const payload = new DeliveryStatusPayload(
-                cmd.chatId,
-                cmd.messageIds,
-                cmd.deliveryStatus,
-                [cmd.senderId, conId],
-            );
+            const payload = new DeliveryStatusPayload(cmd.chatId, cmd.messageIds, cmd.deliveryStatus);
             const cipher = await this.encryptOrSkip(payload, conId);
             if (cipher === null) continue;
 
