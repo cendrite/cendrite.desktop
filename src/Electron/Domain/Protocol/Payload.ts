@@ -4,9 +4,9 @@ import { GroupMemberRef } from './LedgerOperation.js';
 export enum PayloadType {
     DirectMessage = 0,
     DeliveryStatus = 1,
-    GroupUpdated = 5,
-    GroupStrap = 6,
-    GroupMessage = 7,
+    GroupUpdated = 2,
+    GroupStrap = 3,
+    GroupMessage = 4,
 }
 
 export abstract class Payload {
