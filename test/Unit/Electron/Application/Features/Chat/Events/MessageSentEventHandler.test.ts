@@ -62,7 +62,7 @@ describe('MessageSentCommandHandler', () => {
 
         const encrypted = sessionManager.encrypt.mock.calls.map(([payload, connectionId]) => [connectionId, payload.type]);
         expect(encrypted).toEqual([
-            ['invited-device', PayloadType.GroupCreated],
+            ['invited-device', PayloadType.GroupStrap],
             ['invited-device', PayloadType.GroupMessage],
             ['other-device', PayloadType.GroupMessage],
         ]);

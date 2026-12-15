@@ -48,7 +48,7 @@ describe('parsing a received payload', () => {
 
     test.each([
         ['text that is not JSON', 'not json'],
-        ['an unused payload type', sent({ type: PayloadType.SettingsUpdate })],
+        ['an unknown payload type', sent({ type: 99 })],
         ['a message without a timestamp', sent({ ...new GroupMessagePayload('msg-1', GROUP_ID, 'hi', [], 'token', new Date(1_000)), timestamp: undefined })],
         ['a delivery status with an unknown status', sent({ ...new DeliveryStatusPayload(GROUP_ID, ['msg-1'], DeliveryStatus.Read), deliveryStatus: 99 })],
         ['a strap with a broken member', sent({ ...new GroupStrapPayload(GROUP_ID, 'Group', 1, 'head', [], 'invite', [member]), members: [{ userTag: 'alice' }] })],

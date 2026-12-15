@@ -27,7 +27,7 @@ export function parsePayload(json: string): Payload | null {
             return parseDeliveryStatus(value);
         case PayloadType.GroupUpdated:
             return parseGroupUpdated(value);
-        case PayloadType.GroupCreated:
+        case PayloadType.GroupStrap:
             return parseGroupStrap(value);
         default:
             return null;

@@ -180,7 +180,7 @@ describe('delivering an invite', () => {
 
         expect(ledgerWriter.append).toHaveBeenCalledOnce();
         const strap = encrypted.get('carol-laptop') as GroupStrapPayload;
-        expect(strap.type).toBe(PayloadType.GroupCreated);
+        expect(strap.type).toBe(PayloadType.GroupStrap);
         expect(strap.inviteKeyPrivate).toBe('carol-private');
         expect(strap.version).toBe(5);
         expect(strap.epochKeys).toEqual([Buffer.from('first').toString('base64'), Buffer.from('second').toString('base64')]);

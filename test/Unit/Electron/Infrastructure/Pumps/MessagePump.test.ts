@@ -4,13 +4,13 @@ import { MessageSentEvent } from '#electron/Domain/Events/MessageSentEvent';
 import { Group } from '#electron/Domain/Entities/Group';
 import { GroupChangeEvent } from '#electron/Domain/Events/GroupChangeEvent';
 import { MemberAddedOperation } from '#electron/Domain/Protocol/LedgerOperation';
-import { GroupStrapPayload, Payload } from '#electron/Domain/Protocol/Payload';
+import { GroupStrapPayload, Payload, PayloadType } from '#electron/Domain/Protocol/Payload';
 import { MessageContract } from '#shared/Models/MessageContract';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 
-const strap = { type: 6, inviteKeyPrivate: 'k1' } as unknown as GroupStrapPayload;
+const strap = { type: PayloadType.GroupStrap, inviteKeyPrivate: 'k1' } as unknown as GroupStrapPayload;
 const straps = { 'bob-laptop': strap };
 const strapPayloads = { 'bob-laptop': [strap] as Payload[] };
 

@@ -4,11 +4,8 @@ import { GroupMemberRef } from './LedgerOperation.js';
 export enum PayloadType {
     DirectMessage = 0,
     DeliveryStatus = 1,
-    SettingsUpdate = 2,
-    DeleteMessage = 3,
-    EditMessage = 4,
     GroupUpdated = 5,
-    GroupCreated = 6,
+    GroupStrap = 6,
     GroupMessage = 7,
 }
 
@@ -73,7 +70,7 @@ export class GroupUpdatedPayload extends Payload {
 }
 
 export class GroupStrapPayload extends Payload {
-    type = PayloadType.GroupCreated;
+    type = PayloadType.GroupStrap;
     constructor(
         public readonly groupId: string,
         public readonly groupName: string | null,
