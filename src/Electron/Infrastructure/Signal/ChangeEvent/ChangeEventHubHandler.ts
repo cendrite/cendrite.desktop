@@ -30,7 +30,6 @@ export class ChangeEventHubHandler implements IHubHandler {
             this.publish(event);
         });
 
-        console.log('ChangeEventReceiver: initialized');
         this.connection = connection;
         this.isInitialized = true;
     }

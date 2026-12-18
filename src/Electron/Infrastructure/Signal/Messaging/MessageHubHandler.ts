@@ -32,17 +32,14 @@ export class MessageHubHandler implements IHubHandler, IMessageHubHandler {
 
         connection.on(HubMethods.ReceiveMessage, (message: ServerMessageDto) => {
             const concreteMessage = toServerMessage(message);
-            console.log('Server message', message);
             this.publish(concreteMessage);
         });
 
-        console.log('MessageReceiver: initialized');
         this.connection = connection;
         this.isInitialized = true;
     }
 
     publish(message: ServerMessage): void {
-        console.log('MessageHubHandler: publish', message);
         this.messageReceiver.handle(message);
     }
 

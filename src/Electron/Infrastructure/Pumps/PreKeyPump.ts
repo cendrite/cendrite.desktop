@@ -54,6 +54,5 @@ export class PreKeyPump extends Pump {
             return;
         }
 
-        console.log(`PreKeyPump: uploaded ${preKeys.length} prekeys`);
     }
 }
