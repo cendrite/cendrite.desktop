@@ -7,6 +7,7 @@ export class InboxMessage {
     public readonly receivedAt: Date;
     public readonly nextAttemptAt: Date;
     public readonly attempts: number;
+    public readonly groupId: string | null;
 
     constructor(
         messageId: string,
@@ -22,5 +23,6 @@ export class InboxMessage {
         this.isDecrypted = isDecrypted;
         this.nextAttemptAt = receivedAt;
         this.attempts = 0;
+        this.groupId = null;
     }
 }

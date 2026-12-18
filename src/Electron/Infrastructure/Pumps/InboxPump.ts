@@ -4,6 +4,7 @@ import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { UntrustedDeviceError } from '#electron/Application/Errors';
 import {
     DeliveryStatusPayload,
+    GroupMessagePayload,
     GroupStrapPayload,
     GroupUpdatedPayload,
     MessagePayload,
@@ -50,7 +51,7 @@ export class InboxPump extends Pump {
         }
     }
 
-    private async processMessage(message: InboxMessage): Promise<void> {
+    public async processMessage(message: InboxMessage): Promise<void> {
         if (Date.now() - message.receivedAt.getTime() > MESSAGE_EXPIRY_MS) {
             await this.discardMessage(message, 'it waited longer than 24 hours');
             return;
@@ -80,7 +81,7 @@ export class InboxPump extends Pump {
             if ((await this.handlePayload(message.senderId, payload)) === PayloadOutcome.Handled) {
                 await this.inboxRepository.deleteMessage(message.sequence);
             } else {
-                await this.scheduleRetry(message, 'the payload is waiting');
+                await this.scheduleRetry(message, 'the payload is waiting', payload instanceof GroupMessagePayload ? payload.chatId : null);
             }
         } catch (error) {
             await this.scheduleRetry(message, error);
@@ -112,7 +113,7 @@ export class InboxPump extends Pump {
 
     private async handleGroupStrap(senderId: string, payload: GroupStrapPayload): Promise<PayloadOutcome> {
         const outcome = await this.groupStrapHandler.handlePayload(senderId, payload);
-        await this.inboxRepository.makeMessagesReady(new Date());
+        await this.inboxRepository.makeMessagesReady(payload.groupId, new Date());
 
         return outcome;
     }
@@ -121,11 +122,11 @@ export class InboxPump extends Pump {
         return error instanceof LibSignalErrorBase && error.is(ErrorCode.Generic);
     }
 
-    private async scheduleRetry(message: InboxMessage, reason: unknown): Promise<void> {
+    private async scheduleRetry(message: InboxMessage, reason: unknown, groupId: string | null = null): Promise<void> {
         const delay = Math.min(FIRST_RETRY_DELAY_MS * 2 ** message.attempts, MAX_RETRY_DELAY_MS);
 
         console.warn(`InboxPump: message ${message.messageId} from ${message.senderId} retries in ${delay} ms`, reason);
-        await this.inboxRepository.scheduleRetry(message.sequence, new Date(Date.now() + delay));
+        await this.inboxRepository.scheduleRetry(message.sequence, new Date(Date.now() + delay), groupId);
     }
 
     private async discardMessage(message: InboxMessage, reason: unknown): Promise<void> {

@@ -35,7 +35,7 @@ describe('picking the next message', () => {
         await sut.saveMessage(new InboxMessage('msg-1', 'bob-laptop', 'encrypted', new Date(1_000)));
         await sut.saveMessage(new InboxMessage('msg-2', 'bob-laptop', 'encrypted', new Date(2_000)));
         const first = await sut.getMessage(new Date(3_000));
-        await sut.scheduleRetry(first!.sequence, new Date(10_000));
+        await sut.scheduleRetry(first!.sequence, new Date(10_000), null);
 
         const next = await sut.getMessage(new Date(3_000));
 
@@ -45,19 +45,35 @@ describe('picking the next message', () => {
     test('counts attempts and returns a waiting message once its retry time has come', async () => {
         await sut.saveMessage(new InboxMessage('msg-1', 'bob-laptop', 'encrypted', new Date(1_000)));
         const message = await sut.getMessage(new Date(1_000));
-        await sut.scheduleRetry(message!.sequence, new Date(10_000));
+        await sut.scheduleRetry(message!.sequence, new Date(10_000), null);
 
         expect(await sut.getMessage(new Date(9_999))).toBeNull();
         expect(await sut.getMessage(new Date(10_000))).toMatchObject({ messageId: 'msg-1', attempts: 1 });
     });
 
-    test('makes every waiting message ready', async () => {
+    test('makes the messages waiting for a group ready and leaves the others waiting', async () => {
+        await sut.saveMessage(new InboxMessage('msg-1', 'bob-laptop', 'encrypted', new Date(1_000)));
+        await sut.saveMessage(new InboxMessage('msg-2', 'bob-laptop', 'encrypted', new Date(1_000)));
+        await sut.saveMessage(new InboxMessage('msg-3', 'bob-laptop', 'encrypted', new Date(1_000)));
+        const [first, second, third] = await inbox().find({ order: { sequence: 'ASC' } });
+        await sut.scheduleRetry(first.sequence, new Date(10_000), 'group-a');
+        await sut.scheduleRetry(second.sequence, new Date(10_000), 'group-b');
+        await sut.scheduleRetry(third.sequence, new Date(10_000), null);
+
+        await sut.makeMessagesReady('group-a', new Date(2_000));
+
+        const ready = await inbox().find({ where: { nextAttemptAt: new Date(2_000) } });
+        expect(ready.map((m) => m.messageId)).toEqual(['msg-1']);
+    });
+
+    test('a retry for another reason forgets the group it waited for', async () => {
         await sut.saveMessage(new InboxMessage('msg-1', 'bob-laptop', 'encrypted', new Date(1_000)));
         const message = await sut.getMessage(new Date(1_000));
-        await sut.scheduleRetry(message!.sequence, new Date(10_000));
+        await sut.scheduleRetry(message!.sequence, new Date(10_000), 'group-a');
+        await sut.scheduleRetry(message!.sequence, new Date(20_000), null);
 
-        await sut.makeMessagesReady(new Date(2_000));
+        await sut.makeMessagesReady('group-a', new Date(2_000));
 
-        expect(await sut.getMessage(new Date(2_000))).toMatchObject({ messageId: 'msg-1' });
+        expect(await sut.getMessage(new Date(2_000))).toBeNull();
     });
 });

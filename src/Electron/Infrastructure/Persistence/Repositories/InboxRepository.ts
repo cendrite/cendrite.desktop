@@ -26,12 +26,12 @@ export class InboxRepository implements IInboxRepository {
         await this.messages.update({ sequence }, { content, isDecrypted: true });
     }
 
-    public async scheduleRetry(sequence: number, nextAttemptAt: Date): Promise<void> {
-        await this.messages.update({ sequence }, { nextAttemptAt, attempts: () => 'attempts + 1' });
+    public async scheduleRetry(sequence: number, nextAttemptAt: Date, groupId: string | null): Promise<void> {
+        await this.messages.update({ sequence }, { nextAttemptAt, groupId, attempts: () => 'attempts + 1' });
     }
 
-    public async makeMessagesReady(now: Date): Promise<void> {
-        await this.messages.update({ nextAttemptAt: MoreThan(now) }, { nextAttemptAt: now });
+    public async makeMessagesReady(groupId: string, now: Date): Promise<void> {
+        await this.messages.update({ groupId, nextAttemptAt: MoreThan(now) }, { nextAttemptAt: now });
     }
 
     public async deleteMessage(sequence: number): Promise<void> {
