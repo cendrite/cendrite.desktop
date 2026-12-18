@@ -80,10 +80,12 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
             const chats = state.chats.map((chat) => {
                 if (chat.id !== m.chatId) return chat;
                 if (chat.messages.some((x) => x.id === m.id)) return chat;
+                const later = chat.messages.findIndex((x) => x.date.getTime() > m.date.getTime());
+                const index = later === -1 ? chat.messages.length : later;
                 return new ChatViewModel(
                     chat.id,
                     chat.chatMembers,
-                    [...chat.messages, m],
+                    [...chat.messages.slice(0, index), m, ...chat.messages.slice(index)],
                     chat.isGroup,
                     chat.groupName,
                     chat.muted,

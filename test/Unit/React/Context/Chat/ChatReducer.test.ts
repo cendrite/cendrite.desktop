@@ -5,8 +5,8 @@ import { ChatViewModel } from '../../../../../src/React/Models/ChatViewModel.ts'
 import { MessageViewModel } from '../../../../../src/React/Models/MessageViewModel.ts';
 import { DeliveryStatus } from '../../../../../src/Shared/Enums/DeliveryStatus.ts';
 
-function message(id: string, chatId = 'c1', status = DeliveryStatus.Received, senderId = 'them'): MessageViewModel {
-    return new MessageViewModel(id, chatId, senderId, 'text-' + id, new Date(0), [], status);
+function message(id: string, chatId = 'c1', status = DeliveryStatus.Received, senderId = 'them', at = 0): MessageViewModel {
+    return new MessageViewModel(id, chatId, senderId, 'text-' + id, new Date(at), [], status);
 }
 
 function chat(id: string, messages: MessageViewModel[] = []): ChatViewModel {
@@ -122,6 +122,25 @@ describe('adding messages', () => {
             true,
             new Date(5),
         ]);
+    });
+
+    test.each([
+        ['a late message goes in by its date', 15, ['m1', 'late', 'm2']],
+        ['an older message than all goes first', 5, ['late', 'm1', 'm2']],
+        ['the newest message goes last', 25, ['m1', 'm2', 'late']],
+        ['a message with the same date goes after the others', 20, ['m1', 'm2', 'late']],
+    ])('%s', (_, at, expected) => {
+        const existing = chat('c1', [
+            message('m1', 'c1', DeliveryStatus.Received, 'them', 10),
+            message('m2', 'c1', DeliveryStatus.Received, 'them', 20),
+        ]);
+
+        const state = chatReducer(stateOf([existing]), {
+            type: ChatActionType.AddMessage,
+            payload: message('late', 'c1', DeliveryStatus.Received, 'them', at),
+        });
+
+        expect(state.chats[0].messages.map((m) => m.id)).toEqual(expected);
     });
 
     test('a message that is already there is ignored and the chat object is kept', () => {
