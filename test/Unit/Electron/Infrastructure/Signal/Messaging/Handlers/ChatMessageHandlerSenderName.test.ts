@@ -11,6 +11,7 @@ async function receive(senderId: string, members: unknown[]) {
     const send = vi.fn();
 
     const chatStore = {
+        hasMessage: async () => false,
         getChat: async () => ({ id: CHAT_ID }),
         getChatWithMembers: async () => ({ id: CHAT_ID, members }),
         markListed: async () => undefined,
