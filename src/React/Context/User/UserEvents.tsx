@@ -23,7 +23,7 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
     const handleUserLoginEvent = useCallback(
         async (evt: ChangeEvent<UserLoggedInEvent>) => {
             try {
-                if (!isUserEvent(evt.data.userTag, evt.data.connectionId)) return;
+                if (user?.userTag !== evt.data.userTag || user.connectionId === evt.data.connectionId) return;
                 dispatch({ type: UserActionType.AddConnectionId, payload: { connectionId: evt.data.connectionId } });
 
                 await window.electron.sendRequestAsync(new AddUserConnectionIdCommand(evt.data.connectionId));
@@ -37,7 +37,7 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
     const handleUserLogoutEvent = useCallback(
         async (evt: ChangeEvent<UserLoggedInEvent>) => {
             try {
-                if (!isUserEvent(evt.data.userTag, evt.data.connectionId)) return;
+                if (user?.userTag !== evt.data.userTag || user.connectionId === evt.data.connectionId) return;
 
                 dispatch({ type: UserActionType.RemoveConnectionId, payload: { connectionId: evt.data.connectionId } });
 
@@ -52,11 +52,4 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
     useSignalEvent(ChangeEventType.AvatarChanged, handleAvatarUpdate);
     useSignalEvent(ChangeEventType.UserLoggedIn, handleUserLoginEvent);
     useSignalEvent(ChangeEventType.UserLoggedOut, handleUserLogoutEvent);
-
-    function isUserEvent(tag: string, id: string): boolean {
-        if (user?.userTag !== tag || user.connectionId === id) {
-            return false;
-        }
-        return true;
-    }
 }

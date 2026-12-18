@@ -32,22 +32,23 @@ const HomePage: React.FC = () => {
     };
 
     const selectPane = (type: 'chats' | 'contacts') => {
-        setPaneType(type);
-        setIsPaneVisible(true);
-    };
-
-    useEffect(() => {
-        if (paneType === 'contacts') {
+        if (type === 'contacts' && paneType !== 'contacts') {
             if (savedContact !== null) {
                 homeDispatch({ type: HomePageActionType.SetSelectedContact, payload: savedContact });
             } else {
                 homeDispatch({ type: HomePageActionType.Clear });
             }
-        } else if (paneType === 'chats') {
+        } else if (type === 'chats' && paneType !== 'chats') {
             setSavedContact(selectedItem.type === 'contact' ? selectedItem.value : null);
             homeDispatch({ type: HomePageActionType.Clear });
         }
-    }, [paneType]);
+        setPaneType(type);
+        setIsPaneVisible(true);
+    };
+
+    useEffect(() => {
+        homeDispatch({ type: HomePageActionType.Clear });
+    }, [homeDispatch]);
 
     return (
         <EmojiSettingsProvider>

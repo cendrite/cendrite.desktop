@@ -42,7 +42,7 @@ export function useContactEvents(
 
             dispatch({ type: ContactActionType.Add, payload: newContact });
         },
-        [getById, dispatch],
+        [contacts, dispatch],
     );
 
     const handleContactDeletedEvent = useCallback(
@@ -62,7 +62,7 @@ export function useContactEvents(
     const handleContactLoginEvent = useCallback(
         async (evt: ChangeEvent<UserLoggedInEvent>) => {
             try {
-                if (!isContactEvent(evt.data.userTag)) return;
+                if (!getById(contacts, evt.data.userTag)) return;
                 dispatch({
                     type: ContactActionType.AddConnectionId,
                     payload: { id: evt.data.userTag, connectionId: evt.data.connectionId },
@@ -78,7 +78,7 @@ export function useContactEvents(
     const handleContactLogoutEvent = useCallback(
         async (evt: ChangeEvent<UserLoggedOutEvent>) => {
             try {
-                if (!isContactEvent(evt.data.userTag)) return;
+                if (!getById(contacts, evt.data.userTag)) return;
                 dispatch({
                     type: ContactActionType.RemoveConnectionId,
                     payload: { id: evt.data.userTag, connectionId: evt.data.connectionId },
@@ -95,11 +95,4 @@ export function useContactEvents(
     useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleContactAddedEvent);
     useSignalEvent<UserLoggedInEvent>(ChangeEventType.UserLoggedIn, handleContactLoginEvent);
     useSignalEvent<UserLoggedOutEvent>(ChangeEventType.UserLoggedOut, handleContactLogoutEvent);
-
-    function isContactEvent(tag: string): boolean {
-        if(!getById(contacts, tag)) {
-            return false;
-        }
-        return true;
-    }
 }
