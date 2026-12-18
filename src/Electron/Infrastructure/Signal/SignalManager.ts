@@ -48,13 +48,12 @@ export class SignalManager implements ISignalManager {
 
             try {
                 if (this._connections.has(key as HubKey)) {
-                    console.log('Connection for: ', key, ' already exists');
                     continue;
                 }
                 await connection.start();
                 this._connections.set(key as HubKey, connection);
             } catch (error) {
-                console.log(`Failed to connect to ${hubPath}`, error);
+                console.error(`Failed to connect to ${hubPath}`, error);
             }
         }
 
@@ -63,7 +62,6 @@ export class SignalManager implements ISignalManager {
             if (!conn) {
                 throw new Error(`No connection for receiver ${r.key}`);
             }
-            console.log(`Initializing receiver for hub ${r.key}`);
             r.initialize(conn);
         });
     }

@@ -41,7 +41,7 @@ export const PendingContactProvider: React.FC<{ children: React.ReactNode }> = (
             }
         }
         load().catch((err) => {
-            console.log('Error loading pending contacts', err);
+            console.error('Error loading pending contacts', err);
         });
     }, [user, notificationDispatch]);
 

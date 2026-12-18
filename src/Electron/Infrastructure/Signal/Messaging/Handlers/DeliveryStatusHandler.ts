@@ -30,10 +30,6 @@ export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayl
 
         await this.chatStore.updateDeliveryStatus(payload.chatId, payload.messageIds, payload.deliveryStatus);
 
-        console.log(
-            `DeliveryStatusHandler: received delivery status update for chat ${payload.chatId} from ${senderId}`,
-        );
-
         this.mainWindow.webContents.send('eventMessage', {
             kind: 'deliveryStatus',
             chatId: payload.chatId,

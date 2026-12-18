@@ -103,10 +103,6 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
             ),
         );
 
-        console.log(
-            `ChatMessageHandler: received message ${payload.messageId} for chat ${payload.chatId} from ${senderId}`,
-        );
-
         this.mainWindow.webContents.send('eventMessage', {
             kind: 'message',
             message: new MessageContract(

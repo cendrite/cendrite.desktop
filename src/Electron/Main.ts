@@ -123,7 +123,6 @@ app.on('ready', async () => {
 
     mainWindow.on('close', (event) => {
         if (logoutManager.IsLoggingOut) {
-            console.log('Logout in progress, cancelling close event');
             event.preventDefault();
             return;
         }
