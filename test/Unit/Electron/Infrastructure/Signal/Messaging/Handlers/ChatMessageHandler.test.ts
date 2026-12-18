@@ -29,11 +29,13 @@ interface Setup {
     memberDevices?: string[];
     ownDevices?: string[];
     sync?: Result<ReplayResult>;
+    stored?: boolean;
 }
 
-function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices = ['bob-laptop'], ownDevices = ['alice-phone'], sync = replayed(stateWith()) }: Setup = {}) {
+function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices = ['bob-laptop'], ownDevices = ['alice-phone'], sync = replayed(stateWith()), stored = false }: Setup = {}) {
     const chat = { id: CHAT_ID, members: [{ devices: memberDevices }] };
     const chatStore = {
+        hasMessage: vi.fn(async () => stored),
         getChat: vi.fn(async () => chat),
         getChatWithMembers: vi.fn(async () => chat),
         markListed: vi.fn(async () => undefined),
@@ -46,10 +48,12 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
     const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) };
     const groupRepository = { get: async () => (group ? new Group(CHAT_ID, lifecycle) : null) };
 
+    const mediaService = { get: vi.fn(async () => []) };
+
     const sut = new ChatMessageHandler(
         chatStore as never,
         { store: vi.fn() } as never,
-        { get: async () => [] } as never,
+        mediaService as never,
         { getById: async () => null } as never,
         userRepository as never,
         { webContents: { send: windowSend } } as never,
@@ -58,7 +62,7 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
         ledgerSyncService as never,
     );
 
-    return { sut, chatStore, ledgerSyncService, notificationService, windowSend };
+    return { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend };
 }
 
 function replayed(state: GroupState, halted = false, stalledAt: number | null = null) {
@@ -166,5 +170,24 @@ describe('notifying about a message', () => {
         await sut.handlePayload('bob-laptop', (group ? groupMessage() : directMessage()));
 
         expect(notificationService.notifyMessage).toHaveBeenCalledOnce();
+    });
+});
+
+describe('a message that is already stored', () => {
+    test.each([
+        ['group', groupMessage],
+        ['direct', directMessage],
+    ])('a %s message is handled without downloading, saving, showing or notifying it again', async (_, message) => {
+        const { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend } = setup({ stored: true });
+
+        const outcome = await sut.handlePayload('bob-laptop', message());
+
+        expect(outcome).toBe(PayloadOutcome.Handled);
+        expect(chatStore.hasMessage).toHaveBeenCalledWith('msg-1');
+        expect(mediaService.get).not.toHaveBeenCalled();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+        expect(windowSend).not.toHaveBeenCalled();
+        expect(notificationService.notifyMessage).not.toHaveBeenCalled();
     });
 });

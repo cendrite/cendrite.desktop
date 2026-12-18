@@ -35,6 +35,8 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     ) { }
 
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
+        if (await this.chatStore.hasMessage(payload.messageId)) return PayloadOutcome.Handled;
+
         if (payload instanceof GroupMessagePayload) return this.handleGroupMessage(senderId, payload);
         if (payload instanceof DirectMessagePayload) return this.handleDirectMessage(senderId, payload);
 

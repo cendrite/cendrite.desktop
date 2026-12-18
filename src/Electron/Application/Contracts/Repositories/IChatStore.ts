@@ -66,6 +66,11 @@ export interface IChatStore {
     getChats(limit: number): Promise<Chat[]>;
 
     /**
+     * Whether a message with this ID is stored, in any chat
+     **/
+    hasMessage(messageId: string): Promise<boolean>;
+
+    /**
      * Get a message by its ID
      **/
     getMessage(chatId: string, messageId: string): Promise<Message | null>;

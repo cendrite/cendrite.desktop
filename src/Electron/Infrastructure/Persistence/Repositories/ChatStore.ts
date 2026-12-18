@@ -19,6 +19,10 @@ export class ChatStore implements IChatStore {
         this.messageRepository = dbContext.getRepository(Message);
     }
 
+    public async hasMessage(messageId: string): Promise<boolean> {
+        return this.messageRepository.existsBy({ id: messageId });
+    }
+
     public async getMessage(chatId: string, messageId: string): Promise<Message | null> {
         return this.messageRepository.findOne({
             where: { id: messageId, chat: { id: chatId } },
