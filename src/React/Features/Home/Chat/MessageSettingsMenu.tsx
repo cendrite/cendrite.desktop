@@ -48,6 +48,18 @@ export const MessageSettingsMenu: React.FC<MessageSettingsProps> = ({ message, i
                     Edit
                 </button>
 
+                {message.hasText && (
+                    <button
+                        className={menuButtonClass}
+                        onClick={() => {
+                            void navigator.clipboard.writeText(message.text);
+                            onClose();
+                        }}
+                    >
+                        Copy text
+                    </button>
+                )}
+
                 <div className="my-1 h-px bg-line" />
 
                 <button className={`${menuButtonClass} text-danger-fg hover:text-danger-fg-hover hover:bg-danger/20`}>
@@ -55,7 +67,13 @@ export const MessageSettingsMenu: React.FC<MessageSettingsProps> = ({ message, i
                 </button>
 
                 {isFailed === true && (
-                    <button className={menuButtonClass} onClick={() => resendMessage(message)}>
+                    <button
+                        className={menuButtonClass}
+                        onClick={() => {
+                            resendMessage(message);
+                            onClose();
+                        }}
+                    >
                         Resend message
                     </button>
                 )}
