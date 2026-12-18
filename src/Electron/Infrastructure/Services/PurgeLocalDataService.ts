@@ -42,7 +42,6 @@ export class PurgeLocalDataService implements IPurgeLocalData {
     ) { }
 
     public async purgeLocalData(): Promise<void> {
-        console.log('Purging local data...');
 
         await this.leaveGroups();
 
@@ -64,7 +63,6 @@ export class PurgeLocalDataService implements IPurgeLocalData {
             await settings.delete();
         }
 
-        console.log('Local data purged.');
     }
 
     private async leaveGroups(): Promise<void> {

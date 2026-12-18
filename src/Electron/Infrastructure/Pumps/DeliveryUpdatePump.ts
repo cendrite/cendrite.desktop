@@ -17,7 +17,6 @@ export class DeliveryStatusUpdatePump extends Pump {
     protected async process(): Promise<void> {
         while (this.isRunning) {
             if (!this.signalManager.isConnected('Messaging')) {
-                console.log('DeliveryUpdatePump: Messaging hub is not connected, waiting...');
                 await this.sleep(5_000);
                 continue;
             }
@@ -31,8 +30,6 @@ export class DeliveryStatusUpdatePump extends Pump {
                 continue;
             }
 
-            console.log(`DeliveryUpdatePump: Processing delivery status update event ${deliveryEvent.id}`);
-
             const result = await this.mediator.send(
                 new DeliveryStatusUpdatedCommand(
                     deliveryEvent.senderId,
@@ -44,7 +41,7 @@ export class DeliveryStatusUpdatePump extends Pump {
             );
 
             if (result.success === false) {
-                console.log(
+                console.error(
                     `DeliveryUpdatePump: Failed to process delivery status update event ${deliveryEvent.id}: ${result.errorMessage?.message ?? 'Unknown error'}`,
                 );
                 await this.eventRepository.deleteEvent(deliveryEvent.id);
@@ -52,7 +49,6 @@ export class DeliveryStatusUpdatePump extends Pump {
             }
 
             await this.eventRepository.deleteEvent(deliveryEvent.id);
-            console.log(`DeliveryUpdatePump: Successfully processed delivery status update event ${deliveryEvent.id}`);
         }
     }
 }

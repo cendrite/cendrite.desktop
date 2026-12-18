@@ -96,7 +96,7 @@ export class ApiClient {
                     ErrorMessage.fromApiResponse('ApiError', error.response.data?.errorMessage || 'An error occurred.' + error.code),
                 );
             }
-            console.error('Unexpected error during api call:', error);
+            console.error('Unexpected error during api call:', error instanceof Error ? error.message : 'unknown error');
             return Result.fail<T>(new ErrorMessage('ApiError', 'An unexpected error occurred.'));
         }
     }
@@ -121,7 +121,7 @@ export class ApiClient {
                 }
                 return Result.fail<T>(ErrorMessage.fromProblemDetails(data));
             }
-            console.error('Unexpected error during api call:', error);
+            console.error('Unexpected error during api call:', error instanceof Error ? error.message : 'unknown error');
             return Result.fail<T>(new ErrorMessage('ApiError', 'An unexpected error occurred.'));
         }
     }
