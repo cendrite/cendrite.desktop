@@ -39,6 +39,10 @@ export const InboxMessageSchema = new EntitySchema<InboxMessage>({
             nullable: false,
             default: 0,
         },
+        groupId: {
+            type: 'varchar',
+            nullable: true,
+        },
     },
     uniques: [{ columns: ['messageId'] }],
 });
