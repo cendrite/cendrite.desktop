@@ -28,7 +28,7 @@ export class NotificationService implements INotificationService {
     }
 
     public async notifyMessage(title: string, preview: string): Promise<void> {
-        if (!Notification.isSupported || this.mainWindow.isDestroyed() || this.mainWindow.isFocused()) return;
+        if (this.mainWindow.isDestroyed() || this.mainWindow.isFocused()) return;
 
         const settings = parseSettings(
             'notifications',
@@ -42,6 +42,8 @@ export class NotificationService implements INotificationService {
     }
 
     private show(title: string, body: string): void {
+        if (!Notification.isSupported()) return;
+
         const notification = new Notification({ title, body, icon: getTrayIconPath() });
         this.active.add(notification);
 

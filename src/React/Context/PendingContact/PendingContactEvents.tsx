@@ -25,7 +25,7 @@ export function usePendingContactEvents(
             });
             notificationDispatch({ type: NotificationActionType.AddFriendRequest, payload: { userTag: evt.data.tag } });
         },
-        [notificationDispatch],
+        [pendingContactDispatch, notificationDispatch],
     );
 
     const handleFriendRequestRejected = useCallback(
@@ -36,7 +36,7 @@ export function usePendingContactEvents(
                 payload: { userTag: evt.data.tag },
             });
         },
-        [notificationDispatch],
+        [pendingContactDispatch, notificationDispatch],
     );
 
     const handleFriendRequestAcceptedEvent = useCallback(
@@ -47,7 +47,7 @@ export function usePendingContactEvents(
                 payload: { userTag: evt.data.tag },
             });
         },
-        [notificationDispatch],
+        [pendingContactDispatch, notificationDispatch],
     );
 
     useSignalEvent<FriendRequestEvent>(ChangeEventType.FriendRequest, handleFriendRequestReceived);

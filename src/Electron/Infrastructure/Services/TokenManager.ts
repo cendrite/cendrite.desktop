@@ -73,7 +73,6 @@ export class TokenManager implements ITokenManager {
         this.stopRefreshLoop = false;
         this.setUserId(userId);
         this.setDeviceId(deviceId);
-        console.log(`TokenManager initialized with userId: ${userId} and deviceId: ${deviceId}`);
         await this.generateTokensViaNonce(true);
 
         await this.startBackgroundTokenRefresh();
@@ -81,12 +80,10 @@ export class TokenManager implements ITokenManager {
 
     public async refreshTokens(): Promise<void> {
         if (this.stopRefreshLoop) {
-            console.log('Refresh loop stopped by request. Aborting.');
             return;
         }
 
         if (this.refreshInProgress) {
-            console.log('Refresh in progress, waiting for it to finish');
             await this.refreshInProgress;
             return;
         }
@@ -172,13 +169,11 @@ export class TokenManager implements ITokenManager {
         let isFirstRun = true;
 
         if (this.stopRefreshLoop) {
-            console.log('Refresh loop stopped by request. Aborting.');
             return;
         }
 
         const refreshLoop = async () => {
             if (isFirstRun) {
-                console.log('Skipping first refresh loop');
                 isFirstRun = false;
                 this.refreshLoopTimer = setTimeout(refreshLoop, REFRESH_INTERVAL);
                 return;

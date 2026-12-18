@@ -26,7 +26,6 @@ export class LogoutCommandHandler implements Handler<LogoutCommand, void> {
 
     public async handle(_cmd: LogoutCommand): Promise<Result<void>> {
         if (this.logoutManager.IsLoggingOut) {
-            console.log('LogoutCommandHandler.handle: Logout already in progress, ignoring');
             return Result.success();
         }
 
@@ -37,8 +36,6 @@ export class LogoutCommandHandler implements Handler<LogoutCommand, void> {
         this.inboxPump.stop();
 
         this.logoutManager.startLogout();
-
-        console.log('LogoutCommandHandler.handle: Logging out user');
 
         try {
             const remoteResult = await this.authenticationProvider.logout();
@@ -52,8 +49,6 @@ export class LogoutCommandHandler implements Handler<LogoutCommand, void> {
             this.tokenManager.disableAndClear();
             this.logoutManager.endLogout();
         }
-
-        console.log('LogoutCommandHandler.handle: User logged out successfully');
 
         return Result.success();
     }

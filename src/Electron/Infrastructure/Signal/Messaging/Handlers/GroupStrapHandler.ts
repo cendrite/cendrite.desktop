@@ -81,10 +81,6 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
             ),
         );
 
-        console.log(
-            `GroupStrapHandler: joined group ${payload.groupId} from ${senderId} with ${members.length} other member(s)`,
-        );
-
         this.writeKeySwapPump.notify();
 
         return PayloadOutcome.Handled;

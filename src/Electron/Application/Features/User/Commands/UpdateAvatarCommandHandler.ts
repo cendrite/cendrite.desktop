@@ -25,8 +25,6 @@ export class UpdateAvatarCommandHandler implements Handler<UpdateAvatarCommand, 
 
         user.setAvatar(remoteResult.data.fileKey);
 
-        console.log('Updating avatar in local repository with fileKey:', remoteResult.data.fileKey);
-
         await this.userRepository.update(user);
 
         return Result.success(remoteResult.data.fileKey);
