@@ -56,7 +56,7 @@ export function useMessageService() {
 
             await chatService.resendMessage(chat.id, message.id);
         },
-        [chatService],
+        [chatService, getChatById],
     );
 
     const loadMessages = useCallback(
