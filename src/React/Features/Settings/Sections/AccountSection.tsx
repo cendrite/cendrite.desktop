@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { SignOutIcon } from '@phosphor-icons/react';
+import { SignOutIcon, TrashIcon } from '@phosphor-icons/react';
 import Button from '@/React/Common/Components/Button/Button.tsx';
 import LogoutModal from '../Modals/LogoutModal.tsx';
+import DeleteAccountModal from '../Modals/DeleteAccountModal.tsx';
 import ProfileEditor from '../Components/ProfileEditor.tsx';
 
 const AccountSection: React.FC = () => {
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+    const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
 
     return (
         <section>
@@ -30,7 +32,21 @@ const AccountSection: React.FC = () => {
                 </Button>
             </div>
 
+            <div className="mt-3 flex items-center gap-4 rounded-lg border border-line px-4 py-4">
+                <TrashIcon className="h-8 w-8 shrink-0 text-fg-muted" />
+
+                <div className="min-w-0">
+                    <p className="text-sm font-medium text-fg">Delete account</p>
+                    <p className="mt-0.5 text-xs text-fg-subtle">Permanently delete your account and everything in it.</p>
+                </div>
+
+                <Button variant="danger" className="ml-auto shrink-0" onClick={() => setIsDeleteAccountModalOpen(true)}>
+                    Delete
+                </Button>
+            </div>
+
             <LogoutModal isOpen={isLogoutModalOpen} onClose={() => setIsLogoutModalOpen(false)} />
+            <DeleteAccountModal isOpen={isDeleteAccountModalOpen} onClose={() => setIsDeleteAccountModalOpen(false)} />
         </section>
     );
 };
