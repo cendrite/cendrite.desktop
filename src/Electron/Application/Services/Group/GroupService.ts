@@ -38,6 +38,8 @@ export interface IGroupService {
     changeMemberPrivilege(groupId: string, userTag: string, privilege: ChatPrivileges): Promise<Result>;
     removeMember(groupId: string, userTag: string): Promise<Result>;
     leaveGroup(groupId: string, successorTag: string | null): Promise<Result>;
+    leaveAllGroups(): Promise<void>;
+    hasPendingChanges(): Promise<boolean>;
     closeGroup(groupId: string): Promise<Result>;
     deliverChange(change: GroupChangeEvent): Promise<boolean>;
 }
@@ -366,6 +368,36 @@ export class GroupService implements IGroupService {
         if (!others.some((member) => member.userTag === successorTag)) return refused('This person is not in the group');
 
         return this.queueLeave(groupId, userTag, writeKey.publicKey, successorTag);
+    }
+
+    public async leaveAllGroups(): Promise<void> {
+        const { userTag } = await this.userRepository.get(true);
+        const groups = [
+            ...(await this.groupRepository.getByLifecycle(GroupLifecycle.Draft)),
+            ...(await this.groupRepository.getByLifecycle(GroupLifecycle.Active)),
+        ];
+
+        for (const group of groups) {
+            const successorTag = group.lifecycle === GroupLifecycle.Active ? await this.pickSuccessor(group.groupId, userTag) : null;
+            const result = await this.leaveGroup(group.groupId, successorTag);
+
+            if (!result.success) console.warn(`GroupService: could not leave group ${group.groupId}: ${result.errorMessage.message}`);
+        }
+    }
+
+    public async hasPendingChanges(): Promise<boolean> {
+        const pending = await this.eventRepository.getEvents<GroupChangeEvent>(GroupChangeEvent.type, 1);
+        return pending.length > 0;
+    }
+
+    private async pickSuccessor(groupId: string, userTag: string): Promise<string | null> {
+        const syncResult = await this.ledgerSyncService.sync(groupId);
+        if (!syncResult.success) return null;
+
+        const others = [...syncResult.data.state.members.values()].filter((member) => member.userTag !== userTag);
+        const successor = others.find((member) => member.privilege === ChatPrivileges.Admin) ?? others[0];
+
+        return successor?.userTag ?? null;
     }
 
     public async closeGroup(groupId: string): Promise<Result> {

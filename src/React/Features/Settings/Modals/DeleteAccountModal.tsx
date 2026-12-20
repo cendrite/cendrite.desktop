@@ -45,11 +45,11 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ isOpen, onClose
                     <div className="text-center">
                         <DialogTitle className="text-lg font-semibold">Delete account</DialogTitle>
                         <p className="mt-2 text-sm text-fg-subtle">
-                            Your account, devices, profile and messages will be deleted everywhere, and every device
-                            will be signed out. This cannot be undone.
+                            You will leave every group, and your account, devices, profile and messages will be deleted
+                            everywhere. Every device will be signed out. This cannot be undone.
                         </p>
 
-                        {failed && <p className="mt-3 text-sm text-danger-fg">Could not delete the account. Try again.</p>}
+                        {failed && <p className="mt-3 text-sm text-danger-fg">Could not delete the account. Check your connection and try again.</p>}
                     </div>
 
                     <div className="mt-8 flex justify-center space-x-4">
