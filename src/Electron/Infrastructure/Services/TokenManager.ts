@@ -112,6 +112,7 @@ export class TokenManager implements ITokenManager {
         });
 
         if (!nonceResponse.success) {
+            if (nonceResponse.errorMessage.errorCode === DEVICE_REVOKED_CODE) throw new DeviceRevokedError();
             throw new Error(`Failed to get nonce: ${nonceResponse.errorMessage.message}`);
         }
 
