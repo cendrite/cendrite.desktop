@@ -21,7 +21,9 @@ import { LogoutCommand } from '@/Shared/Authentication/Logout.ts';
 
 const LogoutPage: React.FC = () => {
     const navigate = useNavigate();
-    const revoked = (useLocation().state as { revoked?: boolean } | null)?.revoked === true;
+    const state = useLocation().state as { revoked?: boolean; deleted?: boolean } | null;
+    const revoked = state?.revoked === true;
+    const deleted = state?.deleted === true;
     const { authSessionDispatch } = useAuthSession();
     const { contactDispatch } = useContacts();
     const { pendingContactDispatch } = usePendingContacts();
@@ -84,6 +86,7 @@ const LogoutPage: React.FC = () => {
     return (
         <LoadingScreen label="Signing out">
             {revoked && 'This device was removed from your account.'}
+            {deleted && 'Your account was deleted.'}
         </LoadingScreen>
     );
 };

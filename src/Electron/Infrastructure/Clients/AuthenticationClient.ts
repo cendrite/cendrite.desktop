@@ -82,4 +82,11 @@ export class AuthenticationClient implements IAuthenticationProvider {
             data: req,
         }, true);
     }
+
+    deleteAccount(): Promise<Result> {
+        return this.accountClient.handleConduit<void>({
+            method: 'DELETE',
+            url: '',
+        }, true);
+    }
 }

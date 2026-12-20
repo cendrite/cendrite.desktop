@@ -2,6 +2,7 @@ import { asClass, asValue, Lifetime } from 'awilix';
 import { LogoutManager } from './Services/LogoutManager/LogoutManager.js';
 import { MediaService } from './Services/Media/MediaService.js';
 import { LogoutCommandHandler } from './Features/Authentication/Commands/LogoutCommandHandler.js';
+import { DeleteAccountCommandHandler } from './Features/Authentication/Commands/DeleteAccountCommandHandler.js';
 import { StartupCommandHandler } from './Features/Authentication/Commands/StartupCommandHandler.js';
 import { BeginSignupCommandHandler } from './Features/Authentication/Commands/BeginSignupCommandHandler.js';
 import { CompleteSignupCommandHandler } from './Features/Authentication/Commands/CompleteSignupCommandHandler.js';
@@ -73,6 +74,7 @@ const services = {
 
 const authenticationHandlers = {
     logoutCommandHandler: asClass(LogoutCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    deleteAccountCommandHandler: asClass(DeleteAccountCommandHandler, { lifetime: Lifetime.SINGLETON }),
     startupCommandHandler: asClass(StartupCommandHandler, { lifetime: Lifetime.SINGLETON }),
     beginSignupCommandHandler: asClass(BeginSignupCommandHandler, { lifetime: Lifetime.SINGLETON }),
     completeSignupCommandHandler: asClass(CompleteSignupCommandHandler, { lifetime: Lifetime.SINGLETON }),

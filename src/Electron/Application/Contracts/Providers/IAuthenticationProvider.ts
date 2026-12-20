@@ -69,4 +69,5 @@ export interface IAuthenticationProvider {
     recover(req: RecoverRequest): Promise<Result<RecoverResponse>>;
     getAccountKey(): Promise<Result<AccountKeyResponse>>;
     rotateAccountKey(req: RotateAccountKeyRequest): Promise<Result>;
+    deleteAccount(): Promise<Result>;
 }
