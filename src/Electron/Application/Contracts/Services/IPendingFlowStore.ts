@@ -1,3 +1,4 @@
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 import { SignalIdentity } from './IKeyGenerator.js';
 
 export interface SignupRegistration {
@@ -7,6 +8,7 @@ export interface SignupRegistration {
     devicePublicKey: string;
     devicePrivateKey: string;
     signalIdentity: SignalIdentity;
+    accountStoreState: AccountStoreState;
 }
 
 export interface PendingSignup {

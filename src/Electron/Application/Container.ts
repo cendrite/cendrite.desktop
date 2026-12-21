@@ -64,12 +64,14 @@ import { UpdateSettingsCommandHandler } from './Features/Settings/Commands/Updat
 import { SetMenuBarVisibleCommandHandler } from './Features/Settings/Commands/SetMenuBarVisibleCommandHandler.js';
 import { GroupService } from './Services/Group/GroupService.js';
 import { DeviceSessionService } from './Services/Device/DeviceSessionService.js';
+import { AccountStoreService } from './Services/AccountStore/AccountStoreService.js';
 
 const services = {
     logoutManager: asValue(LogoutManager.getInstance()),
     mediaService: asClass(MediaService, { lifetime: Lifetime.SINGLETON }),
     groupService: asClass(GroupService, { lifetime: Lifetime.SINGLETON }),
     deviceSessionService: asClass(DeviceSessionService, { lifetime: Lifetime.SINGLETON }),
+    accountStoreService: asClass(AccountStoreService, { lifetime: Lifetime.SINGLETON }),
 };
 
 const authenticationHandlers = {

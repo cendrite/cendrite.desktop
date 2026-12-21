@@ -75,6 +75,7 @@ function setup({
         cleared() as never,
         cleared() as never,
         cleared() as never,
+        cleared() as never,
         { accountScoped: () => [] } as never,
         groupKeyRepository as never,
         groupRepository as never,

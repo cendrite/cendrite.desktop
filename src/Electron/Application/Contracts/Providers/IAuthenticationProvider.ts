@@ -8,6 +8,7 @@ export interface SignupChallengeResponse {
 }
 
 export interface SignupRequest {
+    userId: string;
     username: string;
     accountPublicKey: string;
     challengeId: string;
@@ -19,6 +20,8 @@ export interface SignupRequest {
     deviceAppVersion: string;
     deviceType: number;
     devicePlatform: number;
+    storeCiphertext: string;
+    storeRecoveryBox: string;
 }
 
 export interface SignupResponse {

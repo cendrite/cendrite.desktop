@@ -5,6 +5,7 @@ import { IGroupRepository } from '#electron/Application/Contracts/Repositories/I
 import { ILedgerLogRepository } from '#electron/Application/Contracts/Repositories/ILedgerLogRepository';
 import { IPrivateTokenRepository } from '#electron/Application/Contracts/Repositories/IPrivateTokenRepository';
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
+import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
@@ -26,6 +27,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
     constructor(
         private readonly userRepository: IUserRepository,
         private readonly deviceRepository: IDeviceRepository,
+        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly friendRepository: IFriendRepository,
         private readonly chatStore: IChatStore,
         private readonly protocolStore: IProtocolStore,
@@ -47,6 +49,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
 
         await this.userRepository.delete();
         await this.deviceRepository.delete();
+        await this.accountStoreStateRepository.delete();
         await this.friendRepository.deleteAll();
         await this.chatStore.clear();
         await this.protocolStore.deleteAll();

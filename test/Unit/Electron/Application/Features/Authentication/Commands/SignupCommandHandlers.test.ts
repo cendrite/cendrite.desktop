@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { AccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import nacl from 'tweetnacl';
 
 vi.mock('electron', () => ({ app: { getVersion: () => '1.4.2' } }));
@@ -32,7 +33,7 @@ function setup() {
 
     const begin = new BeginSignupCommandHandler(store);
     const keyGenerator = { generateIdentity: vi.fn(() => ({ publicKey: Buffer.from([5, ...new Array(32).fill(7)]).toString('base64'), privateKey: 'signal-private' })) };
-    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never);
+    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, new AccountStoreService(), { save: vi.fn(async () => undefined) } as never);
 
     return { store, provider, session, begin, complete };
 }

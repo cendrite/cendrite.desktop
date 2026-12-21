@@ -1,3 +1,6 @@
+import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
+import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
@@ -23,6 +26,8 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         private readonly nonceSigner: INonceSigner,
         private readonly deviceSessionService: IDeviceSessionService,
         private readonly keyGenerator: IKeyGenerator,
+        private readonly accountStoreService: IAccountStoreService,
+        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
     ) { }
 
     public async handle(cmd: CompleteSignupCommand): Promise<Result<UserContract>> {
@@ -41,10 +46,13 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
             pending.registration = registration.data;
         }
 
-        const { userId, deviceId, connectionId, devicePrivateKey, devicePublicKey, signalIdentity } = pending.registration;
+        const { userId, deviceId, connectionId, devicePrivateKey, devicePublicKey, signalIdentity, accountStoreState } = pending.registration;
         const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity);
 
-        if (result.success) this.pendingFlowStore.clear('signup');
+        if (result.success) {
+            await this.accountStoreStateRepository.save(accountStoreState);
+            this.pendingFlowStore.clear('signup');
+        }
 
         return result;
     }
@@ -62,12 +70,15 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         const deviceKeys = this.nonceSigner.generateDeviceKeys();
         const signalIdentity = this.keyGenerator.generateIdentity();
         const device = currentDeviceInfo();
+        const userId = uuid();
+        const accountStore = this.accountStoreService.prepareFirstStoreVersion(userId, words);
 
         try {
             const challengeBytes = Buffer.from(challenge.challenge, 'base64');
             const powNonce = await solveProofOfWork(challengeBytes, challenge.difficulty);
 
             const signupResult = await this.authenticationProvider.signup({
+                userId,
                 username,
                 accountPublicKey: Buffer.from(accountKey.publicKey).toString('base64'),
                 challengeId: challenge.challengeId,
@@ -83,6 +94,8 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
                 deviceAppVersion: device.appVersion,
                 deviceType: device.type,
                 devicePlatform: device.platform,
+                storeCiphertext: accountStore.ciphertext,
+                storeRecoveryBox: accountStore.recoveryBox,
             });
             if (!signupResult.success) return signupResult;
 
@@ -93,6 +106,7 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
                 devicePublicKey: deviceKeys.publicKey,
                 devicePrivateKey: deviceKeys.privateKey,
                 signalIdentity,
+                accountStoreState: accountStore.state,
             });
         } finally {
             accountKey.secretKey.fill(0);
