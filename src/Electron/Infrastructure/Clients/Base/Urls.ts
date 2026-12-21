@@ -19,6 +19,9 @@ export const API_URLS = {
     LEDGER: {
         BASE: 'https://conduit.xhykl49jkg.org/api/ledger/streams',
     },
+    ACCOUNT_STORE: {
+        BASE: 'https://conduit.xhykl49jkg.org/api/store',
+    },
     KEYSTORE: {
         BASE: 'https://conduit.xhykl49jkg.org/api/keys',
         UPLOAD_OTPS: 'https://conduit.xhykl49jkg.org/api/keys/otps',
