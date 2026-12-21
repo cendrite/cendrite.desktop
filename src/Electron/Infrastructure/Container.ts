@@ -33,6 +33,7 @@ import { PrivateTokenRepository } from './Persistence/Repositories/PrivateTokenR
 import { GroupRepository } from './Persistence/Repositories/GroupRepository.js';
 import { LedgerLogRepository } from './Persistence/Repositories/LedgerLogRepository.js';
 import { KeyStoreClient } from './Clients/KeyStoreClient.js';
+import { AccountStoreClient } from './Clients/AccountStoreClient.js';
 import { DeviceClient } from './Clients/DeviceClient.js';
 import { TokenClient } from './Clients/TokenClient.js';
 import { AuthenticationClient } from './Clients/AuthenticationClient.js';
@@ -121,6 +122,7 @@ const providers = {
     tokenProvider: asClass(TokenClient, { lifetime: Lifetime.SINGLETON }),
     deviceProvider: asClass(DeviceClient, { lifetime: Lifetime.SINGLETON }),
     keyStoreProvider: asClass(KeyStoreClient, { lifetime: Lifetime.SINGLETON }),
+    accountStoreProvider: asClass(AccountStoreClient, { lifetime: Lifetime.SINGLETON }),
     ledgerProvider: asClass(LedgerClient, { lifetime: Lifetime.SINGLETON }),
     mediaProvider: asClass(MediaProvider, { lifetime: Lifetime.SINGLETON }),
     userProvider: asClass(UserClient, { lifetime: Lifetime.SINGLETON }),
@@ -153,6 +155,10 @@ const httpClients = {
 
     keyStoreApiClient: asFunction(
         (tokenManager: TokenManager) => new ApiClient(API_URLS.KEYSTORE.BASE, tokenManager),
+    ).singleton(),
+
+    accountStoreApiClient: asFunction(
+        (tokenManager: TokenManager) => new ApiClient(API_URLS.ACCOUNT_STORE.BASE, tokenManager),
     ).singleton(),
 
     ledgerApiClient: asFunction(
