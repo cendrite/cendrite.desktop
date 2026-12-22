@@ -1,4 +1,4 @@
-﻿import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
+﻿import { HttpTransportType, HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
 import { HubKey, HubPaths } from './SignalRHubPath.js';
 import { IHubHandler } from './IHubHandler.js';
 import { ChangeEventHubHandler } from './ChangeEvent/ChangeEventHubHandler.js';
@@ -33,6 +33,8 @@ export class SignalManager implements ISignalManager {
             const connection = new HubConnectionBuilder()
                 .withUrl(hubPath, {
                     accessTokenFactory: () => this.tokenManager.getJwt(),
+                    transport: HttpTransportType.WebSockets,
+                    skipNegotiation: true,
                 })
                 .withAutomaticReconnect(new InfiniteRetryPolicy(5000))
                 .build();
