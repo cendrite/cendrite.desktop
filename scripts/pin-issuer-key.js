@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from "fs";
 
-const ISSUER_DIRECTORY = "https://conduit.xhykl49jkg.org/.well-known/private-token-issuer-directory";
+const ISSUER_DIRECTORY = "https://api.c1.cendrite.com/.well-known/private-token-issuer-directory";
 const TARGET = "dist-electron/Electron/Infrastructure/Clients/Base/TokenIssuer.js";
 const BLIND_RSA_TOKEN_TYPE = 2;
 const PSS_SPKI_LENGTH = 342;

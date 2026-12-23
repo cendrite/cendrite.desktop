@@ -2,7 +2,7 @@
 export type HubKey = keyof typeof HubPaths;
 
 export const HubPaths = {
-    ChangeEvents: "https://chatserver.xhykl49jkg.org/change-eventhub",
-    Messaging: "https://chatserver.xhykl49jkg.org/message-hub",
+    ChangeEvents: "https://relay.c1.cendrite.com/change-eventhub",
+    Messaging: "https://relay.c1.cendrite.com/message-hub",
 } as const;
 
