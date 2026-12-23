@@ -1,39 +1,39 @@
 export const API_URLS = {
-    USER: 'https://conduit.xhykl49jkg.org/api/profile',
+    USER: 'https://api.c1.cendrite.com/api/profile',
     USER_MANAGEMENT: {
-        GET_PROFILE: 'https://conduit.xhykl49jkg.org/api/profile',
-        GET_BY_TAG: 'https://conduit.xhykl49jkg.org/api/profile/tag',
-        UPDATE_AVATAR: 'https://conduit.xhykl49jkg.org/api/profile/avatar',
-        GET_AVATAR: 'https://conduit.xhykl49jkg.org/api/profile/avatar',
-        GET_FRIENDS: 'https://conduit.xhykl49jkg.org/api/friend/list',
+        GET_PROFILE: 'https://api.c1.cendrite.com/api/profile',
+        GET_BY_TAG: 'https://api.c1.cendrite.com/api/profile/tag',
+        UPDATE_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
+        GET_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
+        GET_FRIENDS: 'https://api.c1.cendrite.com/api/friend/list',
     },
     IDENTITY: {
-        AUTH: 'https://conduit.xhykl49jkg.org/api/identity',
+        AUTH: 'https://api.c1.cendrite.com/api/identity',
         USER: {
-            BASE: 'https://conduit.xhykl49jkg.org/api/identity/user',
+            BASE: 'https://api.c1.cendrite.com/api/identity/user',
         },
     },
     FRIEND: {
-        BASE: 'https://conduit.xhykl49jkg.org/api/friend',
+        BASE: 'https://api.c1.cendrite.com/api/friend',
     },
     LEDGER: {
-        BASE: 'https://conduit.xhykl49jkg.org/api/ledger/streams',
+        BASE: 'https://api.c1.cendrite.com/api/ledger/streams',
     },
     ACCOUNT_STORE: {
-        BASE: 'https://conduit.xhykl49jkg.org/api/store',
+        BASE: 'https://api.c1.cendrite.com/api/store',
     },
     KEYSTORE: {
-        BASE: 'https://conduit.xhykl49jkg.org/api/keys',
-        UPLOAD_OTPS: 'https://conduit.xhykl49jkg.org/api/keys/otps',
+        BASE: 'https://api.c1.cendrite.com/api/keys',
+        UPLOAD_OTPS: 'https://api.c1.cendrite.com/api/keys/otps',
     },
     MEDIA: {
-        BASE: 'https://chatserver.xhykl49jkg.org/api/media',
+        BASE: 'https://relay.c1.cendrite.com/api/media',
     },
     KLIPY: {
         BASE: 'https://api.klipy.com/api/v1',
         MEDIA_HOST_SUFFIXES: ['.klipy.com', '.klipy.co'],
     },
     PRIVACY_PASS: {
-        ISSUER_DIRECTORY: 'https://conduit.xhykl49jkg.org/.well-known/private-token-issuer-directory',
+        ISSUER_DIRECTORY: 'https://api.c1.cendrite.com/.well-known/private-token-issuer-directory',
     },
 };
