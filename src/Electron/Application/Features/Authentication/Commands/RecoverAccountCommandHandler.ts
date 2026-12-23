@@ -9,6 +9,9 @@ import { INonceSigner } from '#electron/Application/Contracts/Services/INonceSig
 import { IKeyGenerator } from '#electron/Application/Contracts/Services/IKeyGenerator';
 import { IDeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
 import { currentDeviceInfo } from '#electron/Application/Services/Device/DeviceInfo';
+import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
+import { decryptStore, deriveStoreRecoveryKey, hashStoreDocument, openDataKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 import {
     deriveAccountKey,
     isValidRecoveryPhrase,
@@ -24,6 +27,7 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
         private readonly nonceSigner: INonceSigner,
         private readonly deviceSessionService: IDeviceSessionService,
         private readonly keyGenerator: IKeyGenerator,
+        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
     ) { }
 
     public async handle(cmd: RecoverAccountCommand): Promise<Result<UserContract>> {
@@ -36,6 +40,7 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
         }
 
         const accountKey = deriveAccountKey(words);
+        const storeRecoveryKey = deriveStoreRecoveryKey(words);
         words.fill('');
 
         try {
@@ -66,14 +71,25 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
             });
             if (!recoverResult.success) return failure(recoverResult.errorMessage);
 
-            const { userId, deviceId, deviceConnectionId } = recoverResult.data;
-            return this.deviceSessionService.start(
+            const { userId, deviceId, deviceConnectionId, storeVersion, storeCiphertext, storeRecoveryBox } = recoverResult.data;
+            const dataKey = openDataKey(Buffer.from(storeRecoveryBox, 'base64'), storeRecoveryKey);
+            const document = decryptStore(dataKey, userId, storeVersion, Buffer.from(storeCiphertext, 'base64'));
+
+            const session = await this.deviceSessionService.start(
                 userId,
                 new Device(deviceId, deviceConnectionId, deviceKeys.privateKey, deviceKeys.publicKey),
                 signalIdentity,
             );
+            if (!session.success) return session;
+
+            await this.accountStoreStateRepository.save(
+                new AccountStoreState(userId, dataKey.toString('base64'), Buffer.from(storeRecoveryKey.publicKey).toString('base64'), storeVersion, hashStoreDocument(document)),
+            );
+
+            return session;
         } finally {
             accountKey.secretKey.fill(0);
+            storeRecoveryKey.secretKey.fill(0);
         }
     }
 }
