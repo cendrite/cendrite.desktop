@@ -30,7 +30,6 @@ async function storeFriend(id: string): Promise<Friend> {
     const friend = new Friend();
     friend.id = id;
     friend.username = id;
-    friend.displayName = id;
     friend.avatarKey = null;
     friend.connectionIds = [];
 
