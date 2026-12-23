@@ -55,7 +55,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
                                     className="w-full h-full"
                                 />
                             </div>
-                            <h2 className="text-lg font-semibold">{contact.displayName || contact.username}</h2>
+                            <h2 className="text-lg font-semibold">{contact.username}</h2>
                             <p className="text-sm text-fg-subtle mt-1">{contact.id}</p>
                         </div>
 

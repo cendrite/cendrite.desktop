@@ -26,14 +26,12 @@ export function useContactEvents(
             const newContact = {
                 id: evt.data.tag,
                 username: evt.data.username,
-                displayName: evt.data.displayName,
                 connectionIds: evt.data.connectionIds,
                 avatarKey: evt.data.avatarKey,
             };
             await window.electron.sendRequestAsync(
                 new CreateFriendCommand(
                     newContact.username,
-                    newContact.displayName,
                     newContact.connectionIds,
                     newContact.id,
                     newContact.avatarKey,

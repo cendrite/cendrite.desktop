@@ -79,8 +79,7 @@ const RecoverPage: React.FC = () => {
                 result.data.deviceId,
                 result.data.connectionId,
                 result.data.externalConnectionIds,
-                result.data.avatarKey,
-                result.data.displayName,
+                result.data.avatarKey
             ),
         });
 

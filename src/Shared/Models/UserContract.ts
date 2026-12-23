@@ -6,7 +6,6 @@ export class UserContract {
     connectionId: string;
     externalConnectionIds: string[];
     avatarKey: string | null;
-    displayName: string | null;
 
     constructor(
         id: string,
@@ -16,7 +15,6 @@ export class UserContract {
         connectionId: string,
         externalConnectionIds: string[],
         avatarKey: string | null = null,
-        displayName: string | null = null,
     ) {
         this.id = id;
         this.username = username;
@@ -25,6 +23,5 @@ export class UserContract {
         this.connectionId = connectionId;
         this.externalConnectionIds = externalConnectionIds;
         this.avatarKey = avatarKey;
-        this.displayName = displayName;
     }
 }

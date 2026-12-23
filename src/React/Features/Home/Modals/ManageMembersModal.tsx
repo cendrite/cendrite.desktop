@@ -97,7 +97,7 @@ const ManageMembersModal: React.FC<ManageMembersModalProps> = ({ chat, privilege
         onClose();
     };
 
-    const ownName = user?.displayName ?? user?.username ?? 'You';
+    const ownName = user?.username ?? 'You';
     const members = chat.chatMembers.filter((member) => !removedTags.includes(member.userTag));
 
     return (

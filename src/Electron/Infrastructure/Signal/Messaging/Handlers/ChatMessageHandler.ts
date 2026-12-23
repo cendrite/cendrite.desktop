@@ -153,7 +153,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     private senderNameFor(chat: Chat, senderId: string): string | null {
         const sender = chat.members.find((member) => member.devices.includes(senderId));
 
-        return sender?.friend?.displayName ?? sender?.displayName ?? null;
+        return sender?.friend?.username ?? sender?.displayName ?? null;
     }
 
     private async ensureChat(payload: DirectMessagePayload): Promise<Chat> {

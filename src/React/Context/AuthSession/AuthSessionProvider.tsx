@@ -36,8 +36,7 @@ export const AuthSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     user.deviceId,
                     user.connectionId,
                     user.externalConnectionIds,
-                    user.avatarKey,
-                    user.displayName,
+                    user.avatarKey
                 ),
             });
 

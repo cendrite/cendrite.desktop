@@ -27,15 +27,6 @@ describe('userReducer', () => {
         expect(state?.IsUserConnectionId('conn-main')).toBe(true);
     });
 
-    test('update display name changes only the display name and accepts null', () => {
-        const state = userReducer(user(), {
-            type: UserActionType.UpdateDisplayName,
-            payload: { displayName: null },
-        });
-
-        expect(state).toEqual({ ...user(), displayName: null });
-    });
-
     test('update avatar changes only the avatar key and accepts null', () => {
         const state = userReducer(user(), {
             type: UserActionType.UpdateAvatar,
@@ -92,7 +83,6 @@ describe('userReducer', () => {
 
     test.each([
         ['update username', { type: UserActionType.UpdateUsername, payload: { username: 'x' } }],
-        ['update display name', { type: UserActionType.UpdateDisplayName, payload: { displayName: 'x' } }],
         ['update avatar', { type: UserActionType.UpdateAvatar, payload: { AvatarKey: 'x' } }],
         ['add connection id', { type: UserActionType.AddConnectionId, payload: { connectionId: 'x' } }],
         ['remove connection id', { type: UserActionType.RemoveConnectionId, payload: { connectionId: 'x' } }],

@@ -19,7 +19,6 @@ export function usePendingContactEvents(
                     evt.data.tag,
                     evt.data.username,
                     false,
-                    evt.data.displayName,
                     evt.data.avatarKey,
                 ),
             });

@@ -23,10 +23,6 @@ export const UserSchema = new EntitySchema<User>({
         avatarKey: {
             type: "text",
             nullable: true
-        },
-        displayName: {
-            type: "text",
-            nullable: true
         }
     },
     relations: {

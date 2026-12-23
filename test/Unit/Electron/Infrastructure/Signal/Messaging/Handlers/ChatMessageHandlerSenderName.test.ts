@@ -39,8 +39,7 @@ async function receive(senderId: string, members: unknown[]) {
 describe('saving the sender name with a message', () => {
     test.each([
         ['a member who is not a friend', { devices: ['bob-laptop'], displayName: 'Bob', friend: null }, 'Bob'],
-        ['a friend with a newer name', { devices: ['bob-laptop'], displayName: 'Bob', friend: { displayName: 'Bobby' } }, 'Bobby'],
-        ['a friend without a display name', { devices: ['bob-laptop'], displayName: 'bob', friend: { displayName: null } }, 'bob'],
+        ['a friend with a newer name', { devices: ['bob-laptop'], displayName: 'Bob', friend: { username: 'Bobby' } }, 'Bobby'],
     ])('stores and shows the name of %s', async (_name, member, expected) => {
         expect(await receive('bob-laptop', [member])).toEqual({ stored: expected, shown: expected });
     });
