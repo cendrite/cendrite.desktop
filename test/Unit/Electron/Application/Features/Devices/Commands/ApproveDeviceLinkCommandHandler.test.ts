@@ -4,20 +4,28 @@ import { ApproveDeviceLinkCommandHandler } from '#electron/Application/Features/
 import { fingerprintOf } from '#electron/Infrastructure/Crypto/Fingerprint';
 import { ApproveDeviceLinkCommand } from '#shared/Devices/ApproveDeviceLink';
 import { Result } from '#shared/Result/Result';
+import { generateLinkKey, signLinkPublicKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 
-const newDeviceKey = Buffer.from(nacl.sign.keyPair().publicKey).toString('base64');
+const newDeviceKeys = nacl.sign.keyPair();
+const newDeviceKey = Buffer.from(newDeviceKeys.publicKey).toString('base64');
+const linkPublicKey = Buffer.from(generateLinkKey().publicKey);
+const linkPublicKeySignature = signLinkPublicKey(Buffer.from(newDeviceKeys.secretKey), linkPublicKey).toString('base64');
 const newSignalKey = Buffer.from([5, ...nacl.randomBytes(32)]).toString('base64');
 
 function setup() {
     const provider = {
         getPendingLink: vi.fn(async () =>
-            Result.success({ pendingLinkId: 'p1', devicePublicKey: newDeviceKey, signalIdentityKey: newSignalKey, devicePlatform: 'Linux', accountPublicKey: 'acc', expiresAt: '' }),
+            Result.success({ pendingLinkId: 'p1', devicePublicKey: newDeviceKey, signalIdentityKey: newSignalKey, devicePlatform: 'Linux', accountPublicKey: 'acc', linkPublicKey: linkPublicKey.toString('base64'), linkPublicKeySignature, expiresAt: '' }),
         ),
         approveLink: vi.fn(async () => Result.success()),
         rejectLink: vi.fn(async () => Result.success()),
     };
     const signer = { signDeviceApproval: vi.fn(async () => 'signature') };
-    return { provider, signer, sut: new ApproveDeviceLinkCommandHandler(provider as never, signer as never) };
+    const accountStoreStateRepository = {
+        get: vi.fn(async () => new AccountStoreState('u1', Buffer.alloc(32, 1).toString('base64'), Buffer.from(generateLinkKey().publicKey).toString('base64'), 1, null)),
+    };
+    return { provider, signer, sut: new ApproveDeviceLinkCommandHandler(provider as never, signer as never, accountStoreStateRepository as never) };
 }
 
 describe('approving a device link', () => {
@@ -48,6 +56,6 @@ describe('approving a device link', () => {
 
         expect(result.success).toBe(true);
         expect(signer.signDeviceApproval).toHaveBeenCalledWith('acc', newDeviceKey, newSignalKey);
-        expect(provider.approveLink).toHaveBeenCalledWith('p1', 'signature');
+        expect(provider.approveLink).toHaveBeenCalledWith('p1', 'signature', expect.any(String));
     });
 });

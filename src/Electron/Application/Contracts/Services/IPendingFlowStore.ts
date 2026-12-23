@@ -28,6 +28,7 @@ export interface PendingDeviceLink {
     devicePublicKey: string;
     devicePrivateKey: string;
     signalIdentity: SignalIdentity;
+    linkSecretKey: string;
 }
 
 export interface PendingFlows {

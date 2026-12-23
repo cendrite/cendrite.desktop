@@ -17,6 +17,8 @@ export interface RedeemLinkCodeRequest {
     deviceAppVersion: string;
     deviceType: number;
     devicePlatform: number;
+    linkPublicKey: string;
+    linkPublicKeySignature: string;
 }
 
 export interface RedeemLinkCodeResponse {
@@ -31,6 +33,8 @@ export interface PendingLinkResponse {
     signalIdentityKey: string;
     devicePlatform: string;
     accountPublicKey: string;
+    linkPublicKey: string;
+    linkPublicKeySignature: string;
     expiresAt: string;
 }
 
@@ -39,6 +43,7 @@ export interface LinkStatusResponse {
     userId: string | null;
     deviceId: string | null;
     deviceConnectionId: string | null;
+    sealedAccountStoreKey: string | null;
 }
 
 export interface ChainDevice {
@@ -75,6 +80,6 @@ export interface IDeviceProvider {
     redeemLinkCode(req: RedeemLinkCodeRequest): Promise<Result<RedeemLinkCodeResponse>>;
     getPendingLink(pendingLinkId: string): Promise<Result<PendingLinkResponse>>;
     getLinkStatus(pendingLinkId: string, pollSecret: string): Promise<Result<LinkStatusResponse>>;
-    approveLink(pendingLinkId: string, approval: string): Promise<Result>;
+    approveLink(pendingLinkId: string, approval: string, sealedAccountStoreKey: string): Promise<Result>;
     rejectLink(pendingLinkId: string): Promise<Result>;
 }

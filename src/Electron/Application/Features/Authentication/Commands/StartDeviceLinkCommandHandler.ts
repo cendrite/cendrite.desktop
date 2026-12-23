@@ -8,6 +8,7 @@ import { IPendingFlowStore } from '#electron/Application/Contracts/Services/IPen
 import { currentDeviceInfo } from '#electron/Application/Services/Device/DeviceInfo';
 import { StartDeviceLinkCommand, StartedDeviceLink } from '#shared/Devices/StartDeviceLink';
 import { fingerprintOf } from '#electron/Infrastructure/Crypto/Fingerprint';
+import { generateLinkKey, signLinkPublicKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
 export class StartDeviceLinkCommandHandler implements Handler<StartDeviceLinkCommand, StartedDeviceLink> {
     constructor(
@@ -23,6 +24,8 @@ export class StartDeviceLinkCommandHandler implements Handler<StartDeviceLinkCom
         const keys = this.nonceSigner.generateDeviceKeys();
         const signalIdentity = this.keyGenerator.generateIdentity();
         const device = currentDeviceInfo();
+        const linkKey = generateLinkKey();
+        const linkPublicKey = Buffer.from(linkKey.publicKey);
 
         const result = await this.deviceProvider.redeemLinkCode({
             code: cmd.code,
@@ -31,6 +34,8 @@ export class StartDeviceLinkCommandHandler implements Handler<StartDeviceLinkCom
             deviceAppVersion: device.appVersion,
             deviceType: device.type,
             devicePlatform: device.platform,
+            linkPublicKey: linkPublicKey.toString('base64'),
+            linkPublicKeySignature: signLinkPublicKey(Buffer.from(keys.privateKey, 'base64'), linkPublicKey).toString('base64'),
         });
 
         if (!result.success) {
@@ -43,6 +48,7 @@ export class StartDeviceLinkCommandHandler implements Handler<StartDeviceLinkCom
             devicePublicKey: keys.publicKey,
             devicePrivateKey: keys.privateKey,
             signalIdentity,
+            linkSecretKey: Buffer.from(linkKey.secretKey).toString('base64'),
         });
 
         return Result.success({ fingerprint: fingerprintOf(keys.publicKey, signalIdentity.publicKey), expiresAt: result.data.expiresAt });
