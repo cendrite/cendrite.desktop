@@ -12,7 +12,7 @@ const syncFriends = async (): Promise<Contact[]> => {
     if (!result.success || !result.data) return [];
 
     return result.data.map(
-        (friend) => new Contact(friend.id, friend.username, friend.displayName, friend.avatarKey, friend.connectionIds),
+        (friend) => new Contact(friend.id, friend.username, friend.avatarKey, friend.connectionIds),
     );
 };
 

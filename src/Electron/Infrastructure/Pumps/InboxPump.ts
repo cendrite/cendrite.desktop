@@ -9,6 +9,7 @@ import {
     GroupUpdatedPayload,
     MessagePayload,
     Payload,
+    ProfileKeyPayload,
 } from '#electron/Domain/Protocol/Payload';
 import { parsePayload } from '#electron/Domain/Protocol/PayloadParser';
 import { IInboxRepository } from '../Interfaces/IInboxRepository.js';
@@ -29,6 +30,7 @@ export class InboxPump extends Pump {
         private readonly chatMessageHandler: IPayloadHandler<MessagePayload>,
         private readonly deliveryStatusHandler: IPayloadHandler<DeliveryStatusPayload>,
         private readonly writeKeySwapPump: IPump,
+        private readonly profileKeyHandler: IPayloadHandler<ProfileKeyPayload>,
     ) {
         super();
     }
@@ -101,6 +103,7 @@ export class InboxPump extends Pump {
         if (payload instanceof GroupStrapPayload) return this.handleGroupStrap(senderId, payload);
         if (payload instanceof MessagePayload) return this.chatMessageHandler.handlePayload(senderId, payload);
         if (payload instanceof DeliveryStatusPayload) return this.deliveryStatusHandler.handlePayload(senderId, payload);
+        if (payload instanceof ProfileKeyPayload) return this.profileKeyHandler.handlePayload(senderId, payload);
 
         if (payload instanceof GroupUpdatedPayload) {
             this.writeKeySwapPump.notify();

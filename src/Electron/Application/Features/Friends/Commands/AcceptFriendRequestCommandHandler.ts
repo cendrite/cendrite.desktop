@@ -1,3 +1,4 @@
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -12,6 +13,7 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
     constructor(
         private readonly friendProvider: IFriendProvider,
         private readonly friendRepository: IFriendRepository,
+        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(cmd: AcceptFriendRequestCommand): Promise<Result<FriendContract>> {
@@ -22,18 +24,20 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
 
         const friend = new Friend();
         friend.id = acceptResult.data.tag;
-        friend.username = acceptResult.data.username;
-        friend.displayName = acceptResult.data.displayName;
+        friend.username = acceptResult.data.tag;
+        friend.profileKey = null;
         friend.avatarKey = acceptResult.data.avatarKey ?? null;
         friend.connectionIds = acceptResult.data.connectionIds.map((id) => new FriendConnectionId(id, friend));
 
         await this.friendRepository.create(friend);
 
+        const shared = await this.profileService.shareProfileKeyWithFriend(friend);
+        if (!shared.success) return Result.fail<FriendContract>(shared.errorMessage);
+
         return Result.success(
             new FriendContract(
                 friend.id,
                 friend.username,
-                friend.displayName,
                 friend.avatarKey,
                 friend.connectionIds.map((c) => c.connectionId),
             ),

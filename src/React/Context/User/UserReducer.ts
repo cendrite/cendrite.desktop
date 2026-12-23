@@ -4,7 +4,6 @@ import { unknownAction } from "../unknownAction.ts";
 export enum UserActionType {
     Initialize = -1,
     UpdateUsername = 0,
-    UpdateDisplayName = 1,
     UpdateAvatar = 2,
     AddConnectionId = 3,
     RemoveConnectionId = 4,
@@ -14,7 +13,6 @@ export enum UserActionType {
 export type UserAction =
     | { type: UserActionType.Initialize; payload: User  }
     | { type: UserActionType.UpdateUsername; payload: { username: string } }
-    | { type: UserActionType.UpdateDisplayName; payload: { displayName: string | null } }
     | { type: UserActionType.UpdateAvatar; payload: { AvatarKey: string | null } }
     | { type: UserActionType.AddConnectionId; payload: { connectionId: string } }
     | { type: UserActionType.RemoveConnectionId; payload: { connectionId: string } }
@@ -34,23 +32,7 @@ export const userReducer = (state: User | null, action: UserAction): User | null
                     state.deviceId,
                     state.connectionId,
                     state.externalConnectionIds,
-                    state.avatarKey,
-                    state.displayName
-                );
-            }
-            return state;
-
-        case UserActionType.UpdateDisplayName:
-            if (state) {
-                return new User(
-                    state.id,
-                    state.username,
-                    state.userTag,
-                    state.deviceId,
-                    state.connectionId,
-                    state.externalConnectionIds,
-                    state.avatarKey,
-                    action.payload.displayName
+                    state.avatarKey
                 );
             }
             return state;
@@ -64,8 +46,7 @@ export const userReducer = (state: User | null, action: UserAction): User | null
                     state.deviceId,
                     state.connectionId,
                     state.externalConnectionIds,
-                    action.payload.AvatarKey,
-                    state.displayName
+                    action.payload.AvatarKey
                 );
             }
             return state;
@@ -79,8 +60,7 @@ export const userReducer = (state: User | null, action: UserAction): User | null
                     state.deviceId,
                     state.connectionId,
                     [...state.externalConnectionIds, action.payload.connectionId],
-                    state.avatarKey,
-                    state.displayName
+                    state.avatarKey
                 );
             }
             return state;
@@ -93,8 +73,7 @@ export const userReducer = (state: User | null, action: UserAction): User | null
                     state.deviceId,
                     state.connectionId,
                     state.externalConnectionIds.filter(id => id !== action.payload.connectionId),
-                    state.avatarKey,
-                    state.displayName
+                    state.avatarKey
                 );
             }
             return state;   

@@ -7,6 +7,7 @@ export enum PayloadType {
     GroupUpdated = 2,
     GroupStrap = 3,
     GroupMessage = 4,
+    ProfileKey = 5,
 }
 
 export abstract class Payload {
@@ -91,4 +92,11 @@ export class MediaPointer {
         public readonly iv: string,
         public readonly key: string,
     ) { }
+}
+
+export class ProfileKeyPayload extends Payload {
+    type = PayloadType.ProfileKey;
+    constructor(public readonly profileKey: string) {
+        super();
+    }
 }

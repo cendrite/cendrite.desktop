@@ -25,7 +25,7 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
     const [loadingAction, setLoadingAction] = useState<LoadingAction>(null);
     const [error, setError] = useState<string | null>(null);
     const { pendingContactDispatch } = usePendingContacts();
-    const name = pendingContact.displayName || pendingContact.username;
+    const name = pendingContact.username;
 
     useEffect(() => {
         setSlideClass('translate-x-0');

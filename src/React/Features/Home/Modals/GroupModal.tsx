@@ -31,7 +31,7 @@ const GroupModal: React.FC<GroupModalProps> = ({ isOpen, onClose, contact }) => 
         const query = searchQuery.trim().toLowerCase();
         if (!query) return contacts;
         return contacts.filter(
-            (c) => c.username.toLowerCase().includes(query) || c.displayName?.toLowerCase().includes(query),
+            (c) => c.username.toLowerCase().includes(query),
         );
     }, [contacts, searchQuery]);
 

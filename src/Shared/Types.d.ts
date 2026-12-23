@@ -1,4 +1,5 @@
 import { MessageContract } from './Models/MessageContract';
+import { FriendContract } from './Models/FriendContract';
 import { ChangeEvent } from './Events/ChangeEvent.ts';
 import { DeliveryStatus } from './Enums/DeliveryStatus.ts';
 import { MembershipWarning } from './Enums/MembershipWarning.ts';
@@ -22,7 +23,8 @@ declare global {
         | { kind: 'groupEditable'; groupId: string }
         | { kind: 'membershipWarning'; groupId: string; warning: MembershipWarning | null }
         | { kind: 'groupChanged'; groupId: string }
-        | { kind: 'groupRemoved'; groupId: string };
+        | { kind: 'groupRemoved'; groupId: string }
+        | { kind: 'friendUpdated'; friend: FriendContract };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;

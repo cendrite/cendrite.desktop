@@ -38,7 +38,6 @@ export const pendingContactReducer = (
                         pending.id,
                         pending.username,
                         true,
-                        pending.displayName,
                         pending.avatarKey)
                     : pending);
 

@@ -63,7 +63,6 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
             device.connectionId,
             user.connectionIds.map((c) => c.connectionId),
             user.avatarKey,
-            user.displayName,
         );
 
         await this.signalManager.connect();

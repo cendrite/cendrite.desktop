@@ -15,7 +15,7 @@ const getFriendRequests = async (): Promise<PendingContact[]> => {
 
     return result.data.map(
         (request) =>
-            new PendingContact(request.userTag, request.username, false, request.displayName, request.avatarKey),
+            new PendingContact(request.userTag, request.username, false, request.avatarKey),
     );
 };
 

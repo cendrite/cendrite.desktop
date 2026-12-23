@@ -51,7 +51,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
                         member.friend?.id ?? null,
                         member.userTag,
                         member.privilege,
-                        member.displayName ?? member.friend?.displayName ?? member.userTag,
+                        member.friend?.username ?? member.displayName ?? member.userTag,
                         member.devices,
                         member.avatar,
                     ),

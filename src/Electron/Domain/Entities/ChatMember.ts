@@ -20,7 +20,7 @@ export class ChatMember {
         cm.userTag = friend.id;
         cm.connectionIds = null;
         cm.avatarKey = null;
-        cm.displayName = friend.displayName ?? friend.username;
+        cm.displayName = friend.username;
         return cm;
     }
 

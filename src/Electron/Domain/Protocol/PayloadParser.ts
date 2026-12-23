@@ -10,6 +10,7 @@ import {
     MediaPointer,
     Payload,
     PayloadType,
+    ProfileKeyPayload,
 } from './Payload.js';
 
 const DIRECT_CHAT_ID = /^[0-9a-f]{64}$/;
@@ -29,6 +30,8 @@ export function parsePayload(json: string): Payload | null {
             return parseGroupUpdated(value);
         case PayloadType.GroupStrap:
             return parseGroupStrap(value);
+        case PayloadType.ProfileKey:
+            return parseProfileKey(value);
         default:
             return null;
     }
@@ -126,4 +129,11 @@ function isDeliveryStatus(value: unknown): value is DeliveryStatus {
 
 function isTimestamp(value: unknown): value is string {
     return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
+function parseProfileKey(value: Json): ProfileKeyPayload | null {
+    const { profileKey } = value;
+    if (typeof profileKey !== 'string' || Buffer.from(profileKey, 'base64').length !== 32) return null;
+
+    return new ProfileKeyPayload(profileKey);
 }

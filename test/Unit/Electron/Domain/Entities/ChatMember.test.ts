@@ -7,8 +7,8 @@ import { ChatPrivileges } from '../../../../../src/Shared/Enums/ChatPrivileges.j
 function friend(): Friend {
     const f = new Friend();
     f.id = 'alice';
-    f.username = 'alice';
-    f.displayName = 'Alice';
+    f.username = 'Alice';
+    f.profileKey = null;
     f.avatarKey = null;
     f.connectionIds = [new FriendConnectionId('device-a', f), new FriendConnectionId('device-b', f)];
     return f;

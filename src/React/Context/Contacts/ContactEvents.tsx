@@ -10,7 +10,7 @@ import { AddFriendConnectionIdCommand } from '@/Shared/Friends/AddFriendConnecti
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
 import { FriendDeletedEvent, FriendRequestAcceptedEvent, UserLoggedInEvent, UserLoggedOutEvent } from '@/Shared/Events/EventData';
 import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
-import { useSignalEvent } from '@/React/Common/Utilities';
+import { useMessageEdit, useSignalEvent } from '@/React/Common/Utilities';
 
 export function useContactEvents(
     user: User | null,
@@ -25,15 +25,12 @@ export function useContactEvents(
             }
             const newContact = {
                 id: evt.data.tag,
-                username: evt.data.username,
-                displayName: evt.data.displayName,
+                username: evt.data.tag,
                 connectionIds: evt.data.connectionIds,
                 avatarKey: evt.data.avatarKey,
             };
             await window.electron.sendRequestAsync(
                 new CreateFriendCommand(
-                    newContact.username,
-                    newContact.displayName,
                     newContact.connectionIds,
                     newContact.id,
                     newContact.avatarKey,
@@ -91,6 +88,17 @@ export function useContactEvents(
         [dispatch, contacts],
     );
 
+    const handleFriendUpdated = useCallback(
+        (evt: Extract<EventMessage, { kind: 'friendUpdated' }>) => {
+            dispatch({
+                type: ContactActionType.Update,
+                payload: new Contact(evt.friend.id, evt.friend.username, evt.friend.avatarKey, evt.friend.connectionIds),
+            });
+        },
+        [dispatch],
+    );
+
+    useMessageEdit('friendUpdated', handleFriendUpdated);
     useSignalEvent<FriendDeletedEvent>(ChangeEventType.FriendRemoved, handleContactDeletedEvent);
     useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleContactAddedEvent);
     useSignalEvent<UserLoggedInEvent>(ChangeEventType.UserLoggedIn, handleContactLoginEvent);

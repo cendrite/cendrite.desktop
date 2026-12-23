@@ -8,6 +8,7 @@ export enum ContactActionType {
     AddConnectionId = 3,
     RemoveConnectionId = 4,
     Clear = 5,
+    Update = 6,
 }
 
 export type ContactAction =
@@ -16,6 +17,7 @@ export type ContactAction =
     | { type: ContactActionType.Remove; payload: { id: string } }
     | { type: ContactActionType.AddConnectionId; payload: { id: string; connectionId: string } }
     | { type: ContactActionType.RemoveConnectionId; payload: { id: string; connectionId: string } }
+    | { type: ContactActionType.Update; payload: Contact }
     | { type: ContactActionType.Clear };
 
 export const contactReducer = (state: Contact[], action: ContactAction): Contact[] => {
@@ -39,7 +41,6 @@ export const contactReducer = (state: Contact[], action: ContactAction): Contact
                     ? new Contact(
                         contact.id,
                         contact.username,
-                        contact.displayName,
                         contact.avatarKey,
                         [...contact.connectionIds, action.payload.connectionId])
                     : contact);
@@ -51,10 +52,12 @@ export const contactReducer = (state: Contact[], action: ContactAction): Contact
                     ? new Contact(
                         contact.id, 
                         contact.username, 
-                        contact.displayName, 
                         contact.avatarKey, 
                         contact.connectionIds.filter((cid) => cid !== action.payload.connectionId))
                     : contact);
+
+        case ContactActionType.Update:
+            return state.map((contact) => (contact.id === action.payload.id ? action.payload : contact));
 
         case ContactActionType.Clear:
             return [];

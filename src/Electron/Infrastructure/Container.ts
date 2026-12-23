@@ -12,6 +12,7 @@ import { MessageHubHandler } from './Signal/Messaging/MessageHubHandler.js';
 import { ChangeEventHubHandler } from './Signal/ChangeEvent/ChangeEventHubHandler.js';
 import { MessageReceiver } from './Signal/Messaging/MessageReceiver.js';
 import { GroupStrapHandler } from './Signal/Messaging/Handlers/GroupStrapHandler.js';
+import { ProfileKeyHandler } from './Signal/Messaging/Handlers/ProfileKeyHandler.js';
 import { ChatMessageHandler } from './Signal/Messaging/Handlers/ChatMessageHandler.js';
 import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatusHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
@@ -104,6 +105,7 @@ const signalR = {
     groupStrapHandler: asClass(GroupStrapHandler, { lifetime: Lifetime.SINGLETON }),
     chatMessageHandler: asClass(ChatMessageHandler, { lifetime: Lifetime.SINGLETON }),
     deliveryStatusHandler: asClass(DeliveryStatusHandler, { lifetime: Lifetime.SINGLETON }),
+    profileKeyHandler: asClass(ProfileKeyHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {
