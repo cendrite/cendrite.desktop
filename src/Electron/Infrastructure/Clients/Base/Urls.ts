@@ -19,6 +19,9 @@ export const API_URLS = {
     LEDGER: {
         BASE: 'https://api.c1.cendrite.com/api/ledger/streams',
     },
+    PROFILE: {
+        BASE: 'https://api.c1.cendrite.com/api/profile',
+    },
     ACCOUNT_STORE: {
         BASE: 'https://api.c1.cendrite.com/api/store',
     },

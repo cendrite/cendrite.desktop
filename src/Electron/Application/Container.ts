@@ -65,6 +65,7 @@ import { SetMenuBarVisibleCommandHandler } from './Features/Settings/Commands/Se
 import { GroupService } from './Services/Group/GroupService.js';
 import { DeviceSessionService } from './Services/Device/DeviceSessionService.js';
 import { AccountStoreService } from './Services/AccountStore/AccountStoreService.js';
+import { ProfileService } from './Services/Profile/ProfileService.js';
 
 const services = {
     logoutManager: asValue(LogoutManager.getInstance()),
@@ -72,6 +73,7 @@ const services = {
     groupService: asClass(GroupService, { lifetime: Lifetime.SINGLETON }),
     deviceSessionService: asClass(DeviceSessionService, { lifetime: Lifetime.SINGLETON }),
     accountStoreService: asClass(AccountStoreService, { lifetime: Lifetime.SINGLETON }),
+    profileService: asClass(ProfileService, { lifetime: Lifetime.SINGLETON }),
 };
 
 const authenticationHandlers = {

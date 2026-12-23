@@ -9,6 +9,7 @@ import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { StartupCommand, StartupDto } from '#shared/Authentication/Startup';
 import { DeviceRevokedError } from '#electron/Application/Errors';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 
 export class StartupCommandHandler implements Handler<StartupCommand, StartupDto> {
     constructor(
@@ -22,6 +23,7 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         private readonly writeKeySwapPump: IPump,
         private readonly inboxPump: IPump,
         private readonly purgeLocalDataService: IPurgeLocalData,
+        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(_cmd: StartupCommand): Promise<Result<StartupDto>> {
@@ -37,19 +39,8 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
             throw new Error('THIS IS A CRITICAL STATE. DEVICE EXISTS BUT USER DOES NOT. THIS SHOULD NEVER HAPPEN.');
         }
 
-        const returnUsr = new UserContract(
-            user.id,
-            user.username,
-            user.userTag,
-            device.id,
-            device.connectionId,
-            user.connectionIds.map((c) => c.connectionId),
-            user.avatarKey,
-            user.displayName,
-        );
-
         try {
-            await this.tokenManager.init(returnUsr.id, returnUsr.deviceId);
+            await this.tokenManager.init(user.id, device.id);
         } catch (error) {
             if (!(error instanceof DeviceRevokedError)) throw error;
 
@@ -61,6 +52,20 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
                 user: null,
             });
         }
+        const ownName = await this.profileService.updateOwnNameFromProfile();
+        if (!ownName.success) console.error('StartupCommandHandler.handle: could not update the name from the profile', ownName.errorMessage);
+
+        const returnUsr = new UserContract(
+            user.id,
+            ownName.success ? ownName.data : user.username,
+            user.userTag,
+            device.id,
+            device.connectionId,
+            user.connectionIds.map((c) => c.connectionId),
+            user.avatarKey,
+            user.displayName,
+        );
+
         await this.signalManager.connect();
         this.messagePump.start();
         this.deliveryStatusUpdatePump.start();
