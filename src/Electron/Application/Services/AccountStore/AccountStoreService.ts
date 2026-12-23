@@ -1,3 +1,7 @@
+import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
+import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
+import { Friend } from '#electron/Domain/Aggregates/Friend';
 import { AccountStoreDocument } from '#electron/Domain/AccountStore/AccountStoreDocument';
 import { IAccountStoreProvider } from '#electron/Application/Contracts/Providers/IAccountStoreProvider';
 import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
@@ -16,6 +20,9 @@ import {
     sealDataKey,
 } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
+const MAX_WRITE_ATTEMPTS = 5;
+const CONFLICT_CODE = 'conflict';
+
 export interface PreparedProfileAccount {
     state: AccountStoreState;
     ciphertext: string;
@@ -26,16 +33,65 @@ export interface PreparedProfileAccount {
 
 export interface IAccountStoreService {
     prepareProfileAccount(userId: string, words: string[], name: string): PreparedProfileAccount;
-    readStore(): Promise<Result<AccountStoreDocument>>;
+    syncStore(): Promise<Result<AccountStoreDocument>>;
+    applyOperations(operations: AccountStoreOperation[]): Promise<Result<AccountStoreDocument>>;
 }
 
 export class AccountStoreService implements IAccountStoreService {
     constructor(
         private readonly accountStoreProvider: IAccountStoreProvider,
         private readonly accountStoreStateRepository: IAccountStoreStateRepository,
+        private readonly friendRepository: IFriendRepository,
+        private readonly chatStore: IChatStore,
     ) { }
 
-    public async readStore(): Promise<Result<AccountStoreDocument>> {
+    public async syncStore(): Promise<Result<AccountStoreDocument>> {
+        const latest = await this.readLatestStore();
+        if (!latest.success) return Result.fail(latest.errorMessage);
+
+        const { state, version, document, documentHash } = latest.data;
+        await this.accountStoreStateRepository.save(new AccountStoreState(state.id, state.dataKey, state.recoveryPublicKey, version, documentHash));
+        await this.writeFriendsTable(document);
+
+        return Result.success(document);
+    }
+
+    public async applyOperations(operations: AccountStoreOperation[]): Promise<Result<AccountStoreDocument>> {
+        let attempts = 0;
+
+        while (attempts < MAX_WRITE_ATTEMPTS) {
+            attempts++;
+
+            const latest = await this.readLatestStore();
+            if (!latest.success) return Result.fail(latest.errorMessage);
+
+            const { state, version, document } = latest.data;
+            for (const operation of operations) operation.apply(document);
+
+            const dataKey = Buffer.from(state.dataKey, 'base64');
+            const plaintext = Buffer.from(JSON.stringify(document));
+            const saved = await this.accountStoreProvider.saveStore({
+                expectedVersion: version,
+                ciphertext: encryptStore(dataKey, state.id, version + 1, plaintext).toString('base64'),
+                recoveryBox: sealDataKey(dataKey, Buffer.from(state.recoveryPublicKey, 'base64')).toString('base64'),
+            });
+
+            if (saved.success) {
+                await this.accountStoreStateRepository.save(
+                    new AccountStoreState(state.id, state.dataKey, state.recoveryPublicKey, saved.data.version, hashStoreDocument(plaintext)),
+                );
+                await this.writeFriendsTable(document);
+
+                return Result.success(document);
+            }
+
+            if (saved.errorMessage.errorCode !== CONFLICT_CODE) return Result.fail(saved.errorMessage);
+        }
+
+        return Result.fail(new ErrorMessage(null, 'The account store kept changing while saving'));
+    }
+
+    private async readLatestStore(): Promise<Result<{ state: AccountStoreState; version: number; document: AccountStoreDocument; documentHash: string }>> {
         const state = await this.accountStoreStateRepository.get();
         if (!state) return Result.fail(new ErrorMessage(null, 'This device has no account store'));
 
@@ -51,9 +107,38 @@ export class AccountStoreService implements IAccountStoreService {
             return Result.fail(new ErrorMessage(null, 'The account store changed without a new version'));
         }
 
-        await this.accountStoreStateRepository.save(new AccountStoreState(state.id, state.dataKey, state.recoveryPublicKey, version, documentHash));
+        return Result.success({ state, version, document: JSON.parse(plaintext.toString('utf8')) as AccountStoreDocument, documentHash });
+    }
 
-        return Result.success(JSON.parse(plaintext.toString('utf8')) as AccountStoreDocument);
+    private async writeFriendsTable(document: AccountStoreDocument): Promise<void> {
+        const rows = await this.friendRepository.getAll();
+
+        for (const row of rows) {
+            if (document.friends[row.id]) continue;
+
+            await this.chatStore.deleteByFriendId(row.id);
+            await this.friendRepository.delete(row.id);
+        }
+
+        for (const [tag, entry] of Object.entries(document.friends)) {
+            const row = rows.find((friend) => friend.id === tag);
+
+            if (!row) {
+                const friend = new Friend();
+                friend.id = tag;
+                friend.username = tag;
+                friend.profileKey = entry.profileKey;
+                friend.avatarKey = null;
+                friend.connectionIds = [];
+                await this.friendRepository.create(friend);
+                continue;
+            }
+
+            if (row.profileKey !== entry.profileKey) {
+                row.profileKey = entry.profileKey;
+                await this.friendRepository.update(row);
+            }
+        }
     }
 
     public prepareProfileAccount(userId: string, words: string[], name: string): PreparedProfileAccount {

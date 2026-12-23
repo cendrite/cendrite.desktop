@@ -24,7 +24,7 @@ import { SendFriendRequestCommandHandler } from './Features/Friends/Commands/Sen
 import { DeclineFriendRequestCommandHandler } from './Features/Friends/Commands/DeclineFriendRequestCommandHandler.js';
 import { AcceptFriendRequestCommandHandler } from './Features/Friends/Commands/AcceptFriendRequestCommandHandler.js';
 import { GetFriendRequestsQueryHandler } from './Features/Friends/Queries/GetFriendRequestsQueryHandler.js';
-import { SyncFriendsQueryHandler } from './Features/Friends/Queries/SyncFriendsQueryHandler.js';
+import { GetFriendsQueryHandler } from './Features/Friends/Queries/GetFriendsQueryHandler.js';
 import { GetProfileByTagQueryHandler } from './Features/Friends/Queries/GetProfileByTagQueryHandler.js';
 import { GetDevicesQueryHandler } from './Features/Devices/Queries/GetDevicesQueryHandler.js';
 import { GetUntrustedDevicesQueryHandler } from './Features/Devices/Queries/GetUntrustedDevicesQueryHandler.js';
@@ -50,7 +50,6 @@ import { DeleteFriendCommandHandler } from './Features/Friends/Commands/DeleteFr
 import { AddFriendConnectionIdCommandHandler } from './Features/Friends/Commands/AddFriendConnectionIdCommandHandler.js';
 import { RemoveFriendConnectionIdCommandHandler } from './Features/Friends/Commands/RemoveFriendConnectionIdCommandHandler.js';
 import { UpdateFriendCommandHandler } from './Features/Friends/Commands/UpdateFriendCommandHandler.js';
-import { CreateFriendCommandHandler } from './Features/Friends/Commands/CreateFriendCommandHandler.js';
 import { SendMessageCommandHandler } from './Features/Chat/Commands/SendMessageCommandHandler.js';
 import { DeliveryStatusUpdatedCommandHandler } from './Features/Chat/Commands/DeliveryStatusUpdatedCommandHandler.js';
 import { UpdateDeliveryStatusCommandHandler } from './Features/Chat/Events/UpdateDeliveryStatusEventHandler.js';
@@ -140,12 +139,11 @@ const friendHandlers = {
     acceptFriendRequestCommandHandler: asClass(AcceptFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getFriendRequestsQueryHandler: asClass(GetFriendRequestsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     deleteFriendCommandHandler: asClass(DeleteFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
-    syncFriendsQueryHandler: asClass(SyncFriendsQueryHandler, { lifetime: Lifetime.SINGLETON }),
+    getFriendsQueryHandler: asClass(GetFriendsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     getProfileByTagQueryHandler: asClass(GetProfileByTagQueryHandler, { lifetime: Lifetime.SINGLETON }),
     addFriendConnectionIdCommandHandler: asClass(AddFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
     removeFriendConnectionIdCommandHandler: asClass(RemoveFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
     updateFriendCommandHandler: asClass(UpdateFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
-    createFriendCommandHandler: asClass(CreateFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const deviceHandlers = {

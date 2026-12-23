@@ -15,6 +15,9 @@ export const FriendSchema =new EntitySchema<Friend>({
         username: {
             type: String
         },
+        profileKey: {
+            type: "text"
+        },
         avatarKey: {
             type: "text",
             nullable: true
