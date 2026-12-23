@@ -6,7 +6,7 @@ import { decryptProfile, deriveProfileVersion } from '#electron/Infrastructure/C
 import { Result } from '#shared/Result/Result';
 
 export interface IProfileService {
-    updateOwnNameFromProfile(): Promise<Result<string>>;
+    refreshProfile(): Promise<Result<ProfileDocument>>;
 }
 
 export class ProfileService implements IProfileService {
@@ -16,7 +16,7 @@ export class ProfileService implements IProfileService {
         private readonly userRepository: IUserRepository,
     ) { }
 
-    public async updateOwnNameFromProfile(): Promise<Result<string>> {
+    public async refreshProfile(): Promise<Result<ProfileDocument>> {
         const store = await this.accountStoreService.readStore();
         if (!store.success) return Result.fail(store.errorMessage);
 
@@ -32,6 +32,6 @@ export class ProfileService implements IProfileService {
             await this.userRepository.update(user);
         }
 
-        return Result.success(document.name);
+        return Result.success(document);
     }
 }

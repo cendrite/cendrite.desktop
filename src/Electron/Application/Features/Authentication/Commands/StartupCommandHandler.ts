@@ -52,12 +52,12 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
                 user: null,
             });
         }
-        const ownName = await this.profileService.updateOwnNameFromProfile();
-        if (!ownName.success) console.error('StartupCommandHandler.handle: could not update the name from the profile', ownName.errorMessage);
+        const profile = await this.profileService.refreshProfile();
+        if (!profile.success) console.error('StartupCommandHandler.handle: could not refresh the profile', profile.errorMessage);
 
         const returnUsr = new UserContract(
             user.id,
-            ownName.success ? ownName.data : user.username,
+            profile.success ? profile.data.name : user.username,
             user.userTag,
             device.id,
             device.connectionId,
