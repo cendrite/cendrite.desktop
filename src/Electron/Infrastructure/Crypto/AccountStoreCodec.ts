@@ -15,6 +15,7 @@ const OVERHEAD_BYTES = IV_BYTES + GCM_TAG_BYTES + LENGTH_HEADER_BYTES;
 
 const DOMAIN_PREFIX = Buffer.from('store-v1', 'ascii');
 const RECOVERY_KEY_INFO = 'cendrite-store-recovery-v1';
+const LINK_KEY_CONTEXT = Buffer.from('device-link-key-v1', 'ascii');
 
 export function generateDataKey(): Buffer {
     return randomBytes(DATA_KEY_BYTES);
@@ -40,23 +41,57 @@ export function deriveStoreRecoveryKey(words: string[]): nacl.BoxKeyPair {
 export function sealDataKey(dataKey: Buffer, recoveryPublicKey: Buffer): Buffer {
     if (dataKey.length !== DATA_KEY_BYTES) throw new Error('Invalid data key length');
 
+    return seal(dataKey, recoveryPublicKey);
+}
+
+export function openDataKey(recoveryBox: Buffer, recoveryKey: nacl.BoxKeyPair): Buffer {
+    return open(recoveryBox, recoveryKey.secretKey);
+}
+
+export function generateLinkKey(): nacl.BoxKeyPair {
+    return nacl.box.keyPair();
+}
+
+export function signLinkPublicKey(devicePrivateKey: Buffer, linkPublicKey: Buffer): Buffer {
+    return Buffer.from(nacl.sign.detached(Buffer.concat([LINK_KEY_CONTEXT, linkPublicKey]), devicePrivateKey));
+}
+
+export function isLinkPublicKeySignedByDevice(devicePublicKey: Buffer, linkPublicKey: Buffer, signature: Buffer): boolean {
+    return nacl.sign.detached.verify(Buffer.concat([LINK_KEY_CONTEXT, linkPublicKey]), signature, devicePublicKey);
+}
+
+export function sealStoreKeysForLink(dataKey: Buffer, recoveryPublicKey: Buffer, linkPublicKey: Buffer): Buffer {
+    if (dataKey.length !== DATA_KEY_BYTES) throw new Error('Invalid data key length');
+    if (recoveryPublicKey.length !== nacl.box.publicKeyLength) throw new Error('Invalid recovery public key length');
+
+    return seal(Buffer.concat([dataKey, recoveryPublicKey]), linkPublicKey);
+}
+
+export function openStoreKeysFromLink(sealed: Buffer, linkSecretKey: Buffer): { dataKey: Buffer; recoveryPublicKey: Buffer } {
+    const keys = open(sealed, linkSecretKey);
+    if (keys.length !== DATA_KEY_BYTES + nacl.box.publicKeyLength) throw new Error('Malformed account store keys from the link');
+
+    return { dataKey: keys.subarray(0, DATA_KEY_BYTES), recoveryPublicKey: keys.subarray(DATA_KEY_BYTES) };
+}
+
+function seal(plaintext: Buffer, recipientPublicKey: Buffer): Buffer {
     const ephemeral = nacl.box.keyPair();
     const nonce = randomBytes(nacl.box.nonceLength);
-    const sealed = nacl.box(dataKey, nonce, recoveryPublicKey, ephemeral.secretKey);
+    const sealed = nacl.box(plaintext, nonce, recipientPublicKey, ephemeral.secretKey);
     ephemeral.secretKey.fill(0);
 
     return Buffer.concat([Buffer.from(ephemeral.publicKey), nonce, Buffer.from(sealed)]);
 }
 
-export function openDataKey(recoveryBox: Buffer, recoveryKey: nacl.BoxKeyPair): Buffer {
-    const ephemeralPublicKey = recoveryBox.subarray(0, nacl.box.publicKeyLength);
-    const nonce = recoveryBox.subarray(nacl.box.publicKeyLength, nacl.box.publicKeyLength + nacl.box.nonceLength);
-    const sealed = recoveryBox.subarray(nacl.box.publicKeyLength + nacl.box.nonceLength);
+function open(sealed: Buffer, recipientSecretKey: Uint8Array): Buffer {
+    const ephemeralPublicKey = sealed.subarray(0, nacl.box.publicKeyLength);
+    const nonce = sealed.subarray(nacl.box.publicKeyLength, nacl.box.publicKeyLength + nacl.box.nonceLength);
+    const box = sealed.subarray(nacl.box.publicKeyLength + nacl.box.nonceLength);
 
-    const dataKey = nacl.box.open(sealed, nonce, ephemeralPublicKey, recoveryKey.secretKey);
-    if (!dataKey) throw new Error('Could not open the recovery box');
+    const plaintext = nacl.box.open(box, nonce, ephemeralPublicKey, recipientSecretKey);
+    if (!plaintext) throw new Error('Could not open the sealed box');
 
-    return Buffer.from(dataKey);
+    return Buffer.from(plaintext);
 }
 
 export function encryptStore(dataKey: Buffer, userId: string, version: number, plaintext: Buffer): Buffer {

@@ -70,8 +70,8 @@ export class DeviceClient implements IDeviceProvider {
         });
     }
 
-    approveLink(pendingLinkId: string, approval: string): Promise<Result> {
-        return this.managementClient.handleConduit<void>({ method: "POST", url: `device/link/${pendingLinkId}/approve`, data: { approval } }, true);
+    approveLink(pendingLinkId: string, approval: string, sealedAccountStoreKey: string): Promise<Result> {
+        return this.managementClient.handleConduit<void>({ method: "POST", url: `device/link/${pendingLinkId}/approve`, data: { approval, sealedAccountStoreKey } }, true);
     }
 
     rejectLink(pendingLinkId: string): Promise<Result> {

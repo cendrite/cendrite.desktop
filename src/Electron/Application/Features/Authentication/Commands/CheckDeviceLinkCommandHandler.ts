@@ -5,12 +5,16 @@ import { IPendingFlowStore } from '#electron/Application/Contracts/Services/IPen
 import { IDeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
 import { CheckDeviceLinkCommand, DeviceLinkProgress } from '#shared/Devices/CheckDeviceLink';
 import { Device } from '#electron/Domain/Entities/Device';
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
+import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
+import { openStoreKeysFromLink } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
 export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCommand, DeviceLinkProgress> {
     constructor(
         private readonly deviceProvider: IDeviceProvider,
         private readonly pendingFlowStore: IPendingFlowStore,
         private readonly deviceSessionService: IDeviceSessionService,
+        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
     ) { }
 
     public async handle(_cmd: CheckDeviceLinkCommand): Promise<Result<DeviceLinkProgress>> {
@@ -22,8 +26,10 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
 
         switch (status.data.status) {
             case 'Approved': {
-                const { userId, deviceId, deviceConnectionId } = status.data;
-                if (!userId || !deviceId || !deviceConnectionId) return Result.success({ status: 'pending', user: null });
+                const { userId, deviceId, deviceConnectionId, sealedAccountStoreKey } = status.data;
+                if (!userId || !deviceId || !deviceConnectionId || !sealedAccountStoreKey) return Result.success({ status: 'pending', user: null });
+
+                const storeKeys = openStoreKeysFromLink(Buffer.from(sealedAccountStoreKey, 'base64'), Buffer.from(pending.linkSecretKey, 'base64'));
 
                 const session = await this.deviceSessionService.start(
                     userId,
@@ -31,6 +37,10 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
                     pending.signalIdentity,
                 );
                 if (!session.success) return session;
+
+                await this.accountStoreStateRepository.save(
+                    new AccountStoreState(userId, storeKeys.dataKey.toString('base64'), storeKeys.recoveryPublicKey.toString('base64'), 0, null),
+                );
 
                 this.pendingFlowStore.clear('deviceLink');
                 return Result.success({ status: 'approved', user: session.data });
