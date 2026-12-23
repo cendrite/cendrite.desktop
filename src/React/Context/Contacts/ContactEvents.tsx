@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { CreateFriendCommand } from '@/Shared/Friends/CreateFriend.js';
 import { Contact } from '@/React/Models/Contact';
 import { User } from '@/React/Models/User';
 import { ContactAction, ContactActionType } from './ContactReducer';
@@ -8,7 +7,7 @@ import { DeleteFriendCommand } from '@/Shared/Friends/DeleteFriend.js';
 import { RemoveFriendConnectionIdCommand } from '@/Shared/Friends/RemoveFriendConnectionId.js';
 import { AddFriendConnectionIdCommand } from '@/Shared/Friends/AddFriendConnectionId.js';
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
-import { FriendDeletedEvent, FriendRequestAcceptedEvent, UserLoggedInEvent, UserLoggedOutEvent } from '@/Shared/Events/EventData';
+import { FriendDeletedEvent, UserLoggedInEvent, UserLoggedOutEvent } from '@/Shared/Events/EventData';
 import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
 import { useSignalEvent } from '@/React/Common/Utilities';
 
@@ -17,32 +16,6 @@ export function useContactEvents(
     contacts: Contact[],
     dispatch: React.Dispatch<ContactAction>,
 ) {
-    const handleContactAddedEvent = useCallback(
-        async (evt: ChangeEvent<FriendRequestAcceptedEvent>) => {
-            const existingContact = getById(contacts, evt.data.tag);
-            if (existingContact) {
-                return;
-            }
-            const newContact = {
-                id: evt.data.tag,
-                username: evt.data.username,
-                connectionIds: evt.data.connectionIds,
-                avatarKey: evt.data.avatarKey,
-            };
-            await window.electron.sendRequestAsync(
-                new CreateFriendCommand(
-                    newContact.username,
-                    newContact.connectionIds,
-                    newContact.id,
-                    newContact.avatarKey,
-                ),
-            );
-
-            dispatch({ type: ContactActionType.Add, payload: newContact });
-        },
-        [contacts, dispatch],
-    );
-
     const handleContactDeletedEvent = useCallback(
         async (evt: ChangeEvent<FriendDeletedEvent>) => {
             if (user?.userTag === evt.data.tag) {
@@ -90,7 +63,6 @@ export function useContactEvents(
     );
 
     useSignalEvent<FriendDeletedEvent>(ChangeEventType.FriendRemoved, handleContactDeletedEvent);
-    useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleContactAddedEvent);
     useSignalEvent<UserLoggedInEvent>(ChangeEventType.UserLoggedIn, handleContactLoginEvent);
     useSignalEvent<UserLoggedOutEvent>(ChangeEventType.UserLoggedOut, handleContactLogoutEvent);
 }

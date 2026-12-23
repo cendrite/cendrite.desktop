@@ -4,10 +4,10 @@ import { ContactContext } from "./ContactContext";
 import { useUser } from "../User/UserContext";
 import { useContactEvents } from "./ContactEvents";
 import { Contact } from "@/React/Models/Contact";
-import { SyncFriendsQuery } from "@/Shared/Friends/SyncFriends";
+import { GetFriendsQuery } from "@/Shared/Friends/GetFriends";
 
-const syncFriends = async (): Promise<Contact[]> => {
-    const result = await window.electron.sendRequestAsync(new SyncFriendsQuery());
+const loadFriends = async (): Promise<Contact[]> => {
+    const result = await window.electron.sendRequestAsync(new GetFriendsQuery());
 
     if (!result.success || !result.data) return [];
 
@@ -26,7 +26,7 @@ export const ContactProvider: React.FC<{ children: React.ReactNode }> = ({ child
             return;
         }
         try {
-            const loadedContacts = await syncFriends();
+            const loadedContacts = await loadFriends();
             contactDispatch({type: ContactActionType.Initialize, payload: loadedContacts});
         } catch (error) {
             console.error("Error loading contacts:", error);

@@ -17,7 +17,7 @@ export class ProfileService implements IProfileService {
     ) { }
 
     public async refreshProfile(): Promise<Result<ProfileDocument>> {
-        const store = await this.accountStoreService.readStore();
+        const store = await this.accountStoreService.syncStore();
         if (!store.success) return Result.fail(store.errorMessage);
 
         const profileKey = Buffer.from(store.data.profileKey, 'base64');
