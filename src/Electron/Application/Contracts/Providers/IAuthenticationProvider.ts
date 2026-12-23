@@ -52,6 +52,9 @@ export interface RecoverResponse {
     userId: string;
     deviceId: string;
     deviceConnectionId: string;
+    storeVersion: number;
+    storeCiphertext: string;
+    storeRecoveryBox: string;
 }
 
 export interface AccountKeyResponse {

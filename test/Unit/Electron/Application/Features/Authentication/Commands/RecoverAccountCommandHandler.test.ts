@@ -11,20 +11,25 @@ import { RecoverRequest } from '#electron/Application/Contracts/Providers/IAuthe
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
+import { deriveStoreRecoveryKey, encryptStore, generateDataKey, sealDataKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
 const phrase = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'.split(' ');
 const challenge = Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i)).toString('base64');
+const userId = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
+const dataKey = generateDataKey();
+const storeRecoveryBox = sealDataKey(dataKey, Buffer.from(deriveStoreRecoveryKey(phrase).publicKey)).toString('base64');
+const storeCiphertext = encryptStore(dataKey, userId, 1, Buffer.from('{}')).toString('base64');
 
 function setup() {
     const provider = {
         getRecoveryChallenge: vi.fn(async (_key: string) => Result.success({ challengeId: 'challenge-1', challenge, expiresAt: '' })),
-        recover: vi.fn(async (_req: RecoverRequest) => Result.success({ userId: 'user-1', deviceId: 'device-2', deviceConnectionId: 'conn-2' })),
+        recover: vi.fn(async (_req: RecoverRequest) => Result.success({ userId, deviceId: 'device-2', deviceConnectionId: 'conn-2', storeVersion: 1, storeCiphertext, storeRecoveryBox })),
     };
     const session = {
-        start: vi.fn(async () => Result.success(new UserContract('user-1', 'alice', 'alice#1', 'device-2', 'conn-2', []))),
+        start: vi.fn(async () => Result.success(new UserContract(userId, 'alice', 'alice#1', 'device-2', 'conn-2', []))),
     };
     const keyGenerator = { generateIdentity: vi.fn(() => ({ publicKey: Buffer.from([5, ...new Array(32).fill(7)]).toString('base64'), privateKey: 'signal-private' })) };
-    const sut = new RecoverAccountCommandHandler(provider as never, new NonceSigner(null as never), session as never, keyGenerator as never);
+    const sut = new RecoverAccountCommandHandler(provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, { save: vi.fn(async () => undefined) } as never);
     return { sut, provider, session };
 }
 
