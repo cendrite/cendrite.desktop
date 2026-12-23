@@ -9,7 +9,7 @@ interface AvatarProps {
     Seed: string;
 }
 
-const avatar_url = 'https://conduit.xhykl49jkg.org/api/profile/avatar';
+const avatar_url = 'https://api.c1.cendrite.com/api/profile/avatar';
 
 const Avatar: React.FC<AvatarProps> = ({ className, AvatarKey, Username, Seed }) => {
     if (AvatarKey) {

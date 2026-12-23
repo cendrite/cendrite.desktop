@@ -10,7 +10,7 @@ const CONTENT_SECURITY_POLICY = [
     "style-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
-    "img-src 'self' blob: https://conduit.xhykl49jkg.org",
+    "img-src 'self' blob: https://api.c1.cendrite.com",
     "media-src blob:",
     "object-src 'none'",
     "base-uri 'none'",
