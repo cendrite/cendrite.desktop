@@ -2,7 +2,6 @@ export const API_URLS = {
     USER: 'https://api.c1.cendrite.com/api/profile',
     USER_MANAGEMENT: {
         GET_PROFILE: 'https://api.c1.cendrite.com/api/profile',
-        GET_BY_TAG: 'https://api.c1.cendrite.com/api/profile/tag',
         UPDATE_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
         GET_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
         GET_FRIENDS: 'https://api.c1.cendrite.com/api/friend/list',

@@ -1,12 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import SearchBar from '../SearchBar.tsx';
-import PublicUserProfileCard from '@/React/Common/Components/Cards/PublicUserProfileCard.tsx';
+import UserTagCard from '@/React/Common/Components/Cards/UserTagCard.tsx';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
-import {
-    GetProfileByTagQuery,
-    ProfileDto,
-} from '@/Shared/Friends/GetProfileByTag.ts';
+import { FoundUser, LookupUserQuery } from '@/Shared/Friends/LookupUser.ts';
 import { XIcon } from '@phosphor-icons/react';
 import { normalizeUserTag } from '@/React/Common/Utilities.ts';
 
@@ -19,7 +16,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
     const { user } = useUser();
     const userId = useMemo(() => user?.id, [user]);
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const [searchResult, setSearchResult] = useState<ProfileDto | null>(null);
+    const [searchResult, setSearchResult] = useState<FoundUser | null>(null);
     const [isLoading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +44,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
 
         const timeoutId = setTimeout(async () => {
             const result = await window.electron.sendRequestAsync(
-                new GetProfileByTagQuery(tag),
+                new LookupUserQuery(tag),
             );
 
             if (cancelled) {
@@ -56,7 +53,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
 
             if (!result.success) {
                 setSearchResult(null);
-                setError('Something went wrong while searching');
+                setError(result.errorMessage.code === 'Untrusted' ? result.errorMessage.message : 'Something went wrong while searching');
             } else if (result.data) {
                 setSearchResult(result.data);
             } else {
@@ -106,13 +103,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
                         {!isLoading && error && <p className="pt-6 text-center text-sm text-fg-subtle">{error}</p>}
 
                         {!isLoading && !error && searchResult && (
-                            <PublicUserProfileCard
-                                username={searchResult.username}
-                                friendTag={searchResult.userTag}
-                                avatarKey={searchResult.avatarKey}
-                                friendshipStatus={searchResult.friendshipStatus}
-                                friendshipDirection={searchResult.friendshipDirection}
-                            />
+                            <UserTagCard tag={searchResult.tag} />
                         )}
 
                         {!isLoading && !error && !searchResult && (

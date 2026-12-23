@@ -2,14 +2,6 @@ import { Result } from '#shared/Result/Result';
 import { FriendshipDirection } from '#shared/Enums/FriendshipDirection';
 import { FriendshipStatus } from '#shared/Enums/FriendshipStatus';
 
-export interface GetProfileResponse {
-    username: string;
-    userTag: string;
-    displayName: string | null;
-    avatarKey: string | null;
-    friendshipStatus: FriendshipStatusDto;
-}
-
 export interface FriendRequestResponse {
     userTag: string;
     username: string;
@@ -46,5 +38,4 @@ export interface IFriendProvider {
     acceptFriendRequest(userTag: string): Promise<Result<AcceptFriendRequestResponse>>;
     getFriends(): Promise<Result<FriendResponse[]>>;
     deleteFriend(userTag: string): Promise<Result>;
-    getProfile(userTag: string): Promise<Result<GetProfileResponse | void>>;
 }
