@@ -30,7 +30,7 @@ export class ChatMemberViewModel {
     }
 
     public get name(): string {
-        return this.contact?.displayName ?? this.contact?.username ?? this.displayName ?? this.userTag;
+        return this.contact?.username ?? this.displayName ?? this.userTag;
     }
 
     public get avatar(): string | null {

@@ -6,7 +6,6 @@ export class User {
     connectionId: string;
     externalConnectionIds: string[];
     avatarKey: string | null;
-    displayName: string | null;
 
     constructor(
         id: string,
@@ -16,7 +15,6 @@ export class User {
         connectionId: string,
         externalConnectionIds: string[],
         avatarKey: string | null,
-        displayName: string | null,
     ) {
         this.id = id;
         this.username = username;
@@ -25,7 +23,6 @@ export class User {
         this.connectionId = connectionId;
         this.externalConnectionIds = externalConnectionIds;
         this.avatarKey = avatarKey;
-        this.displayName = displayName;
     }
 
     public IsUserConnectionId(connectionId: string): boolean {

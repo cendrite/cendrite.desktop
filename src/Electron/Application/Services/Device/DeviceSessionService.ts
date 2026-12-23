@@ -61,7 +61,6 @@ export class DeviceSessionService implements IDeviceSessionService {
             profile.data.username,
             profile.data.userTag,
             profile.data.avatarKey,
-            profile.data.displayName,
         );
         user.connectionIds = profile.data.connectionIds.map((connectionId) => new UserConnectionId(connectionId, user));
 
@@ -83,7 +82,6 @@ export class DeviceSessionService implements IDeviceSessionService {
             device.connectionId,
             savedUser.connectionIds.map((connection) => connection.connectionId),
             savedUser.avatarKey,
-            savedUser.displayName,
         );
     }
 

@@ -57,7 +57,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ onTogglePane, setPaneType,
                             <Avatar
                                 className="w-8 h-8"
                                 AvatarKey={user?.avatarKey ?? null}
-                                Username={user?.displayName ?? user?.username ?? '?'}
+                                Username={user?.username ?? '?'}
                                 Seed={user?.userTag ?? '?'}
                             />
                         }
@@ -65,7 +65,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ onTogglePane, setPaneType,
                             <Avatar
                                 className="w-8 h-8"
                                 AvatarKey={user?.avatarKey ?? null}
-                                Username={user?.displayName ?? user?.username ?? '?'}
+                                Username={user?.username ?? '?'}
                                 Seed={user?.userTag ?? '?'}
                             />
                         }

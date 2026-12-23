@@ -53,7 +53,6 @@ export class SyncFriendsQueryHandler implements Handler<SyncFriendsQuery, Friend
                     new FriendContract(
                         friend.id,
                         friend.username,
-                        friend.displayName ?? null,
                         friend.avatarKey,
                         friend.connectionIds.map((c) => c.connectionId),
                     ),
@@ -66,7 +65,6 @@ export class SyncFriendsQueryHandler implements Handler<SyncFriendsQuery, Friend
 
         friend.id = remote.userTag;
         friend.username = remote.username;
-        friend.displayName = remote.displayName;
         friend.avatarKey = remote.avatarKey;
 
         // Reusing the stored entities keeps their rows; the ones left out are removed by the

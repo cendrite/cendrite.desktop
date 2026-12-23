@@ -17,7 +17,6 @@ import { formatUserTag } from '@/React/Common/Utilities.ts';
 interface PublicUserProfileCardProps {
     username: string;
     friendTag: string;
-    displayName: string | null;
     avatarKey: string | null;
     friendshipStatus?: FriendshipStatus;
     friendshipDirection: FriendshipDirection;
@@ -26,7 +25,6 @@ interface PublicUserProfileCardProps {
 const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     username,
     friendTag,
-    displayName,
     avatarKey,
     friendshipStatus,
     friendshipDirection,
@@ -68,7 +66,6 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
                 payload: new Contact(
                     friend.id,
                     friend.username,
-                    friend.displayName,
                     friend.avatarKey,
                     friend.connectionIds,
                 ),
@@ -173,7 +170,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
             <div className="flex items-center">
                 <Avatar className="w-11 h-11" AvatarKey={avatarKey ?? null} Username={username ?? '?'} Seed={friendTag} />
                 <div className="ml-3">
-                    <div className="text-fg font-semibold">{displayName || username}</div>
+                    <div className="text-fg font-semibold">{username}</div>
                     <div className="text-fg-subtle text-sm tabular-nums">{formatUserTag(friendTag)}</div>
                 </div>
             </div>

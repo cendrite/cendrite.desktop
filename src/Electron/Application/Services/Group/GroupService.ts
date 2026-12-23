@@ -136,7 +136,7 @@ export class GroupService implements IGroupService {
         const members: GroupMemberRef[] = [
             new GroupMemberRef(
                 user.userTag,
-                user.displayName ?? user.username,
+                user.username,
                 ChatPrivileges.Owner,
                 user.avatarKey,
                 [ownWriteKey.publicKey.toString('base64')],
@@ -215,7 +215,7 @@ export class GroupService implements IGroupService {
             userTag,
             new GroupMemberRef(
                 friend.id,
-                friend.displayName ?? friend.username,
+                friend.username,
                 ChatPrivileges.Member,
                 friend.avatarKey,
                 [],

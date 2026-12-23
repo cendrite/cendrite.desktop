@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { ContactAction, ContactActionType, contactReducer } from '../../../../../src/React/Context/Contacts/ContactReducer.ts';
 import { Contact } from '../../../../../src/React/Models/Contact.ts';
 
-const alice = new Contact('a', 'alice', 'Alice', 'alice-key', ['d1']);
-const bob = new Contact('b', 'bob', null, null, []);
+const alice = new Contact('a', 'alice', 'alice-key', ['d1']);
+const bob = new Contact('b', 'bob', null, []);
 
 describe('contactReducer', () => {
     test('initialize replaces the list', () => {
@@ -66,7 +66,7 @@ describe('contactReducer', () => {
     });
 
     test('removing a connection id drops only that id', () => {
-        const withTwo = new Contact('a', 'alice', 'Alice', 'alice-key', ['d1', 'd2']);
+        const withTwo = new Contact('a', 'alice', 'alice-key', ['d1', 'd2']);
 
         const state = contactReducer([withTwo], {
             type: ContactActionType.RemoveConnectionId,

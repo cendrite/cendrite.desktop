@@ -38,7 +38,7 @@ const LinkPage: React.FC = () => {
             done.current = true;
             userDispatch({
                 type: UserActionType.Initialize,
-                payload: new User(user.id, user.username, user.tag, user.deviceId, user.connectionId, user.externalConnectionIds, user.avatarKey, user.displayName),
+                payload: new User(user.id, user.username, user.tag, user.deviceId, user.connectionId, user.externalConnectionIds, user.avatarKey),
             });
             navigate('/home');
         };

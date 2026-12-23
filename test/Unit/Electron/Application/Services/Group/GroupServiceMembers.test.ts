@@ -91,7 +91,7 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
         { get: async () => ({ connectionId: 'alice-laptop' }) } as never,
         chatStore as never,
         ledgerWriter as never,
-        { getById: async () => ({ id: CAROL, username: 'carol', displayName: 'Carol', avatarKey: null, connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
+        { getById: async () => ({ id: CAROL, username: 'carol', avatarKey: null, connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
         ledgerSyncService as never,
         eventRepository as never,
         sessionManager as never,

@@ -109,7 +109,6 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
                             <PublicUserProfileCard
                                 username={searchResult.username}
                                 friendTag={searchResult.userTag}
-                                displayName={searchResult.displayName}
                                 avatarKey={searchResult.avatarKey}
                                 friendshipStatus={searchResult.friendshipStatus}
                                 friendshipDirection={searchResult.friendshipDirection}

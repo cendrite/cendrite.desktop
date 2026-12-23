@@ -33,7 +33,7 @@ const ProfileEditor: React.FC = () => {
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
 
-    const name = user?.displayName || user?.username || '?';
+    const name = user?.username || '?';
 
     const choose = (media: Media | null) => {
         setFailed(false);

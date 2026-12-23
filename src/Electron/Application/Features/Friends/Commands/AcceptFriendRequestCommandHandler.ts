@@ -23,7 +23,6 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
         const friend = new Friend();
         friend.id = acceptResult.data.tag;
         friend.username = acceptResult.data.username;
-        friend.displayName = acceptResult.data.displayName;
         friend.avatarKey = acceptResult.data.avatarKey ?? null;
         friend.connectionIds = acceptResult.data.connectionIds.map((id) => new FriendConnectionId(id, friend));
 
@@ -33,7 +32,6 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
             new FriendContract(
                 friend.id,
                 friend.username,
-                friend.displayName,
                 friend.avatarKey,
                 friend.connectionIds.map((c) => c.connectionId),
             ),
