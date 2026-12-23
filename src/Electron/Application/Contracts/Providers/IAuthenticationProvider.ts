@@ -22,6 +22,8 @@ export interface SignupRequest {
     devicePlatform: number;
     storeCiphertext: string;
     storeRecoveryBox: string;
+    profileVersion: string;
+    profileCiphertext: string;
 }
 
 export interface SignupResponse {

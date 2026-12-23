@@ -71,7 +71,7 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         const signalIdentity = this.keyGenerator.generateIdentity();
         const device = currentDeviceInfo();
         const userId = uuid();
-        const accountStore = this.accountStoreService.prepareFirstStoreVersion(userId, words);
+        const accountStore = this.accountStoreService.prepareProfileAccount(userId, words, username);
 
         try {
             const challengeBytes = Buffer.from(challenge.challenge, 'base64');
@@ -96,6 +96,8 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
                 devicePlatform: device.platform,
                 storeCiphertext: accountStore.ciphertext,
                 storeRecoveryBox: accountStore.recoveryBox,
+                profileVersion: accountStore.profileVersion,
+                profileCiphertext: accountStore.profileCiphertext,
             });
             if (!signupResult.success) return signupResult;
 
