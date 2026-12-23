@@ -22,6 +22,7 @@ import { PendingGroupWriteKeySchema } from '../Schemas/PendingGroupWriteKeySchem
 import { LedgerEventRecordSchema } from '../Schemas/LedgerEventRecordSchema.js';
 import { GroupRecordSchema } from '../Schemas/GroupRecordSchema.js';
 import { PrivateTokenSchema } from '../Schemas/PrivateTokenSchema.js';
+import { AccountStoreStateSchema } from '../Schemas/AccountStoreStateSchema.js';
 import { MessageMediaSchema } from '../Schemas/MessageMediaSchema.js';
 import { OutboxEventSchema } from '../Schemas/OutboxEventSchema.js';
 import { InboxMessageSchema } from '../Schemas/InboxMessageSchema.js';
@@ -67,6 +68,7 @@ export async function initializeDatabase(dbPath: string | null = null): Promise<
             LedgerEventRecordSchema,
             GroupRecordSchema,
             PrivateTokenSchema,
+            AccountStoreStateSchema,
         ],
         migrations: [],
         synchronize: true,

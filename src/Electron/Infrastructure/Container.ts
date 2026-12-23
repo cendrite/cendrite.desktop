@@ -1,6 +1,7 @@
 import { asClass, asFunction, Lifetime } from 'awilix';
 import { app } from 'electron';
 import { DeviceRepository } from './Persistence/Repositories/DeviceRepository.js';
+import { AccountStoreStateRepository } from './Persistence/Repositories/AccountStoreStateRepository.js';
 import { ProtocolStore } from './Persistence/Repositories/ProtocolStore.js';
 import { ChatStore } from './Persistence/Repositories/ChatStore.js';
 import { UserRepository } from './Persistence/Repositories/UserRepository.js';
@@ -81,6 +82,7 @@ const services = {
 
 const persistence = {
     deviceRepository: asClass(DeviceRepository, { lifetime: Lifetime.SINGLETON }),
+    accountStoreStateRepository: asClass(AccountStoreStateRepository, { lifetime: Lifetime.SINGLETON }),
     protocolStore: asClass(ProtocolStore, { lifetime: Lifetime.SINGLETON }),
     chatStore: asClass(ChatStore, { lifetime: Lifetime.SINGLETON }),
     userRepository: asClass(UserRepository, { lifetime: Lifetime.SINGLETON }),
