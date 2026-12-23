@@ -8,7 +8,6 @@ function friend(): Friend {
     const f = new Friend();
     f.id = 'alice';
     f.username = 'Alice';
-    f.profileKey = null;
     f.avatarKey = null;
     f.connectionIds = [new FriendConnectionId('device-a', f), new FriendConnectionId('device-b', f)];
     return f;

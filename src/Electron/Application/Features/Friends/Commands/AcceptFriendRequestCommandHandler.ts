@@ -25,7 +25,6 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
         const friend = new Friend();
         friend.id = acceptResult.data.tag;
         friend.username = acceptResult.data.tag;
-        friend.profileKey = null;
         friend.avatarKey = acceptResult.data.avatarKey ?? null;
         friend.connectionIds = acceptResult.data.connectionIds.map((id) => new FriendConnectionId(id, friend));
 

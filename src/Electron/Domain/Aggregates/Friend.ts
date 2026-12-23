@@ -3,7 +3,7 @@
 export class Friend {
     id!: string;
     username!: string;
-    profileKey!: string | null;
+    profileKey: string | null = null;
     avatarKey!: string | null;
     connectionIds!: FriendConnectionId[];
 }

@@ -17,7 +17,6 @@ export class CreateFriendCommandHandler implements Handler<CreateFriendCommand> 
         const friend = new Friend();
         friend.id = request.tag;
         friend.username = request.tag;
-        friend.profileKey = null;
         friend.avatarKey = request.avatarKey;
 
         if (request.connectionIds) {

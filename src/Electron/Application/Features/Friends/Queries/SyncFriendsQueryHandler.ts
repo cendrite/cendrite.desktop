@@ -65,7 +65,6 @@ export class SyncFriendsQueryHandler implements Handler<SyncFriendsQuery, Friend
 
         friend.id = remote.userTag;
         if (!friend.username) friend.username = remote.userTag;
-        if (friend.profileKey === undefined) friend.profileKey = null;
         friend.avatarKey = remote.avatarKey;
 
         // Reusing the stored entities keeps their rows; the ones left out are removed by the
