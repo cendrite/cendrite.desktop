@@ -26,11 +26,12 @@ export class SendFriendRequestCommandHandler implements Handler<SendFriendReques
         const device = await this.deviceRepository.get();
         if (!device) return Result.fail(new ErrorMessage('Unauthorized', 'This device is not registered.'));
 
-        const chain = await this.deviceProvider.lookupUser(cmd.friendTag);
-        if (!chain.success) return Result.fail(chain.errorMessage);
-
         const store = await this.accountStoreService.syncStore();
         if (!store.success) return Result.fail(store.errorMessage);
+        if (store.data.friends[cmd.friendTag] || store.data.outgoingRequests[cmd.friendTag]) return Result.success();
+
+        const chain = await this.deviceProvider.lookupUser(cmd.friendTag);
+        if (!chain.success) return Result.fail(chain.errorMessage);
 
         const payload = new FriendRequestPayload(store.data.profileKey);
         const messages: ServerMessage[] = [];

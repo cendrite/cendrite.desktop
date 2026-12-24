@@ -8,7 +8,7 @@ import { Result } from '#shared/Result/Result';
 
 const TAG = '482177301593';
 
-function setup(untrusted: string[] = []) {
+function setup(untrusted: string[] = [], outgoingRequests: Record<string, { sentAt: number }> = {}) {
     const chain = {
         userTag: TAG,
         accountPublicKey: 'account',
@@ -29,7 +29,7 @@ function setup(untrusted: string[] = []) {
     };
     const messageHubHandler = { sendMessage: vi.fn(async () => DeliveryStatus.Sent) };
     const accountStoreService = {
-        syncStore: vi.fn(async () => Result.success({ profileKey: 'alice-profile-key' })),
+        syncStore: vi.fn(async () => Result.success({ profileKey: 'alice-profile-key', friends: {}, outgoingRequests })),
         applyOperations: vi.fn(async () => Result.success({})),
     };
 
@@ -41,7 +41,7 @@ function setup(untrusted: string[] = []) {
         accountStoreService as never,
     );
 
-    return { sut, sessionManager, messageHubHandler, accountStoreService };
+    return { sut, deviceProvider, sessionManager, messageHubHandler, accountStoreService };
 }
 
 describe('sending a friend request', () => {
@@ -76,5 +76,15 @@ describe('sending a friend request', () => {
         expect(result.success).toBe(false);
         expect(messageHubHandler.sendMessage).not.toHaveBeenCalled();
         expect(accountStoreService.applyOperations).not.toHaveBeenCalled();
+    });
+
+    test('sends nothing again to a user who already has the request', async () => {
+        const { sut, deviceProvider, messageHubHandler } = setup([], { [TAG]: { sentAt: 1 } });
+
+        const result = await sut.handle(new SendFriendRequestCommand(TAG));
+
+        expect(result.success).toBe(true);
+        expect(deviceProvider.lookupUser).not.toHaveBeenCalled();
+        expect(messageHubHandler.sendMessage).not.toHaveBeenCalled();
     });
 });
