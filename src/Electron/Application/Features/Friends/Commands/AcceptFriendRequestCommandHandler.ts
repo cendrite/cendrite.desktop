@@ -1,26 +1,28 @@
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
-import { IFriendProvider } from '#electron/Application/Contracts/Providers/IFriendProvider';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { AcceptFriendRequestCommand } from '#shared/Friends/AcceptFriendRequest';
 import { FriendContract } from '#shared/Models/FriendContract';
+import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { FriendAcceptPayload } from '#electron/Domain/Protocol/Payload';
 
 export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRequestCommand, FriendContract> {
-    constructor(private readonly friendProvider: IFriendProvider) { }
+    constructor(
+        private readonly accountStoreService: IAccountStoreService,
+        private readonly friendService: IFriendService,
+    ) { }
 
     public async handle(cmd: AcceptFriendRequestCommand): Promise<Result<FriendContract>> {
-        const acceptResult = await this.friendProvider.acceptFriendRequest(cmd.friendTag);
+        const store = await this.accountStoreService.syncStore();
+        if (!store.success) return Result.fail(store.errorMessage);
 
-        if (acceptResult.success === false || !acceptResult.data)
-            return Result.fail<FriendContract>(new ErrorMessage(null, 'Failed to accept friend request'));
+        const request = store.data.incomingRequests[cmd.friendTag];
+        if (!request) return Result.fail(new ErrorMessage('NotFound', 'This friend request no longer exists.'));
 
-        return Result.success(
-            new FriendContract(
-                acceptResult.data.tag,
-                acceptResult.data.username,
-                acceptResult.data.avatarKey ?? null,
-                acceptResult.data.connectionIds,
-            ),
-        );
+        const sent = await this.friendService.sendToUser(cmd.friendTag, new FriendAcceptPayload(store.data.profileKey));
+        if (!sent.success) return Result.fail(sent.errorMessage);
+
+        return this.friendService.addFriend(cmd.friendTag, request.profileKey, sent.data);
     }
 }

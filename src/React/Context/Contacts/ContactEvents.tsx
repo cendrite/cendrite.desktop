@@ -7,7 +7,7 @@ import { DeleteFriendCommand } from '@/Shared/Friends/DeleteFriend.js';
 import { RemoveFriendConnectionIdCommand } from '@/Shared/Friends/RemoveFriendConnectionId.js';
 import { AddFriendConnectionIdCommand } from '@/Shared/Friends/AddFriendConnectionId.js';
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
-import { FriendDeletedEvent, UserLoggedInEvent, UserLoggedOutEvent } from '@/Shared/Events/EventData';
+import { FriendDeletedEvent, FriendRequestAcceptedEvent, UserLoggedInEvent, UserLoggedOutEvent } from '@/Shared/Events/EventData';
 import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
 import { useSignalEvent } from '@/React/Common/Utilities';
 
@@ -28,6 +28,16 @@ export function useContactEvents(
             dispatch({ type: ContactActionType.Remove, payload: { id: evt.data.tag } });
         },
         [user, dispatch],
+    );
+
+    const handleContactAddedEvent = useCallback(
+        (evt: ChangeEvent<FriendRequestAcceptedEvent>) => {
+            dispatch({
+                type: ContactActionType.Add,
+                payload: new Contact(evt.data.tag, evt.data.username, evt.data.avatarKey, evt.data.connectionIds),
+            });
+        },
+        [dispatch],
     );
 
     const handleContactLoginEvent = useCallback(
@@ -62,6 +72,7 @@ export function useContactEvents(
         [dispatch, contacts],
     );
 
+    useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleContactAddedEvent);
     useSignalEvent<FriendDeletedEvent>(ChangeEventType.FriendRemoved, handleContactDeletedEvent);
     useSignalEvent<UserLoggedInEvent>(ChangeEventType.UserLoggedIn, handleContactLoginEvent);
     useSignalEvent<UserLoggedOutEvent>(ChangeEventType.UserLoggedOut, handleContactLogoutEvent);

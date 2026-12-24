@@ -4,6 +4,7 @@ import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString,
 import {
     DeliveryStatusPayload,
     DirectMessagePayload,
+    FriendAcceptPayload,
     FriendRequestPayload,
     GroupMessagePayload,
     GroupStrapPayload,
@@ -33,6 +34,8 @@ export function parsePayload(json: string): Payload | null {
             return parseGroupStrap(value);
         case PayloadType.FriendRequest:
             return parseFriendRequest(value);
+        case PayloadType.FriendAccept:
+            return parseFriendAccept(value);
         default:
             return null;
     }
@@ -116,9 +119,20 @@ function parseGroupStrap(value: Json): GroupStrapPayload | null {
 
 function parseFriendRequest(value: Json): FriendRequestPayload | null {
     const { profileKey } = value;
-    if (typeof profileKey !== 'string' || Buffer.from(profileKey, 'base64').length !== PROFILE_KEY_BYTES) return null;
+    if (!isProfileKey(profileKey)) return null;
 
     return new FriendRequestPayload(profileKey);
+}
+
+function parseFriendAccept(value: Json): FriendAcceptPayload | null {
+    const { profileKey } = value;
+    if (!isProfileKey(profileKey)) return null;
+
+    return new FriendAcceptPayload(profileKey);
+}
+
+function isProfileKey(value: unknown): value is string {
+    return typeof value === 'string' && Buffer.from(value, 'base64').length === PROFILE_KEY_BYTES;
 }
 
 function isMediaPointer(value: unknown): value is MediaPointer {
