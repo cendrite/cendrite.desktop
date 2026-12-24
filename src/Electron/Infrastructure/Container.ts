@@ -17,6 +17,7 @@ import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatu
 import { FriendRequestHandler } from './Signal/Messaging/Handlers/FriendRequestHandler.js';
 import { FriendAcceptHandler } from './Signal/Messaging/Handlers/FriendAcceptHandler.js';
 import { FriendCancelHandler } from './Signal/Messaging/Handlers/FriendCancelHandler.js';
+import { FriendRemoveHandler } from './Signal/Messaging/Handlers/FriendRemoveHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -44,7 +45,6 @@ import { TokenClient } from './Clients/TokenClient.js';
 import { AuthenticationClient } from './Clients/AuthenticationClient.js';
 import { MediaProvider } from './Clients/MediaProvider.js';
 import { UserClient } from './Clients/UserClient.js';
-import { FriendClient } from './Clients/FriendClient.js';
 import { EventRepository } from './Persistence/Repositories/EventRepository.js';
 import { InboxRepository } from './Persistence/Repositories/InboxRepository.js';
 import { AppearanceSettingsRepository } from './Persistence/Repositories/AppearanceSettingsRepository.js';
@@ -110,6 +110,7 @@ const signalR = {
     friendRequestHandler: asClass(FriendRequestHandler, { lifetime: Lifetime.SINGLETON }),
     friendAcceptHandler: asClass(FriendAcceptHandler, { lifetime: Lifetime.SINGLETON }),
     friendCancelHandler: asClass(FriendCancelHandler, { lifetime: Lifetime.SINGLETON }),
+    friendRemoveHandler: asClass(FriendRemoveHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {
@@ -136,7 +137,6 @@ const providers = {
     ledgerProvider: asClass(LedgerClient, { lifetime: Lifetime.SINGLETON }),
     mediaProvider: asClass(MediaProvider, { lifetime: Lifetime.SINGLETON }),
     userProvider: asClass(UserClient, { lifetime: Lifetime.SINGLETON }),
-    friendProvider: asClass(FriendClient, { lifetime: Lifetime.SINGLETON }),
     gifProvider: asFunction(
         () => new KlipyClient(app.isPackaged ? KLIPY_API_KEY : (process.env.KLIPY_API_KEY ?? '')),
     ).singleton(),
@@ -184,10 +184,6 @@ const httpClients = {
     ).singleton(),
 
     userApiClient: asFunction((tokenManager: TokenManager) => new ApiClient(API_URLS.USER, tokenManager)).singleton(),
-
-    friendApiClient: asFunction(
-        (tokenManager: TokenManager) => new ApiClient(API_URLS.FRIEND.BASE, tokenManager),
-    ).singleton(),
 };
 
 export const infrastructureResolvers = {

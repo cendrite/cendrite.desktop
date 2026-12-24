@@ -28,13 +28,12 @@ export function useChatEvents(
 
     const handleFriendDeleted = useCallback(
         (evt: ChangeEvent<FriendDeletedEvent>) => {
-            const contactId = user?.userTag === evt.data.tag ? evt.data.deletedBy : evt.data.tag;
-            const chat = getChatByMemberId(chats, contactId);
+            const chat = getChatByMemberId(chats, evt.data.tag);
             if (!chat) return;
             chatDispatch({ type: ChatActionType.RemoveChat, payload: chat });
             homeDispatch({ type: HomePageActionType.Clear });
         },
-        [chats, user, chatDispatch, homeDispatch],
+        [chats, chatDispatch, homeDispatch],
     );
 
     const receiveMessage = useCallback(

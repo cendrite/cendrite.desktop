@@ -1,9 +1,7 @@
 import { useCallback } from 'react';
 import { Contact } from '@/React/Models/Contact';
-import { User } from '@/React/Models/User';
 import { ContactAction, ContactActionType } from './ContactReducer';
 import { getById } from './ContactSelectors';
-import { DeleteFriendCommand } from '@/Shared/Friends/DeleteFriend.js';
 import { RemoveFriendConnectionIdCommand } from '@/Shared/Friends/RemoveFriendConnectionId.js';
 import { AddFriendConnectionIdCommand } from '@/Shared/Friends/AddFriendConnectionId.js';
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
@@ -12,22 +10,14 @@ import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
 import { useSignalEvent } from '@/React/Common/Utilities';
 
 export function useContactEvents(
-    user: User | null,
     contacts: Contact[],
     dispatch: React.Dispatch<ContactAction>,
 ) {
     const handleContactDeletedEvent = useCallback(
-        async (evt: ChangeEvent<FriendDeletedEvent>) => {
-            if (user?.userTag === evt.data.tag) {
-                await window.electron.sendRequestAsync(new DeleteFriendCommand(evt.data.deletedBy, true));
-                dispatch({ type: ContactActionType.Remove, payload: { id: evt.data.deletedBy } });
-                return;
-            }
-
-            await window.electron.sendRequestAsync(new DeleteFriendCommand(evt.data.tag, true));
+        (evt: ChangeEvent<FriendDeletedEvent>) => {
             dispatch({ type: ContactActionType.Remove, payload: { id: evt.data.tag } });
         },
-        [user, dispatch],
+        [dispatch],
     );
 
     const handleContactAddedEvent = useCallback(

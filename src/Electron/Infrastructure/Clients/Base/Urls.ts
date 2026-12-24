@@ -4,16 +4,12 @@ export const API_URLS = {
         GET_PROFILE: 'https://api.c1.cendrite.com/api/profile',
         UPDATE_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
         GET_AVATAR: 'https://api.c1.cendrite.com/api/profile/avatar',
-        GET_FRIENDS: 'https://api.c1.cendrite.com/api/friend/list',
     },
     IDENTITY: {
         AUTH: 'https://api.c1.cendrite.com/api/identity',
         USER: {
             BASE: 'https://api.c1.cendrite.com/api/identity/user',
         },
-    },
-    FRIEND: {
-        BASE: 'https://api.c1.cendrite.com/api/friend',
     },
     LEDGER: {
         BASE: 'https://api.c1.cendrite.com/api/ledger/streams',
