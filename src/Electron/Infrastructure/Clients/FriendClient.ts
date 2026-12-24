@@ -3,18 +3,15 @@ import {
     AcceptFriendRequestResponse,
     FriendRequestResponse,
     FriendResponse,
-    GetProfileResponse,
     IFriendProvider,
 } from '#electron/Application/Contracts/Providers/IFriendProvider';
 import { ApiClient } from './Base/ApiClient.js';
 
 export class FriendClient implements IFriendProvider {
     private readonly friendClient: ApiClient;
-    private readonly profileClient: ApiClient;
 
-    constructor(friendApiClient: ApiClient, userApiClient: ApiClient) {
+    constructor(friendApiClient: ApiClient) {
         this.friendClient = friendApiClient;
-        this.profileClient = userApiClient;
     }
 
     public sendFriendRequest(userTag: string): Promise<Result> {
@@ -59,13 +56,5 @@ export class FriendClient implements IFriendProvider {
             method: 'GET',
             url: 'list',
         });
-    }
-
-    public getProfile(userTag: string): Promise<Result<GetProfileResponse | void>> {
-        return this.profileClient.handleConduit<GetProfileResponse>({
-            method: 'GET',
-            url: 'tag',
-            params: { tag: userTag },
-        }, true);
     }
 }

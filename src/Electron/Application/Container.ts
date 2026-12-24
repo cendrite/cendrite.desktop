@@ -25,7 +25,7 @@ import { DeclineFriendRequestCommandHandler } from './Features/Friends/Commands/
 import { AcceptFriendRequestCommandHandler } from './Features/Friends/Commands/AcceptFriendRequestCommandHandler.js';
 import { GetFriendRequestsQueryHandler } from './Features/Friends/Queries/GetFriendRequestsQueryHandler.js';
 import { GetFriendsQueryHandler } from './Features/Friends/Queries/GetFriendsQueryHandler.js';
-import { GetProfileByTagQueryHandler } from './Features/Friends/Queries/GetProfileByTagQueryHandler.js';
+import { LookupUserQueryHandler } from './Features/Friends/Queries/LookupUserQueryHandler.js';
 import { GetDevicesQueryHandler } from './Features/Devices/Queries/GetDevicesQueryHandler.js';
 import { GetUntrustedDevicesQueryHandler } from './Features/Devices/Queries/GetUntrustedDevicesQueryHandler.js';
 import { DeleteDeviceCommandHandler } from './Features/Devices/Commands/DeleteDeviceCommandHandler.js';
@@ -140,7 +140,7 @@ const friendHandlers = {
     getFriendRequestsQueryHandler: asClass(GetFriendRequestsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     deleteFriendCommandHandler: asClass(DeleteFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getFriendsQueryHandler: asClass(GetFriendsQueryHandler, { lifetime: Lifetime.SINGLETON }),
-    getProfileByTagQueryHandler: asClass(GetProfileByTagQueryHandler, { lifetime: Lifetime.SINGLETON }),
+    lookupUserQueryHandler: asClass(LookupUserQueryHandler, { lifetime: Lifetime.SINGLETON }),
     addFriendConnectionIdCommandHandler: asClass(AddFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
     removeFriendConnectionIdCommandHandler: asClass(RemoveFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
     updateFriendCommandHandler: asClass(UpdateFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),

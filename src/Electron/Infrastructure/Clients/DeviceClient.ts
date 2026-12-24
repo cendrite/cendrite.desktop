@@ -35,6 +35,14 @@ export class DeviceClient implements IDeviceProvider {
         });
     }
 
+    lookupUser(tag: string): Promise<Result<DeviceChain>> {
+        return this.managementClient.handleConduit<DeviceChain>({
+            method: "GET",
+            url: "lookup",
+            params: { tag },
+        });
+    }
+
     deleteDevice(deviceId: string): Promise<Result> {
         return this.managementClient.handleConduit<void>({
             method: "DELETE",

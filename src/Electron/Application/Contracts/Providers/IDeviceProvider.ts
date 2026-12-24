@@ -74,6 +74,7 @@ export interface DeviceChain {
 export interface IDeviceProvider {
     getDevices(): Promise<Result<GetDevicesApiResponse>>;
     getDeviceChain(connectionId: string): Promise<Result<DeviceChain>>;
+    lookupUser(tag: string): Promise<Result<DeviceChain>>;
     deleteDevice(deviceId: string): Promise<Result>;
     renameDevice(deviceId: string, name: string): Promise<Result>;
     createLinkCode(): Promise<Result<LinkCodeResponse>>;

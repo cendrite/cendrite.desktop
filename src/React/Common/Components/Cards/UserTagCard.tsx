@@ -1,10 +1,11 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { FriendshipStatus } from '@/Shared/Enums/FriendshipStatus.ts';
 import { FriendshipDirection } from '@/Shared/Enums/FriendshipDirection.ts';
 import { delay } from '@/Shared/HelperFunctions.ts';
 import ToolTip from '../Utility/ToolTip.tsx';
 import { useContacts } from '@/React/Context/Contacts/ContactContext.tsx';
 import { ContactActionType } from '@/React/Context/Contacts/ContactReducer.ts';
+import { usePendingContacts } from '@/React/Context/PendingContact/PendingContactContext.tsx';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
 import Avatar from '../Avatar/Avatar.tsx';
 import { SendFriendRequestCommand } from '@/Shared/Friends/SendFriendRequest.ts';
@@ -14,35 +15,29 @@ import { Contact } from '@/React/Models/Contact.ts';
 import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { formatUserTag } from '@/React/Common/Utilities.ts';
 
-interface PublicUserProfileCardProps {
-    username: string;
-    friendTag: string;
-    avatarKey: string | null;
-    friendshipStatus?: FriendshipStatus;
-    friendshipDirection: FriendshipDirection;
+interface UserTagCardProps {
+    tag: string;
 }
 
-const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
-    username,
-    friendTag,
-    avatarKey,
-    friendshipStatus,
-    friendshipDirection,
-}) => {
+const UserTagCard: React.FC<UserTagCardProps> = ({ tag }) => {
     const { user } = useUser();
+    const { contacts, contactDispatch } = useContacts();
+    const { pendingContacts } = usePendingContacts();
+    const isFriend = contacts.some((c) => c.id === tag);
+    const isReceived = pendingContacts.some((p) => p.id === tag);
     const [friendAdded, setFriendAdded] = useState<boolean>(false);
     const [currentFriendshipStatus, setCurrentFriendshipStatus] = useState<FriendshipStatus | undefined>(
-        friendshipStatus,
+        isFriend ? FriendshipStatus.Accepted : isReceived ? FriendshipStatus.Pending : undefined,
     );
-    const [currentFriendshipDirection, setCurrentFriendshipDirection] =
-        useState<FriendshipDirection>(friendshipDirection);
+    const [currentFriendshipDirection, setCurrentFriendshipDirection] = useState<FriendshipDirection>(
+        isReceived ? FriendshipDirection.Received : FriendshipDirection.None,
+    );
     const [isLoading, setIsLoading] = useState<boolean>(false);
-    const { contactDispatch } = useContacts();
 
     const onAddFriend = async () => {
         if (friendAdded) return;
 
-        const result = await window.electron.sendRequestAsync(new SendFriendRequestCommand(friendTag));
+        const result = await window.electron.sendRequestAsync(new SendFriendRequestCommand(tag));
         if (result.success) {
             setFriendAdded(true);
             setIsLoading(true);
@@ -53,9 +48,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     };
 
     const onAcceptFriendRequest = async () => {
-        const result = await window.electron.sendRequestAsync(
-            new AcceptFriendRequestCommand(friendTag),
-        );
+        const result = await window.electron.sendRequestAsync(new AcceptFriendRequestCommand(tag));
         if (result.success && result.data) {
             const friend = result.data;
             setCurrentFriendshipStatus(FriendshipStatus.Accepted);
@@ -63,12 +56,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
             setIsLoading(true);
             contactDispatch({
                 type: ContactActionType.Add,
-                payload: new Contact(
-                    friend.id,
-                    friend.username,
-                    friend.avatarKey,
-                    friend.connectionIds,
-                ),
+                payload: new Contact(friend.id, friend.username, friend.avatarKey, friend.connectionIds),
             });
         }
 
@@ -77,7 +65,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     };
 
     const onDeclineFriendRequest = async () => {
-        const result = await window.electron.sendRequestAsync(new DeclineFriendRequestCommand(friendTag));
+        const result = await window.electron.sendRequestAsync(new DeclineFriendRequestCommand(tag));
         if (result.success) {
             setFriendAdded(false);
             setCurrentFriendshipStatus(undefined);
@@ -99,7 +87,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
                 </ToolTip>
             );
         }
-        if (user?.userTag === friendTag) return null;
+        if (user?.userTag === tag) return null;
 
         if (currentFriendshipStatus === FriendshipStatus.Accepted) {
             return (
@@ -137,11 +125,7 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
             );
         }
 
-        if (
-            (currentFriendshipStatus === FriendshipStatus.Pending &&
-                currentFriendshipDirection === FriendshipDirection.Sent) ||
-            friendAdded
-        ) {
+        if (friendAdded) {
             return (
                 <ToolTip content="Cancel friend request">
                     <button
@@ -168,11 +152,8 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     return (
         <div className="flex items-center justify-between p-3 bg-field rounded-lg shadow-lg w-full">
             <div className="flex items-center">
-                <Avatar className="w-11 h-11" AvatarKey={avatarKey ?? null} Username={username ?? '?'} Seed={friendTag} />
-                <div className="ml-3">
-                    <div className="text-fg font-semibold">{username}</div>
-                    <div className="text-fg-subtle text-sm tabular-nums">{formatUserTag(friendTag)}</div>
-                </div>
+                <Avatar className="w-11 h-11" AvatarKey={null} Username={tag} Seed={tag} />
+                <div className="ml-3 text-fg font-semibold tabular-nums">{formatUserTag(tag)}</div>
             </div>
 
             {renderFriendButton()}
@@ -180,4 +161,4 @@ const PublicUserProfileCard: React.FC<PublicUserProfileCardProps> = ({
     );
 };
 
-export default PublicUserProfileCard;
+export default UserTagCard;
