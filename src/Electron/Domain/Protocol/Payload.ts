@@ -7,6 +7,7 @@ export enum PayloadType {
     GroupUpdated = 2,
     GroupStrap = 3,
     GroupMessage = 4,
+    FriendRequest = 5,
 }
 
 export abstract class Payload {
@@ -80,6 +81,13 @@ export class GroupStrapPayload extends Payload {
         public readonly inviteKeyPrivate: string,
         public readonly members: GroupMemberRef[],
     ) {
+        super();
+    }
+}
+
+export class FriendRequestPayload extends Payload {
+    type = PayloadType.FriendRequest;
+    constructor(public readonly profileKey: string) {
         super();
     }
 }
