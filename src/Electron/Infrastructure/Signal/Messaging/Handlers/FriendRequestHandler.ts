@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron';
 import { v4 as uuid } from 'uuid';
 import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
+import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { AddIncomingRequestOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
@@ -8,14 +9,11 @@ import { FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
 import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendRequestEvent } from '#shared/Events/EventData';
-import { IProtocolStore } from '../../../Interfaces/IProtocolStore.js';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
-
-const DEVICE_ID = 1;
 
 export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayload> {
     constructor(
-        private readonly protocolStore: IProtocolStore,
+        private readonly sessionManager: ISessionManager,
         private readonly deviceVerifier: IDeviceVerifier,
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
@@ -23,9 +21,8 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendRequestPayload): Promise<PayloadOutcome> {
-        const identity = (await this.protocolStore.getIdentityCache(`${senderId}.${DEVICE_ID}`))!;
-
-        const sender = await this.deviceVerifier.verify(senderId, identity.identityKeyPublic.toString('base64'));
+        const identityKey = await this.sessionManager.getIdentityKey(senderId);
+        const sender = await this.deviceVerifier.verify(senderId, identityKey);
         if (!sender || sender.removed) {
             console.warn(`FriendRequestHandler: ${senderId} does not verify, ignored`);
             return PayloadOutcome.Handled;

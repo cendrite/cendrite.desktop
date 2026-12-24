@@ -9,7 +9,7 @@ const PROFILE_KEY = Buffer.alloc(32, 7).toString('base64');
 
 function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
     const { verified = true, recorded = true } = options;
-    const protocolStore = { getIdentityCache: vi.fn(async () => ({ identityKeyPublic: Buffer.from('bob-identity') })) };
+    const sessionManager = { getIdentityKey: vi.fn(async () => 'bob-identity') };
     const deviceVerifier = { verify: vi.fn(async () => (verified ? { userTag: 'bob', removed: false } : null)) };
     const incomingRequests = recorded ? { bob: { receivedAt: 1, profileKey: PROFILE_KEY } } : {};
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({ incomingRequests })) };
@@ -18,7 +18,7 @@ function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
     const mainWindow = { isDestroyed: () => false, webContents: { send } };
 
     const sut = new FriendRequestHandler(
-        protocolStore as never,
+        sessionManager as never,
         deviceVerifier as never,
         accountStoreService as never,
         profileService as never,

@@ -6,4 +6,5 @@ export interface ISessionManager {
     encryptBlob(bytes: Uint8Array): Promise<{ cipher: Uint8Array; key: string; iv: string }>;
     decryptBlob(cipherBytes: Uint8Array, key: string, iv: string): Promise<Uint8Array>;
     getUntrustedDevices(): Promise<string[]>;
+    getIdentityKey(connectionId: string): Promise<string>;
 }
