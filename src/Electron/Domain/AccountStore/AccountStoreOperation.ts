@@ -94,3 +94,23 @@ export class IgnoreRequestOperation extends AccountStoreOperation {
         document.ignoredRequests[this.tag] = { ignoredAt: this.at };
     }
 }
+
+export class CancelOutgoingRequestOperation extends AccountStoreOperation {
+    constructor(public readonly tag: string) {
+        super();
+    }
+
+    apply(document: AccountStoreDocument): void {
+        delete document.outgoingRequests[this.tag];
+    }
+}
+
+export class RemoveIncomingRequestOperation extends AccountStoreOperation {
+    constructor(public readonly tag: string) {
+        super();
+    }
+
+    apply(document: AccountStoreDocument): void {
+        delete document.incomingRequests[this.tag];
+    }
+}
