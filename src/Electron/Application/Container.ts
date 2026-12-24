@@ -24,6 +24,8 @@ import { SendFriendRequestCommandHandler } from './Features/Friends/Commands/Sen
 import { DeclineFriendRequestCommandHandler } from './Features/Friends/Commands/DeclineFriendRequestCommandHandler.js';
 import { CancelFriendRequestCommandHandler } from './Features/Friends/Commands/CancelFriendRequestCommandHandler.js';
 import { BlockUserCommandHandler } from './Features/Friends/Commands/BlockUserCommandHandler.js';
+import { UnblockUserCommandHandler } from './Features/Friends/Commands/UnblockUserCommandHandler.js';
+import { GetBlockedUsersQueryHandler } from './Features/Friends/Queries/GetBlockedUsersQueryHandler.js';
 import { AcceptFriendRequestCommandHandler } from './Features/Friends/Commands/AcceptFriendRequestCommandHandler.js';
 import { GetFriendRequestsQueryHandler } from './Features/Friends/Queries/GetFriendRequestsQueryHandler.js';
 import { GetFriendsQueryHandler } from './Features/Friends/Queries/GetFriendsQueryHandler.js';
@@ -144,6 +146,8 @@ const friendHandlers = {
     declineFriendRequestCommandHandler: asClass(DeclineFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     cancelFriendRequestCommandHandler: asClass(CancelFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     blockUserCommandHandler: asClass(BlockUserCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    unblockUserCommandHandler: asClass(UnblockUserCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    getBlockedUsersQueryHandler: asClass(GetBlockedUsersQueryHandler, { lifetime: Lifetime.SINGLETON }),
     acceptFriendRequestCommandHandler: asClass(AcceptFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getFriendRequestsQueryHandler: asClass(GetFriendRequestsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     deleteFriendCommandHandler: asClass(DeleteFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
