@@ -103,7 +103,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
                         {!isLoading && error && <p className="pt-6 text-center text-sm text-fg-subtle">{error}</p>}
 
                         {!isLoading && !error && searchResult && (
-                            <UserTagCard tag={searchResult.tag} />
+                            <UserTagCard key={searchResult.tag} tag={searchResult.tag} />
                         )}
 
                         {!isLoading && !error && !searchResult && (
