@@ -1,5 +1,4 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { delay } from '@/Shared/HelperFunctions.ts';
 import { PendingContact } from '@/React/Models/PendingContact.ts';
 import { usePendingContacts } from '@/React/Context/PendingContact/PendingContactContext.tsx';
 import { PendingContactActionType } from '@/React/Context/PendingContact/PendingContactReducer.ts';
@@ -7,6 +6,7 @@ import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
 import Button from '@/React/Common/Components/Button/Button.tsx';
 import { AcceptFriendRequestCommand } from '@/Shared/Friends/AcceptFriendRequest.ts';
 import { DeclineFriendRequestCommand } from '@/Shared/Friends/DeclineFriendRequest.ts';
+import { BlockUserCommand } from '@/Shared/Friends/BlockUser.ts';
 import { CaretLeftIcon, CheckIcon, ProhibitIcon, ShieldWarningIcon, XIcon } from '@phosphor-icons/react';
 
 interface PendingContactPage {
@@ -62,8 +62,18 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
 
     const handleBlock = async () => {
         setLoadingAction('block');
-        await delay(750);
+        setError(null);
+
+        const result = await window.electron.sendRequestAsync(new BlockUserCommand(pendingContact.id));
+        if (!result.success) {
+            setLoadingAction(null);
+            setError(`Couldn’t block ${name}. Try again.`);
+            return;
+        }
+
+        pendingContactDispatch({ type: PendingContactActionType.Remove, payload: { id: pendingContact.id } });
         setLoadingAction(null);
+        onClose();
     };
 
     const busy = loadingAction !== null;
