@@ -7,9 +7,9 @@ import { Result } from '#shared/Result/Result';
 
 const PROFILE_KEY = Buffer.alloc(32, 7).toString('base64');
 
-function setup(options: { trusted?: boolean; verified?: boolean; recorded?: boolean } = {}) {
-    const { trusted = true, verified = true, recorded = true } = options;
-    const protocolStore = { getIdentityCache: vi.fn(async () => ({ identityKeyPublic: Buffer.from('bob-identity'), trusted })) };
+function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
+    const { verified = true, recorded = true } = options;
+    const protocolStore = { getIdentityCache: vi.fn(async () => ({ identityKeyPublic: Buffer.from('bob-identity') })) };
     const deviceVerifier = { verify: vi.fn(async () => (verified ? { userTag: 'bob', removed: false } : null)) };
     const incomingRequests = recorded ? { bob: { receivedAt: 1, profileKey: PROFILE_KEY } } : {};
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({ incomingRequests })) };

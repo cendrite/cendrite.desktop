@@ -23,11 +23,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendRequestPayload): Promise<PayloadOutcome> {
-        const identity = await this.protocolStore.getIdentityCache(`${senderId}.${DEVICE_ID}`);
-        if (!identity?.trusted) {
-            console.warn(`FriendRequestHandler: no trusted identity for ${senderId}, ignored`);
-            return PayloadOutcome.Handled;
-        }
+        const identity = (await this.protocolStore.getIdentityCache(`${senderId}.${DEVICE_ID}`))!;
 
         const sender = await this.deviceVerifier.verify(senderId, identity.identityKeyPublic.toString('base64'));
         if (!sender || sender.removed) {
