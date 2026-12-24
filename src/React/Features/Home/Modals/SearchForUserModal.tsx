@@ -53,7 +53,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
 
             if (!result.success) {
                 setSearchResult(null);
-                setError(result.errorMessage.code === 'Untrusted' ? result.errorMessage.message : 'Something went wrong while searching');
+                setError('Something went wrong while searching');
             } else if (result.data) {
                 setSearchResult(result.data);
             } else {

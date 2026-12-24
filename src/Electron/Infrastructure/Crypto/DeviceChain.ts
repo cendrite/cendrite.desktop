@@ -14,27 +14,7 @@ export function verifyDeviceChain(
     if (!accountKeys) return false;
     if (pinnedAccountKey !== null && !accountKeys.includes(pinnedAccountKey)) return false;
 
-    if (!areRotationsApproved(chain, accountKeys)) return false;
-
-    const target = chain.devices.find((d) => d.connectionId === connectionId);
-    return (
-        target !== undefined &&
-        target.signalIdentityKey === signalIdentityKey &&
-        isApproved(chain, target, accountKeys, new Set())
-    );
-}
-
-export function approvedDevicesOf(chain: DeviceChain, pinnedAccountKey: string | null): ChainDevice[] | null {
-    const accountKeys = accountKeyHistory(chain);
-    if (!accountKeys) return null;
-    if (pinnedAccountKey !== null && !accountKeys.includes(pinnedAccountKey)) return null;
-    if (!areRotationsApproved(chain, accountKeys)) return null;
-
-    return chain.devices.filter((device) => !device.removed && isApproved(chain, device, accountKeys, new Set()));
-}
-
-function areRotationsApproved(chain: DeviceChain, accountKeys: string[]): boolean {
-    return chain.rotations.every((rotation, i) => {
+    const rotationsApproved = chain.rotations.every((rotation, i) => {
         const device = chain.devices.find((d) => d.id === rotation.deviceId);
         return (
             device !== undefined &&
@@ -42,6 +22,14 @@ function areRotationsApproved(chain: DeviceChain, accountKeys: string[]): boolea
             verify(accountRotationMessage(bytes(rotation.oldAccountPublicKey), bytes(rotation.newAccountPublicKey)), rotation.approval, device.publicKey)
         );
     });
+    if (!rotationsApproved) return false;
+
+    const target = chain.devices.find((d) => d.connectionId === connectionId);
+    return (
+        target !== undefined &&
+        target.signalIdentityKey === signalIdentityKey &&
+        isApproved(chain, target, accountKeys, new Set())
+    );
 }
 
 function accountKeyHistory(chain: DeviceChain): string[] | null {
