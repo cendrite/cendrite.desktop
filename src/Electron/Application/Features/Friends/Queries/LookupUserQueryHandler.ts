@@ -5,17 +5,17 @@ import { Handler } from '#electron/Application/Mediator/Handler';
 import { PinnedAccountKey } from '#electron/Domain/Encryption/PinnedAccountKey';
 import { approvedDevicesOf } from '#electron/Infrastructure/Crypto/DeviceChain';
 import { IProtocolStore } from '#electron/Infrastructure/Interfaces/IProtocolStore';
-import { FoundUser, LookupUserQuery } from '#shared/Friends/LookupUser';
+import { LookupUserDto, LookupUserQuery } from '#shared/Friends/LookupUser';
 
 const NOT_FOUND_CODE = 'entity.not.found';
 
-export class LookupUserQueryHandler implements Handler<LookupUserQuery, FoundUser | null> {
+export class LookupUserQueryHandler implements Handler<LookupUserQuery, LookupUserDto | null> {
     constructor(
         private readonly deviceProvider: IDeviceProvider,
         private readonly protocolStore: IProtocolStore,
     ) { }
 
-    public async handle(query: LookupUserQuery): Promise<Result<FoundUser | null>> {
+    public async handle(query: LookupUserQuery): Promise<Result<LookupUserDto | null>> {
         const chain = await this.deviceProvider.lookupUser(query.tag);
         if (!chain.success) {
             if (chain.errorMessage.errorCode === NOT_FOUND_CODE) return Result.success(null);
@@ -31,6 +31,6 @@ export class LookupUserQueryHandler implements Handler<LookupUserQuery, FoundUse
             await this.protocolStore.savePinnedAccountKey(new PinnedAccountKey(chain.data.userTag, chain.data.accountPublicKey, Date.now()));
         }
 
-        return Result.success(new FoundUser(chain.data.userTag));
+        return Result.success({ tag: chain.data.userTag });
     }
 }

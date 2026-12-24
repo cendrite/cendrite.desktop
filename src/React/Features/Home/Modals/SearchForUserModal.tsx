@@ -3,7 +3,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/re
 import SearchBar from '../SearchBar.tsx';
 import UserTagCard from '@/React/Common/Components/Cards/UserTagCard.tsx';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
-import { FoundUser, LookupUserQuery } from '@/Shared/Friends/LookupUser.ts';
+import { LookupUserDto, LookupUserQuery } from '@/Shared/Friends/LookupUser.ts';
 import { XIcon } from '@phosphor-icons/react';
 import { normalizeUserTag } from '@/React/Common/Utilities.ts';
 
@@ -16,7 +16,7 @@ const SearchForUserModal: React.FC<SearchForUserModalProps> = ({ isOpen, onClose
     const { user } = useUser();
     const userId = useMemo(() => user?.id, [user]);
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const [searchResult, setSearchResult] = useState<FoundUser | null>(null);
+    const [searchResult, setSearchResult] = useState<LookupUserDto | null>(null);
     const [isLoading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
