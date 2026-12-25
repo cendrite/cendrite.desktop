@@ -5,7 +5,6 @@ import { delay } from '@/Shared/HelperFunctions.ts';
 import ToolTip from '../Utility/ToolTip.tsx';
 import { useContacts } from '@/React/Context/Contacts/ContactContext.tsx';
 import { ContactActionType } from '@/React/Context/Contacts/ContactReducer.ts';
-import { usePendingContacts } from '@/React/Context/PendingContact/PendingContactContext.tsx';
 import { useUser } from '@/React/Context/User/UserContext.tsx';
 import Avatar from '../Avatar/Avatar.tsx';
 import { SendFriendRequestCommand } from '@/Shared/Friends/SendFriendRequest.ts';
@@ -17,21 +16,16 @@ import { formatUserTag } from '@/React/Common/Utilities.ts';
 
 interface UserTagCardProps {
     tag: string;
+    friendshipStatus: FriendshipStatus | null;
+    friendshipDirection: FriendshipDirection;
 }
 
-const UserTagCard: React.FC<UserTagCardProps> = ({ tag }) => {
+const UserTagCard: React.FC<UserTagCardProps> = ({ tag, friendshipStatus, friendshipDirection }) => {
     const { user } = useUser();
-    const { contacts, contactDispatch } = useContacts();
-    const { pendingContacts } = usePendingContacts();
-    const isFriend = contacts.some((c) => c.id === tag);
-    const isReceived = pendingContacts.some((p) => p.id === tag);
+    const { contactDispatch } = useContacts();
     const [friendAdded, setFriendAdded] = useState<boolean>(false);
-    const [currentFriendshipStatus, setCurrentFriendshipStatus] = useState<FriendshipStatus | undefined>(
-        isFriend ? FriendshipStatus.Accepted : isReceived ? FriendshipStatus.Pending : undefined,
-    );
-    const [currentFriendshipDirection, setCurrentFriendshipDirection] = useState<FriendshipDirection>(
-        isReceived ? FriendshipDirection.Received : FriendshipDirection.None,
-    );
+    const [currentFriendshipStatus, setCurrentFriendshipStatus] = useState<FriendshipStatus | null>(friendshipStatus);
+    const [currentFriendshipDirection, setCurrentFriendshipDirection] = useState<FriendshipDirection>(friendshipDirection);
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
     const onAddFriend = async () => {
@@ -68,7 +62,7 @@ const UserTagCard: React.FC<UserTagCardProps> = ({ tag }) => {
         const result = await window.electron.sendRequestAsync(new DeclineFriendRequestCommand(tag));
         if (result.success) {
             setFriendAdded(false);
-            setCurrentFriendshipStatus(undefined);
+            setCurrentFriendshipStatus(null);
             setCurrentFriendshipDirection(FriendshipDirection.None);
             setIsLoading(true);
         }
@@ -125,7 +119,11 @@ const UserTagCard: React.FC<UserTagCardProps> = ({ tag }) => {
             );
         }
 
-        if (friendAdded) {
+        if (
+            (currentFriendshipStatus === FriendshipStatus.Pending &&
+                currentFriendshipDirection === FriendshipDirection.Sent) ||
+            friendAdded
+        ) {
             return (
                 <ToolTip content="Cancel friend request">
                     <button
