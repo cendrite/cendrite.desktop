@@ -1,0 +1,31 @@
+import { describe, expect, test, vi } from 'vitest';
+import { FriendListService } from '#electron/Application/Services/Friend/FriendListService';
+import { AddFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
+import { Result } from '#shared/Result/Result';
+
+const TAG = '482177301593';
+
+describe('adding a friend', () => {
+    test('stores the friend with their profile key, name and devices, and shows them', async () => {
+        const friend = { id: TAG, username: TAG, profileKey: 'bob-key', avatarKey: null, connectionIds: [] };
+        const friendRepository = { getById: vi.fn(async () => friend), update: vi.fn(async () => undefined) };
+        const accountStoreService = { applyOperations: vi.fn(async () => Result.success({})) };
+        const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob' })) };
+        const send = vi.fn();
+        const sut = new FriendListService(
+            friendRepository as never,
+            accountStoreService as never,
+            profileService as never,
+            { isDestroyed: () => false, webContents: { send } } as never,
+        );
+
+        const result = await sut.addFriend(TAG, 'bob-key', ['bob-laptop']);
+
+        expect(result.success).toBe(true);
+        expect(accountStoreService.applyOperations).toHaveBeenCalledWith([expect.any(AddFriendOperation)]);
+        expect(friendRepository.update).toHaveBeenCalledWith(
+            expect.objectContaining({ username: 'Bob', connectionIds: [expect.objectContaining({ connectionId: 'bob-laptop' })] }),
+        );
+        expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: TAG, username: 'Bob' }) }));
+    });
+});

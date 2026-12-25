@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
 import { FriendService } from '#electron/Application/Services/Friend/FriendService';
-import { AddFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
 import { UntrustedDeviceError } from '#electron/Application/Errors';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
@@ -21,8 +20,6 @@ function setup(untrusted: string[] = []) {
     };
     const deviceProvider = { lookupUser: vi.fn(async () => Result.success(chain)) };
     const deviceRepository = { get: async () => ({ connectionId: 'alice-laptop' }) };
-    const friend = { id: TAG, username: TAG, profileKey: 'bob-key', avatarKey: null, connectionIds: [] };
-    const friendRepository = { getById: vi.fn(async () => friend), update: vi.fn(async () => undefined) };
     const sessionManager = {
         encrypt: vi.fn(async (_payload: unknown, connectionId: string) => {
             if (untrusted.includes(connectionId)) throw new UntrustedDeviceError(connectionId);
@@ -30,22 +27,15 @@ function setup(untrusted: string[] = []) {
         }),
     };
     const messageHubHandler = { sendMessage: vi.fn(async () => DeliveryStatus.Sent) };
-    const accountStoreService = { applyOperations: vi.fn(async () => Result.success({})) };
-    const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob' })) };
-    const send = vi.fn();
 
     const sut = new FriendService(
         deviceProvider as never,
         deviceRepository as never,
-        friendRepository as never,
         sessionManager as never,
         messageHubHandler as never,
-        accountStoreService as never,
-        profileService as never,
-        { isDestroyed: () => false, webContents: { send } } as never,
     );
 
-    return { sut, friendRepository, sessionManager, messageHubHandler, accountStoreService, send };
+    return { sut, sessionManager, messageHubHandler };
 }
 
 describe('sending to a user', () => {
@@ -75,20 +65,5 @@ describe('sending to a user', () => {
 
         expect(result.success).toBe(false);
         expect(messageHubHandler.sendMessage).not.toHaveBeenCalled();
-    });
-});
-
-describe('adding a friend', () => {
-    test('stores the friend with their profile key, name and devices, and shows them', async () => {
-        const { sut, accountStoreService, friendRepository, send } = setup();
-
-        const result = await sut.addFriend(TAG, 'bob-key', ['bob-laptop']);
-
-        expect(result.success).toBe(true);
-        expect(accountStoreService.applyOperations).toHaveBeenCalledWith([expect.any(AddFriendOperation)]);
-        expect(friendRepository.update).toHaveBeenCalledWith(
-            expect.objectContaining({ username: 'Bob', connectionIds: [expect.objectContaining({ connectionId: 'bob-laptop' })] }),
-        );
-        expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: TAG, username: 'Bob' }) }));
     });
 });

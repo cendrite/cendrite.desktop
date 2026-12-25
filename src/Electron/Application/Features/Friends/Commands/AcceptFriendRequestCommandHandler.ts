@@ -5,12 +5,14 @@ import { AcceptFriendRequestCommand } from '#shared/Friends/AcceptFriendRequest'
 import { FriendContract } from '#shared/Models/FriendContract';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { IFriendListService } from '#electron/Application/Services/Friend/FriendListService';
 import { FriendAcceptPayload } from '#electron/Domain/Protocol/Payload';
 
 export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRequestCommand, FriendContract> {
     constructor(
         private readonly accountStoreService: IAccountStoreService,
         private readonly friendService: IFriendService,
+        private readonly friendListService: IFriendListService,
     ) { }
 
     public async handle(cmd: AcceptFriendRequestCommand): Promise<Result<FriendContract>> {
@@ -23,6 +25,6 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
         const sent = await this.friendService.sendToUser(cmd.friendTag, new FriendAcceptPayload(store.data.profileKey));
         if (!sent.success) return Result.fail(sent.errorMessage);
 
-        return this.friendService.addFriend(cmd.friendTag, request.profileKey, sent.data);
+        return this.friendListService.addFriend(cmd.friendTag, request.profileKey, sent.data);
     }
 }

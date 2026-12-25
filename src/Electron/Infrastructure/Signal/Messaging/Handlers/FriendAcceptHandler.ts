@@ -2,7 +2,7 @@ import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDevic
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
-import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { IFriendListService } from '#electron/Application/Services/Friend/FriendListService';
 import { FriendAcceptPayload } from '#electron/Domain/Protocol/Payload';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
@@ -12,7 +12,7 @@ export class FriendAcceptHandler implements IPayloadHandler<FriendAcceptPayload>
         private readonly deviceVerifier: IDeviceVerifier,
         private readonly deviceProvider: IDeviceProvider,
         private readonly accountStoreService: IAccountStoreService,
-        private readonly friendService: IFriendService,
+        private readonly friendListService: IFriendListService,
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendAcceptPayload): Promise<PayloadOutcome> {
@@ -35,7 +35,7 @@ export class FriendAcceptHandler implements IPayloadHandler<FriendAcceptPayload>
         if (!chain.success) throw new Error(`Could not look up ${sender.userTag}: ${chain.errorMessage.message}`);
 
         const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
-        const added = await this.friendService.addFriend(sender.userTag, payload.profileKey, connectionIds);
+        const added = await this.friendListService.addFriend(sender.userTag, payload.profileKey, connectionIds);
         if (!added.success) throw new Error(`Could not add ${sender.userTag} as a friend: ${added.errorMessage.message}`);
 
         return PayloadOutcome.Handled;

@@ -66,6 +66,7 @@ import { DeviceSessionService } from './Services/Device/DeviceSessionService.js'
 import { AccountStoreService } from './Services/AccountStore/AccountStoreService.js';
 import { ProfileService } from './Services/Profile/ProfileService.js';
 import { FriendService } from './Services/Friend/FriendService.js';
+import { FriendListService } from './Services/Friend/FriendListService.js';
 
 const services = {
     logoutManager: asValue(LogoutManager.getInstance()),
@@ -75,6 +76,7 @@ const services = {
     accountStoreService: asClass(AccountStoreService, { lifetime: Lifetime.SINGLETON }),
     profileService: asClass(ProfileService, { lifetime: Lifetime.SINGLETON }),
     friendService: asClass(FriendService, { lifetime: Lifetime.SINGLETON }),
+    friendListService: asClass(FriendListService, { lifetime: Lifetime.SINGLETON }),
 };
 
 const authenticationHandlers = {
