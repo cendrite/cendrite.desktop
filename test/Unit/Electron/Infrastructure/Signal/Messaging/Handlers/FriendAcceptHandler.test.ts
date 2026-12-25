@@ -13,33 +13,33 @@ function setup(options: { requested?: boolean } = {}) {
     const deviceProvider = { lookupUser: vi.fn(async () => Result.success(chain)) };
     const outgoingRequests = requested ? { bob: { sentAt: 1 } } : {};
     const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: {}, outgoingRequests })) };
-    const friendListService = { addFriend: vi.fn(async () => Result.success({})) };
+    const friendService = { addFriend: vi.fn(async () => Result.success({})) };
 
     const sut = new FriendAcceptHandler(
         sessionManager as never,
         deviceVerifier as never,
         deviceProvider as never,
         accountStoreService as never,
-        friendListService as never,
+        friendService as never,
     );
 
-    return { sut, friendListService };
+    return { sut, friendService };
 }
 
 describe('receiving a friend accept', () => {
     test('adds the friend with their profile key and devices', async () => {
-        const { sut, friendListService } = setup();
+        const { sut, friendService } = setup();
 
         await sut.handlePayload('bob-laptop', new FriendAcceptPayload(PROFILE_KEY));
 
-        expect(friendListService.addFriend).toHaveBeenCalledWith('bob', PROFILE_KEY, ['bob-laptop']);
+        expect(friendService.addFriend).toHaveBeenCalledWith('bob', PROFILE_KEY, ['bob-laptop']);
     });
 
     test('ignores an accept for a request that was never sent', async () => {
-        const { sut, friendListService } = setup({ requested: false });
+        const { sut, friendService } = setup({ requested: false });
 
         await sut.handlePayload('bob-laptop', new FriendAcceptPayload(PROFILE_KEY));
 
-        expect(friendListService.addFriend).not.toHaveBeenCalled();
+        expect(friendService.addFriend).not.toHaveBeenCalled();
     });
 });

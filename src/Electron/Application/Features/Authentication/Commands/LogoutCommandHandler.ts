@@ -17,6 +17,7 @@ export class LogoutCommandHandler implements Handler<LogoutCommand, void> {
         private readonly purgeLocalDataService: IPurgeLocalData,
         private readonly messagePump: IPump,
         private readonly deliveryStatusUpdatePump: IPump,
+        private readonly friendPayloadPump: IPump,
         private readonly preKeyPump: IPump,
         private readonly writeKeySwapPump: IPump,
         private readonly inboxPump: IPump,
@@ -31,6 +32,7 @@ export class LogoutCommandHandler implements Handler<LogoutCommand, void> {
 
         this.messagePump.stop();
         this.deliveryStatusUpdatePump.stop();
+        this.friendPayloadPump.stop();
         this.preKeyPump.stop();
         this.writeKeySwapPump.stop();
         this.inboxPump.stop();

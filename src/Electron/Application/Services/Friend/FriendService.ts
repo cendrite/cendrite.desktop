@@ -1,82 +1,95 @@
+import { BrowserWindow } from 'electron';
 import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
-import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
-import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
-import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
+import { FriendContract } from '#shared/Models/FriendContract';
+import { ChangeEvent } from '#shared/Events/ChangeEvent';
+import { ChangeEventType } from '#shared/Events/ChangeEventType';
+import { FriendDeletedEvent, FriendRequestAcceptedEvent } from '#shared/Events/EventData';
+import { IEventRepository } from '#electron/Application/Contracts/Providers/IEventRepository';
+import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
-import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
-import { IMessageHubHandler, ServerMessage } from '#electron/Application/Contracts/Services/IMessageHubHandler';
+import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { AddFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
+import { FriendConnectionId } from '#electron/Domain/Entities/FriendConnectionId';
+import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
 import { Payload, StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
-import { Device } from '#electron/Domain/Entities/Device';
-import { UnreachableDeviceError } from '#electron/Application/Errors';
 
 export interface IFriendService {
-    sendToUser(tag: string, payload: Payload): Promise<Result<string[]>>;
-    notifyOwnDevices(): Promise<Result>;
+    queuePayload(tag: string, payload: Payload): Promise<void>;
+    queueStoreChanged(): Promise<void>;
+    addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    announceRemoved(tag: string): void;
 }
 
 export class FriendService implements IFriendService {
     constructor(
-        private readonly deviceProvider: IDeviceProvider,
-        private readonly deviceRepository: IDeviceRepository,
+        private readonly eventRepository: IEventRepository,
+        private readonly friendRepository: IFriendRepository,
         private readonly userRepository: IUserRepository,
-        private readonly sessionManager: ISessionManager,
-        private readonly messageHubHandler: IMessageHubHandler,
+        private readonly accountStoreService: IAccountStoreService,
+        private readonly profileService: IProfileService,
+        private readonly mainWindow: BrowserWindow,
     ) { }
 
-    public async sendToUser(tag: string, payload: Payload): Promise<Result<string[]>> {
-        const device = await this.deviceRepository.get();
-        if (!device) return Result.fail(new ErrorMessage('Unauthorized', 'This device is not registered.'));
-
-        const chain = await this.deviceProvider.lookupUser(tag);
-        if (!chain.success) return Result.fail(chain.errorMessage);
-
-        const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
-        const sent = await this.sendToDevices(device, connectionIds, payload);
-        if (!sent.success) return Result.fail(sent.errorMessage);
-        if (sent.data === 0) return Result.fail(new ErrorMessage('Unreachable', "This user can't be reached right now."));
-
-        return Result.success(connectionIds);
+    public async queuePayload(tag: string, payload: Payload): Promise<void> {
+        await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid(), tag, payload, new Date()));
     }
 
-    public async notifyOwnDevices(): Promise<Result> {
-        const device = await this.deviceRepository.get();
-        if (!device) return Result.fail(new ErrorMessage('Unauthorized', 'This device is not registered.'));
-
+    public async queueStoreChanged(): Promise<void> {
         const { userTag } = await this.userRepository.get(true);
-        const chain = await this.deviceProvider.lookupUser(userTag);
-        if (!chain.success) return Result.fail(chain.errorMessage);
-
-        const connectionIds = chain.data.devices.filter((d) => !d.removed && d.connectionId !== device.connectionId).map((d) => d.connectionId);
-        const sent = await this.sendToDevices(device, connectionIds, new StoreChangedPayload());
-        if (!sent.success) return Result.fail(sent.errorMessage);
-
-        return Result.success();
+        await this.queuePayload(userTag, new StoreChangedPayload());
     }
 
-    private async sendToDevices(device: Device, connectionIds: string[], payload: Payload): Promise<Result<number>> {
-        const messages: ServerMessage[] = [];
+    public async addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
+        const store = await this.accountStoreService.applyOperations([new AddFriendOperation(tag, profileKey)]);
+        if (!store.success) return Result.fail(store.errorMessage);
 
-        for (const connectionId of connectionIds) {
-            const cipher = await this.encryptOrSkip(payload, connectionId);
-            if (cipher !== null) messages.push(new ServerMessage(uuid(), device.connectionId, connectionId, cipher));
-        }
-
-        if (messages.length === 0) return Result.success(0);
-
-        const receipt = await this.messageHubHandler.sendMessage(messages);
-        if (receipt === DeliveryStatus.Failed) return Result.fail(new ErrorMessage('SendFailed', "The message couldn't be sent."));
-
-        return Result.success(messages.length);
+        return this.showFriend(tag, profileKey, connectionIds);
     }
 
-    private async encryptOrSkip(payload: Payload, connectionId: string): Promise<string | null> {
-        try {
-            return await this.sessionManager.encrypt(payload, connectionId);
-        } catch (error) {
-            if (error instanceof UnreachableDeviceError) return null;
-            throw error;
-        }
+    public async showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
+        const friend = await this.friendRepository.getById(tag);
+        if (!friend) return Result.fail(new ErrorMessage(null, `${tag} could not be added as a friend`));
+
+        const profile = await this.profileService.readProfile(profileKey);
+        friend.username = profile.success ? profile.data.name : tag;
+        friend.connectionIds = connectionIds.map((connectionId) => new FriendConnectionId(connectionId, friend));
+        await this.friendRepository.update(friend);
+
+        const contract = new FriendContract(friend.id, friend.username, friend.avatarKey, connectionIds);
+        this.announceFriend(contract);
+
+        return Result.success(contract);
+    }
+
+    public announceRemoved(tag: string): void {
+        if (this.mainWindow.isDestroyed()) return;
+
+        const event: ChangeEvent<FriendDeletedEvent> = {
+            id: uuid(),
+            type: ChangeEventType.FriendRemoved,
+            title: 'Friend removed',
+            description: `${tag} is no longer a friend`,
+            occurredOn: new Date().toISOString(),
+            data: { tag },
+        };
+        this.mainWindow.webContents.send('changeEvent', event);
+    }
+
+    private announceFriend(friend: FriendContract): void {
+        if (this.mainWindow.isDestroyed()) return;
+
+        const event: ChangeEvent<FriendRequestAcceptedEvent> = {
+            id: uuid(),
+            type: ChangeEventType.FriendRequestAccepted,
+            title: 'Friend added',
+            description: `${friend.username} is now your friend`,
+            occurredOn: new Date().toISOString(),
+            data: { tag: friend.id, username: friend.username, displayName: null, avatarKey: friend.avatarKey, connectionIds: friend.connectionIds },
+        };
+        this.mainWindow.webContents.send('changeEvent', event);
     }
 }

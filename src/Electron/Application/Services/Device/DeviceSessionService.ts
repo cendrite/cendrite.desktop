@@ -27,6 +27,7 @@ export class DeviceSessionService implements IDeviceSessionService {
         private readonly signalManager: ISignalManager,
         private readonly messagePump: IPump,
         private readonly deliveryStatusUpdatePump: IPump,
+        private readonly friendPayloadPump: IPump,
         private readonly preKeyPump: IPump,
         private readonly writeKeySwapPump: IPump,
         private readonly inboxPump: IPump,
@@ -70,6 +71,7 @@ export class DeviceSessionService implements IDeviceSessionService {
 
         this.messagePump.start();
         this.deliveryStatusUpdatePump.start();
+        this.friendPayloadPump.start();
         this.preKeyPump.start();
         this.writeKeySwapPump.start();
         this.inboxPump.start();

@@ -5,7 +5,7 @@ import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDevi
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
-import { IFriendListService } from '#electron/Application/Services/Friend/FriendListService';
+import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
 import { StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
@@ -17,7 +17,7 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
         private readonly userRepository: IUserRepository,
         private readonly friendRepository: IFriendRepository,
         private readonly accountStoreService: IAccountStoreService,
-        private readonly friendListService: IFriendListService,
+        private readonly friendService: IFriendService,
         private readonly mainWindow: BrowserWindow,
     ) { }
 
@@ -42,12 +42,12 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
             if (!chain.success) throw new Error(`Could not look up ${tag}: ${chain.errorMessage.message}`);
 
             const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
-            const shown = await this.friendListService.showFriend(tag, entry.profileKey, connectionIds);
+            const shown = await this.friendService.showFriend(tag, entry.profileKey, connectionIds);
             if (!shown.success) throw new Error(`Could not show ${tag} as a friend: ${shown.errorMessage.message}`);
         }
 
         for (const tag of before) {
-            if (!store.data.friends[tag]) this.friendListService.announceRemoved(tag);
+            if (!store.data.friends[tag]) this.friendService.announceRemoved(tag);
         }
 
         if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('eventMessage', { kind: 'friendRequestsChanged' });

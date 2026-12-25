@@ -12,35 +12,35 @@ function setup(friend: boolean, verified = true) {
         syncStore: vi.fn(async () => Result.success({ friends })),
         applyOperations: vi.fn(async () => Result.success({})),
     };
-    const friendListService = { announceRemoved: vi.fn() };
+    const friendService = { announceRemoved: vi.fn() };
 
     const sut = new FriendRemoveHandler(
         sessionManager as never,
         deviceVerifier as never,
         accountStoreService as never,
-        friendListService as never,
+        friendService as never,
     );
 
-    return { sut, accountStoreService, friendListService };
+    return { sut, accountStoreService, friendService };
 }
 
 describe('being removed as a friend', () => {
     test('removes the friend and takes them off the list', async () => {
-        const { sut, accountStoreService, friendListService } = setup(true);
+        const { sut, accountStoreService, friendService } = setup(true);
 
         await sut.handlePayload('bob-laptop', new FriendRemovePayload());
 
         expect(accountStoreService.applyOperations).toHaveBeenCalledWith([new RemoveFriendOperation('bob')]);
-        expect(friendListService.announceRemoved).toHaveBeenCalledWith('bob');
+        expect(friendService.announceRemoved).toHaveBeenCalledWith('bob');
     });
 
     test('does nothing for someone who is not a friend', async () => {
-        const { sut, accountStoreService, friendListService } = setup(false);
+        const { sut, accountStoreService, friendService } = setup(false);
 
         await sut.handlePayload('bob-laptop', new FriendRemovePayload());
 
         expect(accountStoreService.applyOperations).not.toHaveBeenCalled();
-        expect(friendListService.announceRemoved).not.toHaveBeenCalled();
+        expect(friendService.announceRemoved).not.toHaveBeenCalled();
     });
 
     test('ignores a sender that does not verify', async () => {
