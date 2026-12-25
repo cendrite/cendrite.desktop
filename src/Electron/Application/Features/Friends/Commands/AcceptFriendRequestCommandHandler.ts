@@ -1,3 +1,4 @@
+import { v4 as uuid } from 'uuid';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 import { Handler } from '#electron/Application/Mediator/Handler';
@@ -5,15 +6,20 @@ import { AcceptFriendRequestCommand } from '#shared/Friends/AcceptFriendRequest'
 import { FriendContract } from '#shared/Models/FriendContract';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { IPump } from '#electron/Application/Contracts/Services/IPump';
+import { IEventRepository } from '#electron/Application/Contracts/Providers/IEventRepository';
+import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
+import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
-import { FriendAcceptPayload } from '#electron/Domain/Protocol/Payload';
+import { FriendAcceptPayload, StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
 
 export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRequestCommand, FriendContract> {
     constructor(
         private readonly accountStoreService: IAccountStoreService,
         private readonly deviceProvider: IDeviceProvider,
         private readonly friendService: IFriendService,
+        private readonly eventRepository: IEventRepository,
+        private readonly userRepository: IUserRepository,
         private readonly friendPayloadPump: IPump,
     ) { }
 
@@ -31,8 +37,9 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
         const added = await this.friendService.addFriend(cmd.friendTag, request.profileKey, connectionIds);
         if (!added.success) return added;
 
-        await this.friendService.queuePayload(cmd.friendTag, new FriendAcceptPayload(store.data.profileKey));
-        await this.friendService.queueStoreChanged();
+        await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), cmd.friendTag, new FriendAcceptPayload(store.data.profileKey), new Date()));
+        const { userTag } = await this.userRepository.get(true);
+        await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), userTag, new StoreChangedPayload(), new Date()));
         this.friendPayloadPump.notify();
 
         return added;

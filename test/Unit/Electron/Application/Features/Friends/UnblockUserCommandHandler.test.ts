@@ -20,7 +20,7 @@ function setup(blocked: boolean) {
 describe('unblocking a user', () => {
     test('removes them from the blocked list', async () => {
         const { accountStoreService } = setup(true);
-        const sut = new UnblockUserCommandHandler(accountStoreService as never, { queueStoreChanged: vi.fn(async () => undefined) } as never, { notify: vi.fn() } as never);
+        const sut = new UnblockUserCommandHandler(accountStoreService as never, { appendEvent: vi.fn(async () => undefined) } as never, { get: async () => ({ userTag: 'alice' }) } as never, { notify: vi.fn() } as never);
 
         const result = await sut.handle(new UnblockUserCommand(TAG));
 
@@ -30,7 +30,7 @@ describe('unblocking a user', () => {
 
     test('does nothing when they are not blocked', async () => {
         const { accountStoreService } = setup(false);
-        const sut = new UnblockUserCommandHandler(accountStoreService as never, { queueStoreChanged: vi.fn(async () => undefined) } as never, { notify: vi.fn() } as never);
+        const sut = new UnblockUserCommandHandler(accountStoreService as never, { appendEvent: vi.fn(async () => undefined) } as never, { get: async () => ({ userTag: 'alice' }) } as never, { notify: vi.fn() } as never);
 
         await sut.handle(new UnblockUserCommand(TAG));
 
