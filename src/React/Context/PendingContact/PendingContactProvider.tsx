@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { PendingContact } from '@/React/Models/PendingContact';
 import { GetFriendRequestsQuery } from '@/Shared/Friends/GetFriendRequests';
 import { useNotifications } from '../Notification/NotificationContext';
@@ -7,6 +7,7 @@ import { PendingContactContext } from './PendingContactContext';
 import { PendingContactActionType, pendingContactReducer } from './PendingContactReducer';
 import { NotificationActionType } from '../Notification/NotificationReducer';
 import { usePendingContactEvents } from './PendingContactEvents';
+import { useMessageEdit } from '@/React/Common/Utilities';
 
 const getFriendRequests = async (): Promise<PendingContact[]> => {
     const result = await window.electron.sendRequestAsync(new GetFriendRequestsQuery());
@@ -45,6 +46,12 @@ export const PendingContactProvider: React.FC<{ children: React.ReactNode }> = (
         });
     }, [user, notificationDispatch]);
 
+    const reloadRequests = useCallback(async () => {
+        const requests = await getFriendRequests();
+        pendingContactDispatch({ type: PendingContactActionType.Initialize, payload: requests });
+    }, []);
+
+    useMessageEdit('friendRequestsChanged', reloadRequests);
     usePendingContactEvents(pendingContactDispatch, notificationDispatch);
 
     return (

@@ -23,6 +23,9 @@ export class CancelFriendRequestCommandHandler implements Handler<CancelFriendRe
         const cancelled = await this.accountStoreService.applyOperations([new CancelOutgoingRequestOperation(cmd.friendTag)]);
         if (!cancelled.success) return Result.fail(cancelled.errorMessage);
 
+        const notified = await this.friendService.notifyOwnDevices();
+        if (!notified.success) return Result.fail(notified.errorMessage);
+
         return Result.success();
     }
 }

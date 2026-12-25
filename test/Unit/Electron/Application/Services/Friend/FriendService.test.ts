@@ -7,7 +7,7 @@ import { Result } from '#shared/Result/Result';
 
 const TAG = '482177301593';
 
-function setup(untrusted: string[] = []) {
+function setup(untrusted: string[] = [], ownConnectionId = 'alice-laptop') {
     const chain = {
         userTag: TAG,
         accountPublicKey: 'account',
@@ -19,7 +19,7 @@ function setup(untrusted: string[] = []) {
         ],
     };
     const deviceProvider = { lookupUser: vi.fn(async () => Result.success(chain)) };
-    const deviceRepository = { get: async () => ({ connectionId: 'alice-laptop' }) };
+    const deviceRepository = { get: async () => ({ connectionId: ownConnectionId }) };
     const sessionManager = {
         encrypt: vi.fn(async (_payload: unknown, connectionId: string) => {
             if (untrusted.includes(connectionId)) throw new UntrustedDeviceError(connectionId);
@@ -31,6 +31,7 @@ function setup(untrusted: string[] = []) {
     const sut = new FriendService(
         deviceProvider as never,
         deviceRepository as never,
+        { get: async () => ({ userTag: 'alice' }) } as never,
         sessionManager as never,
         messageHubHandler as never,
     );
@@ -67,3 +68,16 @@ describe('sending to a user', () => {
         expect(messageHubHandler.sendMessage).not.toHaveBeenCalled();
     });
 });
+
+describe('telling the other devices of the account', () => {
+    test('sends to every other device that is not removed, never to itself', async () => {
+        const { sut, messageHubHandler } = setup([], 'bob-laptop');
+
+        const result = await sut.notifyOwnDevices();
+
+        expect(result.success).toBe(true);
+        const [messages] = messageHubHandler.sendMessage.mock.calls[0] as unknown as [{ recipientId: string }[]];
+        expect(messages.map((m) => m.recipientId)).toEqual(['bob-phone']);
+    });
+});
+

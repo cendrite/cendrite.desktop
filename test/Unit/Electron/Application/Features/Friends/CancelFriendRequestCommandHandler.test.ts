@@ -15,7 +15,10 @@ function setup(outgoing: boolean) {
         syncStore: vi.fn(async () => Result.success({ outgoingRequests })),
         applyOperations: vi.fn(async () => Result.success({})),
     };
-    const friendService = { sendToUser: vi.fn(async () => Result.success(['bob-laptop'])) };
+    const friendService = {
+        notifyOwnDevices: vi.fn(async () => Result.success()),
+        sendToUser: vi.fn(async () => Result.success(['bob-laptop'])),
+    };
 
     return { accountStoreService, friendService };
 }
@@ -44,8 +47,8 @@ describe('cancelling a friend request', () => {
 
 describe('declining a friend request', () => {
     test('ignores the request without telling the requester', async () => {
-        const { accountStoreService } = setup(false);
-        const sut = new DeclineFriendRequestCommandHandler(accountStoreService as never);
+        const { accountStoreService, friendService } = setup(false);
+        const sut = new DeclineFriendRequestCommandHandler(accountStoreService as never, friendService as never);
 
         const result = await sut.handle(new DeclineFriendRequestCommand(TAG));
 

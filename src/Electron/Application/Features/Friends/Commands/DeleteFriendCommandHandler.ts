@@ -3,6 +3,7 @@ import { Handler } from '#electron/Application/Mediator/Handler';
 import { DeleteFriendCommand } from '#shared/Friends/DeleteFriend';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { IFriendListService } from '#electron/Application/Services/Friend/FriendListService';
 import { RemoveFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { FriendRemovePayload } from '#electron/Domain/Protocol/Payload';
 
@@ -10,6 +11,7 @@ export class DeleteFriendCommandHandler implements Handler<DeleteFriendCommand> 
     constructor(
         private readonly accountStoreService: IAccountStoreService,
         private readonly friendService: IFriendService,
+        private readonly friendListService: IFriendListService,
     ) { }
 
     public async handle(cmd: DeleteFriendCommand): Promise<Result> {
@@ -22,6 +24,11 @@ export class DeleteFriendCommandHandler implements Handler<DeleteFriendCommand> 
 
         const removed = await this.accountStoreService.applyOperations([new RemoveFriendOperation(cmd.id)]);
         if (!removed.success) return Result.fail(removed.errorMessage);
+
+        if (store.data.friends[cmd.id]) this.friendListService.announceRemoved(cmd.id);
+
+        const notified = await this.friendService.notifyOwnDevices();
+        if (!notified.success) return Result.fail(notified.errorMessage);
 
         return Result.success();
     }

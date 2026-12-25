@@ -14,11 +14,13 @@ function setup(document: { friends?: object; blocked?: object; incomingRequests?
         applyOperations: vi.fn(async () => Result.success({})),
     };
     const friendService = {
+        notifyOwnDevices: vi.fn(async () => Result.success()),
         sendToUser: vi.fn(async () => (delivered ? Result.success(['bob-laptop']) : Result.fail(new ErrorMessage('Unreachable', 'unreachable')))),
     };
-    const sut = new BlockUserCommandHandler(accountStoreService as never, friendService as never);
+    const friendListService = { announceRemoved: vi.fn() };
+    const sut = new BlockUserCommandHandler(accountStoreService as never, friendService as never, friendListService as never);
 
-    return { sut, accountStoreService, friendService };
+    return { sut, accountStoreService, friendService, friendListService };
 }
 
 describe('blocking a user', () => {

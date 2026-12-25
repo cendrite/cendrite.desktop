@@ -22,7 +22,7 @@ function setup(handle: () => Promise<PayloadOutcome> = async () => PayloadOutcom
     };
     const handler = { handlePayload: vi.fn(handle) };
 
-    const sut = new InboxPump(inboxRepository as never, {} as never, handler as never, handler as never, handler as never, handler as never, handler as never, handler as never, handler as never, { notify: vi.fn() } as never);
+    const sut = new InboxPump(inboxRepository as never, {} as never, handler as never, handler as never, handler as never, handler as never, handler as never, handler as never, handler as never, handler as never, { notify: vi.fn() } as never);
 
     return { sut, inboxRepository };
 }

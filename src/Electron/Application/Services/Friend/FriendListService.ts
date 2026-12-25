@@ -5,7 +5,7 @@ import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { FriendContract } from '#shared/Models/FriendContract';
 import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
-import { FriendRequestAcceptedEvent } from '#shared/Events/EventData';
+import { FriendDeletedEvent, FriendRequestAcceptedEvent } from '#shared/Events/EventData';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
@@ -14,6 +14,8 @@ import { FriendConnectionId } from '#electron/Domain/Entities/FriendConnectionId
 
 export interface IFriendListService {
     addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    announceRemoved(tag: string): void;
 }
 
 export class FriendListService implements IFriendListService {
@@ -28,6 +30,10 @@ export class FriendListService implements IFriendListService {
         const store = await this.accountStoreService.applyOperations([new AddFriendOperation(tag, profileKey)]);
         if (!store.success) return Result.fail(store.errorMessage);
 
+        return this.showFriend(tag, profileKey, connectionIds);
+    }
+
+    public async showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
         const friend = await this.friendRepository.getById(tag);
         if (!friend) return Result.fail(new ErrorMessage(null, `${tag} could not be added as a friend`));
 
@@ -40,6 +46,20 @@ export class FriendListService implements IFriendListService {
         this.announceFriend(contract);
 
         return Result.success(contract);
+    }
+
+    public announceRemoved(tag: string): void {
+        if (this.mainWindow.isDestroyed()) return;
+
+        const event: ChangeEvent<FriendDeletedEvent> = {
+            id: uuid(),
+            type: ChangeEventType.FriendRemoved,
+            title: 'Friend removed',
+            description: `${tag} is no longer a friend`,
+            occurredOn: new Date().toISOString(),
+            data: { tag },
+        };
+        this.mainWindow.webContents.send('changeEvent', event);
     }
 
     private announceFriend(friend: FriendContract): void {

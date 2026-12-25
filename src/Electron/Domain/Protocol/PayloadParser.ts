@@ -8,6 +8,7 @@ import {
     FriendCancelPayload,
     FriendRemovePayload,
     FriendRequestPayload,
+    StoreChangedPayload,
     GroupMessagePayload,
     GroupStrapPayload,
     GroupUpdatedPayload,
@@ -42,6 +43,8 @@ export function parsePayload(json: string): Payload | null {
             return new FriendCancelPayload();
         case PayloadType.FriendRemove:
             return new FriendRemovePayload();
+        case PayloadType.StoreChanged:
+            return new StoreChangedPayload();
         default:
             return null;
     }

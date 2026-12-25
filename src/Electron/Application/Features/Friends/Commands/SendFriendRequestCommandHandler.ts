@@ -23,6 +23,9 @@ export class SendFriendRequestCommandHandler implements Handler<SendFriendReques
         const recorded = await this.accountStoreService.applyOperations([new AddOutgoingRequestOperation(cmd.friendTag)]);
         if (!recorded.success) return Result.fail(recorded.errorMessage);
 
+        const notified = await this.friendService.notifyOwnDevices();
+        if (!notified.success) return Result.fail(notified.errorMessage);
+
         return Result.success();
     }
 }
