@@ -4,6 +4,7 @@ import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString,
 import {
     DeliveryStatusPayload,
     DirectMessagePayload,
+    FriendRequestPayload,
     GroupMessagePayload,
     GroupStrapPayload,
     GroupUpdatedPayload,
@@ -13,6 +14,7 @@ import {
 } from './Payload.js';
 
 const DIRECT_CHAT_ID = /^[0-9a-f]{64}$/;
+const PROFILE_KEY_BYTES = 32;
 
 export function parsePayload(json: string): Payload | null {
     const value = parseObject(json);
@@ -29,6 +31,8 @@ export function parsePayload(json: string): Payload | null {
             return parseGroupUpdated(value);
         case PayloadType.GroupStrap:
             return parseGroupStrap(value);
+        case PayloadType.FriendRequest:
+            return parseFriendRequest(value);
         default:
             return null;
     }
@@ -108,6 +112,13 @@ function parseGroupStrap(value: Json): GroupStrapPayload | null {
     }
 
     return new GroupStrapPayload(groupId, groupName ?? null, version, headHash, epochKeys, inviteKeyPrivate, members);
+}
+
+function parseFriendRequest(value: Json): FriendRequestPayload | null {
+    const { profileKey } = value;
+    if (typeof profileKey !== 'string' || Buffer.from(profileKey, 'base64').length !== PROFILE_KEY_BYTES) return null;
+
+    return new FriendRequestPayload(profileKey);
 }
 
 function isMediaPointer(value: unknown): value is MediaPointer {

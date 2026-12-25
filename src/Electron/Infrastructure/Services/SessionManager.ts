@@ -178,6 +178,13 @@ export class SessionManager implements ISessionManager {
         return addresses.map((encoded) => encoded.slice(0, encoded.lastIndexOf('.')));
     }
 
+    public async getIdentityKey(connectionId: string): Promise<string> {
+        const identity = await this.store.getIdentity(this.address(connectionId));
+        if (!identity) throw new Error(`No identity for ${connectionId}`);
+
+        return Buffer.from(identity.serialize()).toString('base64');
+    }
+
     private async refuseUntrusted<T>(address: ProtocolAddress, connectionId: string, fn: () => Promise<T>): Promise<T> {
         try {
             return await fn();
