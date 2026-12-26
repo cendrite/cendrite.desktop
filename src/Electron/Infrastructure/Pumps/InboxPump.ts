@@ -6,6 +6,7 @@ import {
     DeliveryStatusPayload,
     FriendAcceptPayload,
     FriendCancelPayload,
+    FriendRemovePayload,
     FriendRequestPayload,
     GroupMessagePayload,
     GroupStrapPayload,
@@ -34,6 +35,7 @@ export class InboxPump extends Pump {
         private readonly friendRequestHandler: IPayloadHandler<FriendRequestPayload>,
         private readonly friendAcceptHandler: IPayloadHandler<FriendAcceptPayload>,
         private readonly friendCancelHandler: IPayloadHandler<FriendCancelPayload>,
+        private readonly friendRemoveHandler: IPayloadHandler<FriendRemovePayload>,
         private readonly writeKeySwapPump: IPump,
     ) {
         super();
@@ -110,6 +112,7 @@ export class InboxPump extends Pump {
         if (payload instanceof FriendRequestPayload) return this.friendRequestHandler.handlePayload(senderId, payload);
         if (payload instanceof FriendAcceptPayload) return this.friendAcceptHandler.handlePayload(senderId, payload);
         if (payload instanceof FriendCancelPayload) return this.friendCancelHandler.handlePayload(senderId, payload);
+        if (payload instanceof FriendRemovePayload) return this.friendRemoveHandler.handlePayload(senderId, payload);
 
         if (payload instanceof GroupUpdatedPayload) {
             this.writeKeySwapPump.notify();

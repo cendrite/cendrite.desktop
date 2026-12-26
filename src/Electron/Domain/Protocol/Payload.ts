@@ -10,6 +10,7 @@ export enum PayloadType {
     FriendRequest = 5,
     FriendAccept = 6,
     FriendCancel = 7,
+    FriendRemove = 8,
 }
 
 export abstract class Payload {
@@ -103,6 +104,10 @@ export class FriendAcceptPayload extends Payload {
 
 export class FriendCancelPayload extends Payload {
     type = PayloadType.FriendCancel;
+}
+
+export class FriendRemovePayload extends Payload {
+    type = PayloadType.FriendRemove;
 }
 
 export class MediaPointer {

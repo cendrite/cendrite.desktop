@@ -25,7 +25,6 @@ export interface FriendRequestAcceptedEvent {
 
 export interface FriendDeletedEvent {
     tag: string;
-    deletedBy: string;
 }
 
 export interface DeviceLinkRequestedEvent {
