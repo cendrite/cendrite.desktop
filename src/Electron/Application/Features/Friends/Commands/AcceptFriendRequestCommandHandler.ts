@@ -25,6 +25,12 @@ export class AcceptFriendRequestCommandHandler implements Handler<AcceptFriendRe
         const sent = await this.friendService.sendToUser(cmd.friendTag, new FriendAcceptPayload(store.data.profileKey));
         if (!sent.success) return Result.fail(sent.errorMessage);
 
-        return this.friendListService.addFriend(cmd.friendTag, request.profileKey, sent.data);
+        const added = await this.friendListService.addFriend(cmd.friendTag, request.profileKey, sent.data);
+        if (!added.success) return added;
+
+        const notified = await this.friendService.notifyOwnDevices();
+        if (!notified.success) return Result.fail(notified.errorMessage);
+
+        return added;
     }
 }

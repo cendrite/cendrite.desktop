@@ -15,6 +15,7 @@ function setup(options: { outgoing?: boolean; reachable?: boolean } = {}) {
         applyOperations: vi.fn(async () => Result.success({})),
     };
     const friendService = {
+        notifyOwnDevices: vi.fn(async () => Result.success()),
         sendToUser: vi.fn(async () => (reachable ? Result.success(['bob-laptop']) : Result.fail<string[]>(new ErrorMessage('Unreachable', 'no')))),
     };
 

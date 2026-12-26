@@ -22,7 +22,8 @@ declare global {
         | { kind: 'groupEditable'; groupId: string }
         | { kind: 'membershipWarning'; groupId: string; warning: MembershipWarning | null }
         | { kind: 'groupChanged'; groupId: string }
-        | { kind: 'groupRemoved'; groupId: string };
+        | { kind: 'groupRemoved'; groupId: string }
+        | { kind: 'friendRequestsChanged' };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;
