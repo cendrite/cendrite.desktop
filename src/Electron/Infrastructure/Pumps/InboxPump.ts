@@ -4,6 +4,7 @@ import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { UntrustedDeviceError } from '#electron/Application/Errors';
 import {
     DeliveryStatusPayload,
+    FriendAcceptPayload,
     FriendRequestPayload,
     GroupMessagePayload,
     GroupStrapPayload,
@@ -30,6 +31,7 @@ export class InboxPump extends Pump {
         private readonly chatMessageHandler: IPayloadHandler<MessagePayload>,
         private readonly deliveryStatusHandler: IPayloadHandler<DeliveryStatusPayload>,
         private readonly friendRequestHandler: IPayloadHandler<FriendRequestPayload>,
+        private readonly friendAcceptHandler: IPayloadHandler<FriendAcceptPayload>,
         private readonly writeKeySwapPump: IPump,
     ) {
         super();
@@ -104,6 +106,7 @@ export class InboxPump extends Pump {
         if (payload instanceof MessagePayload) return this.chatMessageHandler.handlePayload(senderId, payload);
         if (payload instanceof DeliveryStatusPayload) return this.deliveryStatusHandler.handlePayload(senderId, payload);
         if (payload instanceof FriendRequestPayload) return this.friendRequestHandler.handlePayload(senderId, payload);
+        if (payload instanceof FriendAcceptPayload) return this.friendAcceptHandler.handlePayload(senderId, payload);
 
         if (payload instanceof GroupUpdatedPayload) {
             this.writeKeySwapPump.notify();

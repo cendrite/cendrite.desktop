@@ -15,6 +15,7 @@ import { GroupStrapHandler } from './Signal/Messaging/Handlers/GroupStrapHandler
 import { ChatMessageHandler } from './Signal/Messaging/Handlers/ChatMessageHandler.js';
 import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatusHandler.js';
 import { FriendRequestHandler } from './Signal/Messaging/Handlers/FriendRequestHandler.js';
+import { FriendAcceptHandler } from './Signal/Messaging/Handlers/FriendAcceptHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -106,6 +107,7 @@ const signalR = {
     chatMessageHandler: asClass(ChatMessageHandler, { lifetime: Lifetime.SINGLETON }),
     deliveryStatusHandler: asClass(DeliveryStatusHandler, { lifetime: Lifetime.SINGLETON }),
     friendRequestHandler: asClass(FriendRequestHandler, { lifetime: Lifetime.SINGLETON }),
+    friendAcceptHandler: asClass(FriendAcceptHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {
