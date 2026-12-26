@@ -1,15 +1,21 @@
+import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { SendFriendRequestCommand } from '#shared/Friends/SendFriendRequest';
+import { IPump } from '#electron/Application/Contracts/Services/IPump';
+import { IEventRepository } from '#electron/Application/Contracts/Providers/IEventRepository';
+import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
+import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
-import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
 import { AddOutgoingRequestOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
-import { FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
+import { FriendRequestPayload, StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
 
 export class SendFriendRequestCommandHandler implements Handler<SendFriendRequestCommand> {
     constructor(
         private readonly accountStoreService: IAccountStoreService,
-        private readonly friendService: IFriendService,
+        private readonly eventRepository: IEventRepository,
+        private readonly userRepository: IUserRepository,
+        private readonly friendPayloadPump: IPump,
     ) { }
 
     public async handle(cmd: SendFriendRequestCommand): Promise<Result> {
@@ -17,14 +23,13 @@ export class SendFriendRequestCommandHandler implements Handler<SendFriendReques
         if (!store.success) return Result.fail(store.errorMessage);
         if (store.data.friends[cmd.friendTag] || store.data.outgoingRequests[cmd.friendTag]) return Result.success();
 
-        const sent = await this.friendService.sendToUser(cmd.friendTag, new FriendRequestPayload(store.data.profileKey));
-        if (!sent.success) return Result.fail(sent.errorMessage);
-
         const recorded = await this.accountStoreService.applyOperations([new AddOutgoingRequestOperation(cmd.friendTag)]);
         if (!recorded.success) return Result.fail(recorded.errorMessage);
 
-        const notified = await this.friendService.notifyOwnDevices();
-        if (!notified.success) return Result.fail(notified.errorMessage);
+        await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), cmd.friendTag, new FriendRequestPayload(store.data.profileKey), new Date()));
+        const { userTag } = await this.userRepository.get(true);
+        await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), userTag, new StoreChangedPayload(), new Date()));
+        this.friendPayloadPump.notify();
 
         return Result.success();
     }

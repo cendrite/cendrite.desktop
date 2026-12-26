@@ -23,6 +23,7 @@ import { RemoveAvatarCommandHandler } from './Features/User/Commands/RemoveAvata
 import { SendFriendRequestCommandHandler } from './Features/Friends/Commands/SendFriendRequestCommandHandler.js';
 import { DeclineFriendRequestCommandHandler } from './Features/Friends/Commands/DeclineFriendRequestCommandHandler.js';
 import { CancelFriendRequestCommandHandler } from './Features/Friends/Commands/CancelFriendRequestCommandHandler.js';
+import { SendFriendPayloadCommandHandler } from './Features/Friends/Commands/SendFriendPayloadCommandHandler.js';
 import { BlockUserCommandHandler } from './Features/Friends/Commands/BlockUserCommandHandler.js';
 import { UnblockUserCommandHandler } from './Features/Friends/Commands/UnblockUserCommandHandler.js';
 import { GetBlockedUsersQueryHandler } from './Features/Friends/Queries/GetBlockedUsersQueryHandler.js';
@@ -70,7 +71,6 @@ import { DeviceSessionService } from './Services/Device/DeviceSessionService.js'
 import { AccountStoreService } from './Services/AccountStore/AccountStoreService.js';
 import { ProfileService } from './Services/Profile/ProfileService.js';
 import { FriendService } from './Services/Friend/FriendService.js';
-import { FriendListService } from './Services/Friend/FriendListService.js';
 
 const services = {
     logoutManager: asValue(LogoutManager.getInstance()),
@@ -80,7 +80,6 @@ const services = {
     accountStoreService: asClass(AccountStoreService, { lifetime: Lifetime.SINGLETON }),
     profileService: asClass(ProfileService, { lifetime: Lifetime.SINGLETON }),
     friendService: asClass(FriendService, { lifetime: Lifetime.SINGLETON }),
-    friendListService: asClass(FriendListService, { lifetime: Lifetime.SINGLETON }),
 };
 
 const authenticationHandlers = {
@@ -145,6 +144,7 @@ const friendHandlers = {
     sendFriendRequestCommandHandler: asClass(SendFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     declineFriendRequestCommandHandler: asClass(DeclineFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
     cancelFriendRequestCommandHandler: asClass(CancelFriendRequestCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    sendFriendPayloadCommandHandler: asClass(SendFriendPayloadCommandHandler, { lifetime: Lifetime.SINGLETON }),
     blockUserCommandHandler: asClass(BlockUserCommandHandler, { lifetime: Lifetime.SINGLETON }),
     unblockUserCommandHandler: asClass(UnblockUserCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getBlockedUsersQueryHandler: asClass(GetBlockedUsersQueryHandler, { lifetime: Lifetime.SINGLETON }),

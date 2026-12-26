@@ -12,7 +12,7 @@ function setup(options: { senderTag?: string } = {}) {
     const userRepository = { get: async () => ({ userTag: 'alice' }) };
     const friendRepository = { getAll: vi.fn(async () => [{ id: 'bob' }]) };
     const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: { carol: { addedAt: 1, profileKey: 'carol-key' } } })) };
-    const friendListService = { showFriend: vi.fn(async () => Result.success({})), announceRemoved: vi.fn() };
+    const friendService = { showFriend: vi.fn(async () => Result.success({})), announceRemoved: vi.fn() };
     const send = vi.fn();
 
     const sut = new StoreChangedHandler(
@@ -22,21 +22,21 @@ function setup(options: { senderTag?: string } = {}) {
         userRepository as never,
         friendRepository as never,
         accountStoreService as never,
-        friendListService as never,
+        friendService as never,
         { isDestroyed: () => false, webContents: { send } } as never,
     );
 
-    return { sut, accountStoreService, friendListService, send };
+    return { sut, accountStoreService, friendService, send };
 }
 
 describe('another of the account devices changed the store', () => {
     test('shows new friends, removes gone ones and reloads the requests', async () => {
-        const { sut, friendListService, send } = setup();
+        const { sut, friendService, send } = setup();
 
         await sut.handlePayload('alice-phone', new StoreChangedPayload());
 
-        expect(friendListService.showFriend).toHaveBeenCalledWith('carol', 'carol-key', ['carol-laptop']);
-        expect(friendListService.announceRemoved).toHaveBeenCalledWith('bob');
+        expect(friendService.showFriend).toHaveBeenCalledWith('carol', 'carol-key', ['carol-laptop']);
+        expect(friendService.announceRemoved).toHaveBeenCalledWith('bob');
         expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'friendRequestsChanged' });
     });
 

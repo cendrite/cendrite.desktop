@@ -19,6 +19,7 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         private readonly signalManager: ISignalManager,
         private readonly messagePump: IPump,
         private readonly deliveryStatusUpdatePump: IPump,
+        private readonly friendPayloadPump: IPump,
         private readonly preKeyPump: IPump,
         private readonly writeKeySwapPump: IPump,
         private readonly inboxPump: IPump,
@@ -68,6 +69,7 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         await this.signalManager.connect();
         this.messagePump.start();
         this.deliveryStatusUpdatePump.start();
+        this.friendPayloadPump.start();
         this.preKeyPump.start();
         this.writeKeySwapPump.start();
         this.inboxPump.start();

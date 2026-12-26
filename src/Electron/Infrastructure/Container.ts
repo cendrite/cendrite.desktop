@@ -55,6 +55,7 @@ import { SettingsRegistry } from './Services/SettingsRegistry.js';
 import { PendingFlowStore } from './Services/PendingFlowStore.js';
 import { MessagePump } from './Pumps/MessagePump.js';
 import { DeliveryStatusUpdatePump } from './Pumps/DeliveryUpdatePump.js';
+import { FriendPayloadPump } from './Pumps/FriendPayloadPump.js';
 import { PreKeyPump } from './Pumps/PreKeyPump.js';
 import { WriteKeySwapPump } from './Pumps/WriteKeySwapPump.js';
 import { InboxPump } from './Pumps/InboxPump.js';
@@ -147,6 +148,7 @@ const providers = {
 const jobs = {
     messagePump: asClass(MessagePump, { lifetime: Lifetime.SINGLETON }),
     deliveryStatusUpdatePump: asClass(DeliveryStatusUpdatePump, { lifetime: Lifetime.SINGLETON }),
+    friendPayloadPump: asClass(FriendPayloadPump, { lifetime: Lifetime.SINGLETON }),
     preKeyPump: asClass(PreKeyPump, { lifetime: Lifetime.SINGLETON }),
     writeKeySwapPump: asClass(WriteKeySwapPump, { lifetime: Lifetime.SINGLETON }),
     inboxPump: asClass(InboxPump, { lifetime: Lifetime.SINGLETON }),
