@@ -114,3 +114,13 @@ export class RemoveIncomingRequestOperation extends AccountStoreOperation {
         delete document.incomingRequests[this.tag];
     }
 }
+
+export class UnblockOperation extends AccountStoreOperation {
+    constructor(public readonly tag: string) {
+        super();
+    }
+
+    apply(document: AccountStoreDocument): void {
+        delete document.blocked[this.tag];
+    }
+}
