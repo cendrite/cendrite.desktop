@@ -17,11 +17,11 @@ import {
     AddOutgoingRequestOperation,
     BlockOperation,
     CancelOutgoingRequestOperation,
-    IgnoreRequestOperation,
+    RemoveIncomingRequestOperation,
     RemoveFriendOperation,
     UnblockOperation,
 } from '#electron/Domain/AccountStore/AccountStoreOperation';
-import { FriendAcceptPayload, FriendCancelPayload, FriendRemovePayload, FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
+import { FriendAcceptPayload, FriendCancelPayload, FriendDeclinePayload, FriendRemovePayload, FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 
@@ -117,15 +117,25 @@ describe('friend commands write the store, then queue their payloads', () => {
         expect(order).toEqual(['store', 'queue', 'own']);
     });
 
-    test('declining is silent, only the other devices are told', async () => {
+    test('declining removes the request, then tells the requester and the other devices', async () => {
+        const { accountStoreService, order, queued, deps } = setup({ incomingRequests: { [TAG]: { receivedAt: 1, profileKey: 'bob-key' } } });
+        const sut = new DeclineFriendRequestCommandHandler(accountStoreService as never, ...deps);
+
+        await sut.handle(new DeclineFriendRequestCommand(TAG));
+
+        expect(accountStoreService.applyOperations).toHaveBeenCalledWith([new RemoveIncomingRequestOperation(TAG)]);
+        expect(queued).toContainEqual(expect.objectContaining({ recipientTag: TAG, payload: expect.any(FriendDeclinePayload) }));
+        expect(order).toEqual(['store', 'queue', 'own']);
+    });
+
+    test('declining a request that is gone does nothing', async () => {
         const { accountStoreService, queued, deps } = setup();
         const sut = new DeclineFriendRequestCommandHandler(accountStoreService as never, ...deps);
 
         await sut.handle(new DeclineFriendRequestCommand(TAG));
 
-        expect(accountStoreService.applyOperations).toHaveBeenCalledWith([new IgnoreRequestOperation(TAG, expect.any(Number))]);
-        expect(queued.filter((event) => event.recipientTag === TAG)).toEqual([]);
-        expect(queued.filter((event) => event.recipientTag === 'alice')).toHaveLength(1);
+        expect(accountStoreService.applyOperations).not.toHaveBeenCalled();
+        expect(queued).toEqual([]);
     });
 
     test('cancelling removes the request, then queues the cancel', async () => {
