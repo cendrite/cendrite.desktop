@@ -5,6 +5,11 @@ import VoiceCallButton from '@/React/Common/Components/CommunicationButtons/Voic
 import VideoCallButton from '@/React/Common/Components/CommunicationButtons/VideoCallButton.tsx';
 import { Contact } from '@/React/Models/Contact.ts';
 import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
+import { BlockUserCommand } from '@/Shared/Friends/BlockUser.ts';
+import { useContacts } from '@/React/Context/Contacts/ContactContext.tsx';
+import { ContactActionType } from '@/React/Context/Contacts/ContactReducer.ts';
+import { useHomePage } from '@/React/Context/HomePage/HomePageContext.tsx';
+import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts';
 import { BellSlashIcon, CaretLeftIcon, ClockIcon, PaintBrushIcon, PencilSimpleIcon, ProhibitIcon } from '@phosphor-icons/react';
 
 interface ContactPageProps {
@@ -15,6 +20,8 @@ interface ContactPageProps {
 const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
     const [slideClass, setSlideClass] = useState('translate-x-full');
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const { contactDispatch } = useContacts();
+    const { homeDispatch } = useHomePage();
 
     useEffect(() => {
         setSlideClass('translate-x-0');
@@ -31,7 +38,16 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
         setIsDeleteModalOpen(true);
     };
 
-    const handleBlock = () => { };
+    const handleBlock = async () => {
+        const result = await window.electron.sendRequestAsync(new BlockUserCommand(contact.id));
+        if (!result.success) {
+            console.error('Failed to block user', result.errorMessage);
+            return;
+        }
+
+        contactDispatch({ type: ContactActionType.Remove, payload: { id: contact.id } });
+        homeDispatch({ type: HomePageActionType.Clear });
+    };
 
     return (
         <>
@@ -128,7 +144,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
                         <button
                             className="flex items-center mt-2 w-full  hover:bg-canvas-hover rounded-md p-4"
                             onClick={() => {
-                                handleBlock();
+                                void handleBlock();
                             }}
                         >
                             <ProhibitIcon className="w-5 h-5 text-danger-fg mr-2" />
