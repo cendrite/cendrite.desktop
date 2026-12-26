@@ -9,6 +9,7 @@ export enum PayloadType {
     GroupMessage = 4,
     FriendRequest = 5,
     FriendAccept = 6,
+    FriendCancel = 7,
 }
 
 export abstract class Payload {
@@ -98,6 +99,10 @@ export class FriendAcceptPayload extends Payload {
     constructor(public readonly profileKey: string) {
         super();
     }
+}
+
+export class FriendCancelPayload extends Payload {
+    type = PayloadType.FriendCancel;
 }
 
 export class MediaPointer {

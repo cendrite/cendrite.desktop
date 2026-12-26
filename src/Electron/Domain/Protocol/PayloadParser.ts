@@ -5,6 +5,7 @@ import {
     DeliveryStatusPayload,
     DirectMessagePayload,
     FriendAcceptPayload,
+    FriendCancelPayload,
     FriendRequestPayload,
     GroupMessagePayload,
     GroupStrapPayload,
@@ -36,6 +37,8 @@ export function parsePayload(json: string): Payload | null {
             return parseFriendRequest(value);
         case PayloadType.FriendAccept:
             return parseFriendAccept(value);
+        case PayloadType.FriendCancel:
+            return new FriendCancelPayload();
         default:
             return null;
     }

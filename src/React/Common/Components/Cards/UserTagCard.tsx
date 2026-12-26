@@ -9,6 +9,7 @@ import { useUser } from '@/React/Context/User/UserContext.tsx';
 import Avatar from '../Avatar/Avatar.tsx';
 import { SendFriendRequestCommand } from '@/Shared/Friends/SendFriendRequest.ts';
 import { DeclineFriendRequestCommand } from '@/Shared/Friends/DeclineFriendRequest.ts';
+import { CancelFriendRequestCommand } from '@/Shared/Friends/CancelFriendRequest.ts';
 import { AcceptFriendRequestCommand } from '@/Shared/Friends/AcceptFriendRequest.ts';
 import { Contact } from '@/React/Models/Contact.ts';
 import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
@@ -60,6 +61,19 @@ const UserTagCard: React.FC<UserTagCardProps> = ({ tag, friendshipStatus, friend
 
     const onDeclineFriendRequest = async () => {
         const result = await window.electron.sendRequestAsync(new DeclineFriendRequestCommand(tag));
+        if (result.success) {
+            setFriendAdded(false);
+            setCurrentFriendshipStatus(null);
+            setCurrentFriendshipDirection(FriendshipDirection.None);
+            setIsLoading(true);
+        }
+
+        await delay(750);
+        setIsLoading(false);
+    };
+
+    const onCancelFriendRequest = async () => {
+        const result = await window.electron.sendRequestAsync(new CancelFriendRequestCommand(tag));
         if (result.success) {
             setFriendAdded(false);
             setCurrentFriendshipStatus(null);
@@ -127,7 +141,7 @@ const UserTagCard: React.FC<UserTagCardProps> = ({ tag, friendshipStatus, friend
             return (
                 <ToolTip content="Cancel friend request">
                     <button
-                        onClick={onDeclineFriendRequest}
+                        onClick={onCancelFriendRequest}
                         className="p-2 bg-surface-hover hover:bg-overlay-hover rounded-full cursor-pointer transition-colors"
                     >
                         <XIcon className="h-3 w-3 text-fg" />
