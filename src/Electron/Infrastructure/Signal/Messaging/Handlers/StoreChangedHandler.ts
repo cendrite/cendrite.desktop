@@ -42,7 +42,7 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
             if (!chain.success) throw new Error(`Could not look up ${tag}: ${chain.errorMessage.message}`);
 
             const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
-            const shown = await this.friendService.showFriend(tag, entry.profileKey, connectionIds);
+            const shown = await this.friendService.syncFriend(tag, entry.profileKey, connectionIds);
             if (!shown.success) throw new Error(`Could not show ${tag} as a friend: ${shown.errorMessage.message}`);
         }
 

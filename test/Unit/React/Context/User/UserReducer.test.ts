@@ -36,34 +36,14 @@ describe('userReducer', () => {
         expect(state).toEqual({ ...user(), avatarKey: null });
     });
 
-    test('adding a connection id makes it recognised as the user\'s', () => {
+    test('setting connection ids replaces the user\'s other devices', () => {
         const state = userReducer(user(), {
-            type: UserActionType.AddConnectionId,
-            payload: { connectionId: 'conn-b' },
+            type: UserActionType.SetConnectionIds,
+            payload: { connectionIds: ['conn-b'] },
         });
 
-        expect(state?.externalConnectionIds).toEqual(['conn-a', 'conn-b']);
+        expect(state?.externalConnectionIds).toEqual(['conn-b']);
         expect(state?.IsUserConnectionId('conn-b')).toBe(true);
-    });
-
-    test('adding a connection id the user already has returns the same user', () => {
-        const before = user();
-
-        const state = userReducer(before, {
-            type: UserActionType.AddConnectionId,
-            payload: { connectionId: 'conn-a' },
-        });
-
-        expect(state).toBe(before);
-    });
-
-    test('removing a connection id makes it no longer recognised', () => {
-        const state = userReducer(user(), {
-            type: UserActionType.RemoveConnectionId,
-            payload: { connectionId: 'conn-a' },
-        });
-
-        expect(state?.externalConnectionIds).toEqual([]);
         expect(state?.IsUserConnectionId('conn-a')).toBe(false);
     });
 
@@ -76,7 +56,7 @@ describe('userReducer', () => {
     test('does not mutate the user it was given', () => {
         const before = user();
 
-        userReducer(before, { type: UserActionType.AddConnectionId, payload: { connectionId: 'conn-b' } });
+        userReducer(before, { type: UserActionType.SetConnectionIds, payload: { connectionIds: ['conn-b'] } });
 
         expect(before.externalConnectionIds).toEqual(['conn-a']);
     });
@@ -84,8 +64,7 @@ describe('userReducer', () => {
     test.each([
         ['update username', { type: UserActionType.UpdateUsername, payload: { username: 'x' } }],
         ['update avatar', { type: UserActionType.UpdateAvatar, payload: { AvatarKey: 'x' } }],
-        ['add connection id', { type: UserActionType.AddConnectionId, payload: { connectionId: 'x' } }],
-        ['remove connection id', { type: UserActionType.RemoveConnectionId, payload: { connectionId: 'x' } }],
+        ['set connection ids', { type: UserActionType.SetConnectionIds, payload: { connectionIds: ['x'] } }],
     ] as const)('%s with no user leaves the state null', (_, action) => {
         expect(userReducer(null, action)).toBeNull();
     });

@@ -23,7 +23,9 @@ declare global {
         | { kind: 'membershipWarning'; groupId: string; warning: MembershipWarning | null }
         | { kind: 'groupChanged'; groupId: string }
         | { kind: 'groupRemoved'; groupId: string }
-        | { kind: 'friendRequestsChanged' };
+        | { kind: 'friendRequestsChanged' }
+        | { kind: 'friendDevicesChanged'; tag: string; connectionIds: string[] }
+        | { kind: 'ownDevicesChanged'; connectionIds: string[] };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;

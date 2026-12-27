@@ -37,7 +37,7 @@ export const ContactProvider: React.FC<{ children: React.ReactNode }> = ({ child
         loadContacts();
     }, [loadContacts]);
 
-    useContactEvents(contacts, contactDispatch);
+    useContactEvents(contactDispatch);
 
     return <ContactContext.Provider value={{ contacts, contactDispatch }}>
         {children}

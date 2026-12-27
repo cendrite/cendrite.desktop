@@ -3,6 +3,7 @@ import { validate as isUuid } from 'uuid';
 import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString, Json, parseObject } from './LedgerOperationParser.js';
 import {
     DeliveryStatusPayload,
+    DevicesChangedPayload,
     DirectMessagePayload,
     FriendAcceptPayload,
     FriendCancelPayload,
@@ -48,6 +49,8 @@ export function parsePayload(json: string): Payload | null {
             return new StoreChangedPayload();
         case PayloadType.FriendDecline:
             return new FriendDeclinePayload();
+        case PayloadType.DevicesChanged:
+            return new DevicesChangedPayload();
         default:
             return null;
     }
