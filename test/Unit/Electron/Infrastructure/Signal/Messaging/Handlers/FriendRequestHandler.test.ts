@@ -15,14 +15,14 @@ function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({ incomingRequests })) };
     const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob' })) };
     const send = vi.fn();
-    const mainWindow = { isDestroyed: () => false, webContents: { send } };
+    const rendererEventDispatcher = { dispatch: send };
 
     const sut = new FriendRequestHandler(
         sessionManager as never,
         deviceVerifier as never,
         accountStoreService as never,
         profileService as never,
-        mainWindow as never,
+        rendererEventDispatcher as never,
     );
 
     return { sut, accountStoreService, send };

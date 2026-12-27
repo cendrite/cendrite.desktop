@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
@@ -8,6 +7,7 @@ import { IAccountStoreService } from '#electron/Application/Services/AccountStor
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
 import { StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload> {
     constructor(
@@ -18,7 +18,7 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
         private readonly friendRepository: IFriendRepository,
         private readonly accountStoreService: IAccountStoreService,
         private readonly friendService: IFriendService,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) { }
 
     public async handlePayload(senderId: string, _payload: StoreChangedPayload): Promise<PayloadOutcome> {
@@ -50,7 +50,7 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
             if (!store.data.friends[tag]) this.friendService.announceRemoved(tag);
         }
 
-        if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('eventMessage', { kind: 'friendRequestsChanged' });
+        this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'friendRequestsChanged' });
 
         return PayloadOutcome.Handled;
     }

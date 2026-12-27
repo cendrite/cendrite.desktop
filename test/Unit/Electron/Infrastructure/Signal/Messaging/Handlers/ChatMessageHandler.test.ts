@@ -56,7 +56,7 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
         mediaService as never,
         { getById: async () => null } as never,
         userRepository as never,
-        { webContents: { send: windowSend } } as never,
+        { dispatch: windowSend } as never,
         notificationService as never,
         groupRepository as never,
         ledgerSyncService as never,

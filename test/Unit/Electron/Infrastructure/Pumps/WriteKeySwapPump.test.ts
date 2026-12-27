@@ -78,7 +78,7 @@ function setup({ syncs, append = Result.success(), pending, lifecycle = GroupLif
         { get: async () => ({ userTag: TAG }) } as never,
         ledgerSyncService as never,
         ledgerWriter as never,
-        { isDestroyed: () => false, webContents: { send } } as never,
+        { dispatch: send } as never,
     );
 
     return { sut, keys, invite, ledgerWriter, groupKeyRepository, groupRepository, send };

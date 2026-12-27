@@ -114,7 +114,7 @@ function chatDependencies(chat: { members: { id?: string; userTag: string; privi
             deleteChat: vi.fn(async () => undefined),
         },
         { get: async () => ({ userTag: 'alice' }) },
-        { isDestroyed: () => false, webContents: { send } },
+        { dispatch: send },
         { delete: vi.fn(async () => undefined) },
         { deleteForGroup: vi.fn(async () => undefined) },
     ] as unknown as [IChatStore, IUserRepository, Electron.BrowserWindow, IMediaStore, IOutboxRepository];

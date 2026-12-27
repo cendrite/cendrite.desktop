@@ -1,5 +1,4 @@
 import { ITokenProvider } from '#electron/Application/Contracts/Providers/ITokenProvider';
-import { BrowserWindow } from 'electron';
 import { DEVICE_REVOKED_CODE, ITokenManager } from '#electron/Application/Contracts/Services/ITokenManager';
 import { INonceSigner } from '#electron/Application/Contracts/Services/INonceSigner';
 import {
@@ -10,6 +9,7 @@ import {
 import { IPrivateTokenRepository } from '#electron/Application/Contracts/Repositories/IPrivateTokenRepository';
 import { NonceSigner } from './NonceSigner.js';
 import { DeviceRevokedError } from '#electron/Application/Errors';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 const PRIVATE_TOKEN_WALLET_SIZE = 5;
 
@@ -30,20 +30,20 @@ export class TokenManager implements ITokenManager {
     private readonly nonceSigner: INonceSigner;
     private readonly blindTokenService: IBlindTokenService;
     private readonly privateTokenRepository: IPrivateTokenRepository;
-    private readonly mainWindow: BrowserWindow;
+    private readonly rendererEventDispatcher: IRendererEventDispatcher;
 
     public constructor(
         tokenProvider: ITokenProvider,
         nonceSigner: NonceSigner,
         blindTokenService: IBlindTokenService,
         privateTokenRepository: IPrivateTokenRepository,
-        mainWindow: BrowserWindow,
+        rendererEventDispatcher: IRendererEventDispatcher,
     ) {
         this.tokenProvider = tokenProvider;
         this.nonceSigner = nonceSigner;
         this.blindTokenService = blindTokenService;
         this.privateTokenRepository = privateTokenRepository;
-        this.mainWindow = mainWindow;
+        this.rendererEventDispatcher = rendererEventDispatcher;
         this.tokens = {
             jwt: null,
             expiresAt: null,
@@ -189,7 +189,7 @@ export class TokenManager implements ITokenManager {
                 if (error instanceof DeviceRevokedError) {
                     console.warn('Device has been revoked. Stopping token refresh.');
                     this.stopRefreshLoop = true;
-                    this.mainWindow.webContents.send('connectionState', 'revoked');
+                    this.rendererEventDispatcher.dispatch('connectionState', 'revoked');
                     return;
                 }
 

@@ -11,6 +11,7 @@ import { MembershipWarning } from '#shared/Enums/MembershipWarning';
 import { WriteKeyRegisteredOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { generateWriteKeyPair } from '../Crypto/LedgerCodec.js';
 import { Pump } from './Pump.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class WriteKeySwapPump extends Pump {
     constructor(
@@ -19,7 +20,7 @@ export class WriteKeySwapPump extends Pump {
         private readonly userRepository: IUserRepository,
         private readonly ledgerSyncService: ILedgerSyncService,
         private readonly ledgerWriter: ILedgerWriter,
-        private readonly mainWindow: Electron.BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) {
         super();
     }
@@ -121,7 +122,7 @@ export class WriteKeySwapPump extends Pump {
     }
 
     private sendEvent(event: EventMessage): void {
-        if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('eventMessage', event);
+        this.rendererEventDispatcher.dispatch('eventMessage', event);
     }
 
     private newPendingKey(groupId: string): PendingGroupWriteKey {

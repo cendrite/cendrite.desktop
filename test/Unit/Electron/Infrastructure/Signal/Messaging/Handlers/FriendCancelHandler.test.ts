@@ -18,7 +18,7 @@ function setup(received: boolean) {
         sessionManager as never,
         deviceVerifier as never,
         accountStoreService as never,
-        { isDestroyed: () => false, webContents: { send } } as never,
+        { dispatch: send } as never,
     );
 
     return { sut, accountStoreService, send };

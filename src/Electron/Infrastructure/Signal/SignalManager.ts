@@ -5,14 +5,14 @@ import { ChangeEventHubHandler } from './ChangeEvent/ChangeEventHubHandler.js';
 import { MessageHubHandler } from './Messaging/MessageHubHandler.js';
 import { TokenManager } from '../Services/TokenManager.js';
 import { ISignalManager } from '#electron/Application/Contracts/Services/ISignalManager';
-import { BrowserWindow } from 'electron';
 import { InfiniteRetryPolicy } from './RetryPolicy.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 const REVOKED_CLOSE_REASON = 'client.revoked';
 
 export class SignalManager implements ISignalManager {
     private readonly tokenManager: TokenManager;
-    private readonly mainWindow: BrowserWindow;
+    private readonly rendererEventDispatcher: IRendererEventDispatcher;
     private _connections: Map<HubKey, HubConnection> = new Map();
     private readonly _handlers: IHubHandler[];
 
@@ -20,11 +20,11 @@ export class SignalManager implements ISignalManager {
         tokenManager: TokenManager,
         messageHubHandler: MessageHubHandler,
         changeEventHubHandler: ChangeEventHubHandler,
-        mainWindow: BrowserWindow,
+        rendererEventDispatcher: IRendererEventDispatcher,
     ) {
         this.tokenManager = tokenManager;
         this._handlers = [changeEventHubHandler, messageHubHandler];
-        this.mainWindow = mainWindow;
+        this.rendererEventDispatcher = rendererEventDispatcher;
     }
 
     public async connect() {
@@ -39,10 +39,10 @@ export class SignalManager implements ISignalManager {
                 .withAutomaticReconnect(new InfiniteRetryPolicy(5000))
                 .build();
 
-            connection.onreconnecting(() => this.mainWindow.webContents.send('connectionState', 'connecting'));
-            connection.onreconnected(() => this.mainWindow.webContents.send('connectionState', 'connected'));
+            connection.onreconnecting(() => this.rendererEventDispatcher.dispatch('connectionState', 'connecting'));
+            connection.onreconnected(() => this.rendererEventDispatcher.dispatch('connectionState', 'connected'));
             connection.onclose((error) =>
-                this.mainWindow.webContents.send(
+                this.rendererEventDispatcher.dispatch(
                     'connectionState',
                     error?.message.includes(REVOKED_CLOSE_REASON) ? 'revoked' : 'disconnected',
                 ),
@@ -73,7 +73,7 @@ export class SignalManager implements ISignalManager {
         this._connections.forEach((c) => c.stop());
         this._connections.clear();
         this._handlers.forEach((r) => r.dispose());
-        this.mainWindow.webContents.send('connectionState', 'disconnected');
+        this.rendererEventDispatcher.dispatch('connectionState', 'disconnected');
     }
 
     public getConnection(hubPath: HubKey): HubConnection | undefined {

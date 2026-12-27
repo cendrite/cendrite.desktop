@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
@@ -11,6 +10,7 @@ import { IAccountStoreService } from '#electron/Application/Services/AccountStor
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { AddFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { FriendConnectionId } from '#electron/Domain/Entities/FriendConnectionId';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export interface IFriendService {
     addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
@@ -23,7 +23,7 @@ export class FriendService implements IFriendService {
         private readonly friendRepository: IFriendRepository,
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) { }
 
     public async addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
@@ -49,8 +49,6 @@ export class FriendService implements IFriendService {
     }
 
     public announceRemoved(tag: string): void {
-        if (this.mainWindow.isDestroyed()) return;
-
         const event: ChangeEvent<FriendDeletedEvent> = {
             id: uuid(),
             type: ChangeEventType.FriendRemoved,
@@ -59,12 +57,10 @@ export class FriendService implements IFriendService {
             occurredOn: new Date().toISOString(),
             data: { tag },
         };
-        this.mainWindow.webContents.send('changeEvent', event);
+        this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 
     private announceFriend(friend: FriendContract): void {
-        if (this.mainWindow.isDestroyed()) return;
-
         const event: ChangeEvent<FriendRequestAcceptedEvent> = {
             id: uuid(),
             type: ChangeEventType.FriendRequestAccepted,
@@ -73,6 +69,6 @@ export class FriendService implements IFriendService {
             occurredOn: new Date().toISOString(),
             data: { tag: friend.id, username: friend.username, displayName: null, avatarKey: friend.avatarKey, connectionIds: friend.connectionIds },
         };
-        this.mainWindow.webContents.send('changeEvent', event);
+        this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 }

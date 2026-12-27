@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import {
     CiphertextMessageType,
     ErrorCode,
@@ -18,6 +17,7 @@ import { SignalProtocolStore } from './SignalProtocolStore.js';
 import { mapToPreKeyBundle } from '../Mappers/KeyMapper.js';
 import { Payload } from '#electron/Domain/Protocol/Payload';
 import { DeviceGoneError, UntrustedDeviceError } from '#electron/Application/Errors';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 /**
  * Every client has exactly one device per connectionId, so the libsignal device id is fixed.
@@ -28,7 +28,7 @@ export class SessionManager implements ISessionManager {
     private readonly store: SignalProtocolStore;
     private readonly keyProvider: IKeyStoreProvider;
     private readonly deviceRepository: IDeviceRepository;
-    private readonly mainWindow: BrowserWindow;
+    private readonly rendererEventDispatcher: IRendererEventDispatcher;
 
     /**
      * Per-address operation chains. Ratchet state is read-modify-write through the async store,
@@ -40,12 +40,12 @@ export class SessionManager implements ISessionManager {
         signalProtocolStore: SignalProtocolStore,
         keyStoreProvider: IKeyStoreProvider,
         deviceRepository: IDeviceRepository,
-        mainWindow: BrowserWindow,
+        rendererEventDispatcher: IRendererEventDispatcher,
     ) {
         this.store = signalProtocolStore;
         this.keyProvider = keyStoreProvider;
         this.deviceRepository = deviceRepository;
-        this.mainWindow = mainWindow;
+        this.rendererEventDispatcher = rendererEventDispatcher;
     }
 
     private address(connectionId: string): ProtocolAddress {
@@ -192,9 +192,7 @@ export class SessionManager implements ISessionManager {
             if (!(error instanceof LibSignalErrorBase) || !error.is(ErrorCode.UntrustedIdentity)) throw error;
 
             await this.store.markUntrusted(address);
-            if (!this.mainWindow.isDestroyed()) {
-                this.mainWindow.webContents.send('eventMessage', { kind: 'untrustedDevice', connectionId });
-            }
+            this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'untrustedDevice', connectionId });
             throw new UntrustedDeviceError(connectionId);
         }
     }

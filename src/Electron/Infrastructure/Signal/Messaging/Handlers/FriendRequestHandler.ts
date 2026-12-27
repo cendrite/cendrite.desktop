@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { v4 as uuid } from 'uuid';
 import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
@@ -10,6 +9,7 @@ import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendRequestEvent } from '#shared/Events/EventData';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayload> {
     constructor(
@@ -17,7 +17,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
         private readonly deviceVerifier: IDeviceVerifier,
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendRequestPayload): Promise<PayloadOutcome> {
@@ -40,8 +40,6 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
     }
 
     private announceRequest(tag: string, name: string): void {
-        if (this.mainWindow.isDestroyed()) return;
-
         const event: ChangeEvent<FriendRequestEvent> = {
             id: uuid(),
             type: ChangeEventType.FriendRequest,
@@ -50,6 +48,6 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
             occurredOn: new Date().toISOString(),
             data: { tag, username: name, displayName: null, avatarKey: null },
         };
-        this.mainWindow.webContents.send('changeEvent', event);
+        this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 }

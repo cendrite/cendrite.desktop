@@ -68,6 +68,7 @@ import { TOKEN_ISSUER_PUBLIC_KEY } from './Clients/Base/TokenIssuer.js';
 import { KLIPY_API_KEY } from './Clients/Base/KlipyKey.js';
 import { KlipyClient } from './Clients/KlipyClient.js';
 import { NotificationService } from './Services/NotificationService.js';
+import { RendererEventDispatcher } from './Services/RendererEventDispatcher.js';
 
 const services = {
     tokenManager: asClass(TokenManager, { lifetime: Lifetime.SINGLETON }),
@@ -82,6 +83,7 @@ const services = {
     pendingFlowStore: asClass(PendingFlowStore, { lifetime: Lifetime.SINGLETON }),
     blindTokenService: asClass(BlindTokenService, { lifetime: Lifetime.SINGLETON }),
     notificationService: asClass(NotificationService, { lifetime: Lifetime.SINGLETON }),
+    rendererEventDispatcher: asClass(RendererEventDispatcher, { lifetime: Lifetime.SINGLETON }),
     tokenIssuerKeyProvider: asFunction((tokenIssuerApiClient: ApiClient) =>
         app.isPackaged ? new PinnedTokenIssuerKey(TOKEN_ISSUER_PUBLIC_KEY) : new FetchedTokenIssuerKey(tokenIssuerApiClient),
     ).singleton(),

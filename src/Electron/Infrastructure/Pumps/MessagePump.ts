@@ -11,6 +11,7 @@ import { MessageSentEvent } from '#electron/Domain/Events/MessageSentEvent';
 import { IOutboxRepository } from '../Interfaces/IOutboxRepository.js';
 import { SignalManager } from '../Signal/SignalManager.js';
 import { Pump } from './Pump.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 const GROUP_CHANGE_RETRY_MS = 5_000;
 const MAX_PENDING_GROUP_CHANGES = 200;
@@ -22,7 +23,7 @@ export class MessagePump extends Pump {
         private readonly chatStore: IChatStore,
         private readonly eventRepository: IOutboxRepository,
         private readonly mediator: Mediator,
-        private readonly mainWindow: Electron.BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
         private readonly signalManager: SignalManager,
         private readonly groupRepository: IGroupRepository,
         private readonly groupService: IGroupService,
@@ -97,7 +98,7 @@ export class MessagePump extends Pump {
             await this.eventRepository.deleteEvent(msgEvent.id);
         }
 
-        this.mainWindow.webContents.send('eventMessage', {
+        this.rendererEventDispatcher.dispatch('eventMessage', {
             kind: 'deliveryStatus',
             chatId: pendingMessage.chatId,
             messageIds: [pendingMessage.id],
