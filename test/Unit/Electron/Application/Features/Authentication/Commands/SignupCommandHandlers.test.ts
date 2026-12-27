@@ -33,7 +33,7 @@ function setup() {
 
     const begin = new BeginSignupCommandHandler(store);
     const keyGenerator = { generateIdentity: vi.fn(() => ({ publicKey: Buffer.from([5, ...new Array(32).fill(7)]).toString('base64'), privateKey: 'signal-private' })) };
-    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, new AccountStoreService(), { save: vi.fn(async () => undefined) } as never);
+    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, new AccountStoreService());
 
     return { store, provider, session, begin, complete };
 }
@@ -112,6 +112,7 @@ describe('signup', () => {
         expect(startedDevice.id).toBe('device-1');
         expect(startedDevice.publicKey).toBe(request.devicePublicKey);
         expect((session.start.mock.calls[0] as unknown[])[2]).toEqual({ publicKey: request.signalIdentityKey, privateKey: 'signal-private' });
+        expect((session.start.mock.calls[0] as unknown[])[3]).toMatchObject({ id: request.userId });
         expect(store.get('signup')).toBeNull();
     });
 

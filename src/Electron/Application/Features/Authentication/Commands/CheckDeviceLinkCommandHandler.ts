@@ -14,7 +14,6 @@ import { IDeviceSessionService } from '#electron/Application/Services/Device/Dev
 import { CheckDeviceLinkCommand, DeviceLinkProgress } from '#shared/Devices/CheckDeviceLink';
 import { Device } from '#electron/Domain/Entities/Device';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
-import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { openStoreKeysFromLink } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
 export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCommand, DeviceLinkProgress> {
@@ -22,7 +21,6 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
         private readonly deviceProvider: IDeviceProvider,
         private readonly pendingFlowStore: IPendingFlowStore,
         private readonly deviceSessionService: IDeviceSessionService,
-        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly accountStoreService: IAccountStoreService,
         private readonly eventRepository: IEventRepository,
         private readonly userRepository: IUserRepository,
@@ -48,12 +46,9 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
                     userId,
                     new Device(deviceId, deviceConnectionId, pending.devicePrivateKey, pending.devicePublicKey),
                     pending.signalIdentity,
-                );
-                if (!session.success) return session;
-
-                await this.accountStoreStateRepository.save(
                     new AccountStoreState(userId, storeKeys.dataKey.toString('base64'), storeKeys.recoveryPublicKey.toString('base64'), 0, null),
                 );
+                if (!session.success) return session;
 
                 const store = await this.accountStoreService.syncStore();
                 if (!store.success) return Result.fail<DeviceLinkProgress>(store.errorMessage);

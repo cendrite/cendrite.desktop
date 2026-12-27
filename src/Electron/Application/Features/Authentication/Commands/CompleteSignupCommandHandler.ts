@@ -1,5 +1,4 @@
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
-import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
@@ -27,7 +26,6 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         private readonly deviceSessionService: IDeviceSessionService,
         private readonly keyGenerator: IKeyGenerator,
         private readonly accountStoreService: IAccountStoreService,
-        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
     ) { }
 
     public async handle(cmd: CompleteSignupCommand): Promise<Result<UserContract>> {
@@ -47,10 +45,9 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         }
 
         const { userId, deviceId, connectionId, devicePrivateKey, devicePublicKey, signalIdentity, accountStoreState } = pending.registration;
-        const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity);
+        const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity, accountStoreState);
 
         if (result.success) {
-            await this.accountStoreStateRepository.save(accountStoreState);
             this.pendingFlowStore.clear('signup');
         }
 

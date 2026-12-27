@@ -40,7 +40,6 @@ function setup() {
         new NonceSigner(null as never),
         session as never,
         keyGenerator as never,
-        { save: vi.fn(async () => undefined) } as never,
         accountStoreService as never,
         eventRepository as never,
         userRepository as never,
@@ -102,6 +101,7 @@ describe('recover account', () => {
         expect(startedDevice.id).toBe('device-2');
         expect(startedDevice.publicKey).toBe(request.devicePublicKey);
         expect((session.start.mock.calls[0] as unknown[])[2]).toEqual({ publicKey: request.signalIdentityKey, privateKey: 'signal-private' });
+        expect((session.start.mock.calls[0] as unknown[])[3]).toMatchObject({ id: userId, dataKey: dataKey.toString('base64'), version: 1 });
     });
 
     test('turns a server rejection into a friendly message without starting a session', async () => {

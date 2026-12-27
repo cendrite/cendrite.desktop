@@ -17,7 +17,6 @@ import { INonceSigner } from '#electron/Application/Contracts/Services/INonceSig
 import { IKeyGenerator } from '#electron/Application/Contracts/Services/IKeyGenerator';
 import { IDeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
 import { currentDeviceInfo } from '#electron/Application/Services/Device/DeviceInfo';
-import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 import { decryptStore, deriveStoreRecoveryKey, hashStoreDocument, openDataKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 import {
@@ -35,7 +34,6 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
         private readonly nonceSigner: INonceSigner,
         private readonly deviceSessionService: IDeviceSessionService,
         private readonly keyGenerator: IKeyGenerator,
-        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly accountStoreService: IAccountStoreService,
         private readonly eventRepository: IEventRepository,
         private readonly userRepository: IUserRepository,
@@ -92,12 +90,9 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
                 userId,
                 new Device(deviceId, deviceConnectionId, deviceKeys.privateKey, deviceKeys.publicKey),
                 signalIdentity,
-            );
-            if (!session.success) return session;
-
-            await this.accountStoreStateRepository.save(
                 new AccountStoreState(userId, dataKey.toString('base64'), Buffer.from(storeRecoveryKey.publicKey).toString('base64'), storeVersion, hashStoreDocument(document)),
             );
+            if (!session.success) return session;
 
             const store = await this.accountStoreService.syncStore();
             if (!store.success) return Result.fail<UserContract>(store.errorMessage);
