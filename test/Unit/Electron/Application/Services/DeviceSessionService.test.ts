@@ -2,14 +2,23 @@ import { describe, expect, test, vi } from 'vitest';
 import { DeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
 import { Device } from '#electron/Domain/Entities/Device';
 import { Result } from '#shared/Result/Result';
+import { ErrorMessage } from '#shared/Result/ErrorMessage';
 
-const profile = {
-    id: 'user-1',
-    username: 'alice',
-    userTag: 'alice#1',
-    avatarKey: null,
-    displayName: null,
-    connectionIds: ['conn-1', 'conn-2'],
+const chainDevice = (connectionId: string, removed: boolean) => ({
+    id: `device-${connectionId}`,
+    connectionId,
+    publicKey: 'public',
+    signalIdentityKey: 'signal',
+    approvedBy: null,
+    approvalSignature: null,
+    removed,
+});
+
+const chain = {
+    userTag: '123456789012',
+    accountPublicKey: 'account-public',
+    devices: [chainDevice('conn-1', false), chainDevice('conn-2', false), chainDevice('conn-3', true)],
+    rotations: [],
 };
 
 function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
@@ -22,7 +31,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
             delete: track('user.delete'),
             create: vi.fn(async (user: unknown) => { calls.push('user.create'); return user; }),
         },
-        userProvider: { getUserProfile: track('profile', Result.success(profile)) },
+        deviceProvider: { getDeviceChain: track('chain', Result.success(chain)) },
         tokenManager: { init: vi.fn(overrides.tokenInit ?? (async () => { calls.push('token.init'); })), disableAndClear: vi.fn() },
         keyGenerator: { generateKeyBundle: track('keys') },
         signalManager: { connect: track('signal.connect'), disconnect: track('signal.disconnect') },
@@ -38,7 +47,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
     const sut = new DeviceSessionService(
         deps.deviceRepository as never,
         deps.userRepository as never,
-        deps.userProvider as never,
+        deps.deviceProvider as never,
         deps.tokenManager as never,
         deps.keyGenerator as never,
         deps.signalManager as never,
@@ -71,7 +80,10 @@ describe('device session', () => {
         expect(deps.purgeLocalDataService.purgeLocalData).not.toHaveBeenCalled();
         if (result.success) {
             expect(result.data.deviceId).toBe('device-1');
-            expect(result.data.externalConnectionIds).toEqual(['conn-1', 'conn-2']);
+            expect(result.data.username).toBe('123456789012');
+            expect(result.data.tag).toBe('123456789012');
+            expect(result.data.avatarKey).toBeNull();
+            expect(result.data.externalConnectionIds).toEqual(['conn-2']);
         }
     });
 
@@ -87,9 +99,9 @@ describe('device session', () => {
         expect(deps.messagePump.start).not.toHaveBeenCalled();
     });
 
-    test('rolls back when the profile cannot be fetched', async () => {
+    test('rolls back when the device chain cannot be fetched', async () => {
         const { sut, deps } = setup();
-        deps.userProvider.getUserProfile = vi.fn(async () => Result.success(undefined)) as never;
+        deps.deviceProvider.getDeviceChain = vi.fn(async () => Result.fail(new ErrorMessage('ApiError', 'down'))) as never;
 
         const result = await sut.start('user-1', device(), identity);
 
@@ -103,14 +115,14 @@ describe('device session', () => {
         await sut.start('user-1', device(), identity);
 
         expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('signal.connect'));
-        expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('profile'));
+        expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('chain'));
         expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('user.create'));
         expect(deps.keyGenerator.generateKeyBundle).toHaveBeenCalledWith('conn-1', identity);
     });
 
     test('a failed setup publishes no key bundle, so a retry is the first key for the device', async () => {
         const { sut, deps } = setup();
-        deps.userProvider.getUserProfile = vi.fn(async () => Result.success(undefined)) as never;
+        deps.deviceProvider.getDeviceChain = vi.fn(async () => Result.fail(new ErrorMessage('ApiError', 'down'))) as never;
 
         await sut.start('user-1', device(), identity);
 

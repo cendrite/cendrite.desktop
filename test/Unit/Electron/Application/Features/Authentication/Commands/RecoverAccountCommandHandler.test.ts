@@ -35,6 +35,7 @@ function setup() {
     const userRepository = { get: async () => ({ userTag: 'alice' }) };
     const friendPayloadPump = { notify: vi.fn() };
     const friendService = { syncFriends: vi.fn(async () => Result.success()) };
+    const profileService = { refreshProfile: vi.fn(async () => Result.success({ name: 'Alice' })) };
     const sut = new RecoverAccountCommandHandler(
         provider as never,
         new NonceSigner(null as never),
@@ -46,8 +47,9 @@ function setup() {
         userRepository as never,
         friendPayloadPump as never,
         friendService as never,
+        profileService as never,
     );
-    return { sut, provider, session, eventRepository, friendService };
+    return { sut, provider, session, eventRepository, friendService, profileService };
 }
 
 describe('recover account', () => {
@@ -124,6 +126,15 @@ describe('recover account', () => {
         expect(result.success).toBe(false);
         if (!result.success) expect(result.errorMessage.code).toBe('TooManyRequests');
         expect(provider.recover).not.toHaveBeenCalled();
+    });
+
+    test('returns the name from the profile', async () => {
+        const { sut, profileService } = setup();
+
+        const result = await sut.handle(new RecoverAccountCommand(phrase));
+
+        expect(profileService.refreshProfile).toHaveBeenCalledOnce();
+        expect(result.success && result.data.username).toBe('Alice');
     });
 
     test('fills in the friends on the new device, then tells them and the other devices about it', async () => {

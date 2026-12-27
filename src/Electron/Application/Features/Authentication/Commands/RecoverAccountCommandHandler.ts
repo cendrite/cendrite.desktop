@@ -6,6 +6,7 @@ import { IAccountStoreService } from '#electron/Application/Services/AccountStor
 import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
 import { DevicesChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
@@ -41,6 +42,7 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
         private readonly userRepository: IUserRepository,
         private readonly friendPayloadPump: IPump,
         private readonly friendService: IFriendService,
+        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(cmd: RecoverAccountCommand): Promise<Result<UserContract>> {
@@ -98,6 +100,10 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
             await this.accountStoreStateRepository.save(
                 new AccountStoreState(userId, dataKey.toString('base64'), Buffer.from(storeRecoveryKey.publicKey).toString('base64'), storeVersion, hashStoreDocument(document)),
             );
+
+            const profile = await this.profileService.refreshProfile();
+            if (!profile.success) return Result.fail<UserContract>(profile.errorMessage);
+            session.data.username = profile.data.name;
 
             const store = await this.accountStoreService.syncStore();
             if (!store.success) return Result.fail<UserContract>(store.errorMessage);

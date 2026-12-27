@@ -14,6 +14,7 @@ import { IPendingFlowStore, SignupRegistration } from '#electron/Application/Con
 import { deriveAccountKey, signDeviceApproval, signSignupChallenge } from '#electron/Infrastructure/Crypto/AccountKey';
 import { solveProofOfWork } from '#electron/Infrastructure/Crypto/ProofOfWork';
 import { IDeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { currentDeviceInfo } from '#electron/Application/Services/Device/DeviceInfo';
 import { confirmationsMatch } from '#electron/Application/Services/RecoveryPhrase/PhraseConfirmation';
 
@@ -28,6 +29,7 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         private readonly keyGenerator: IKeyGenerator,
         private readonly accountStoreService: IAccountStoreService,
         private readonly accountStoreStateRepository: IAccountStoreStateRepository,
+        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(cmd: CompleteSignupCommand): Promise<Result<UserContract>> {
@@ -49,11 +51,15 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         const { userId, deviceId, connectionId, devicePrivateKey, devicePublicKey, signalIdentity, accountStoreState } = pending.registration;
         const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity);
 
-        if (result.success) {
-            await this.accountStoreStateRepository.save(accountStoreState);
-            this.pendingFlowStore.clear('signup');
-        }
+        if (!result.success) return result;
 
+        await this.accountStoreStateRepository.save(accountStoreState);
+
+        const profile = await this.profileService.refreshProfile();
+        if (!profile.success) return Result.fail<UserContract>(profile.errorMessage);
+
+        this.pendingFlowStore.clear('signup');
+        result.data.username = profile.data.name;
         return result;
     }
 

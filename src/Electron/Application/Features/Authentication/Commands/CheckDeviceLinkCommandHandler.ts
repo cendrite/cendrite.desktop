@@ -6,6 +6,7 @@ import { IAccountStoreService } from '#electron/Application/Services/AccountStor
 import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
 import { DevicesChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { Result } from '#shared/Result/Result';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
@@ -28,6 +29,7 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
         private readonly userRepository: IUserRepository,
         private readonly friendPayloadPump: IPump,
         private readonly friendService: IFriendService,
+        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(_cmd: CheckDeviceLinkCommand): Promise<Result<DeviceLinkProgress>> {
@@ -54,6 +56,10 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
                 await this.accountStoreStateRepository.save(
                     new AccountStoreState(userId, storeKeys.dataKey.toString('base64'), storeKeys.recoveryPublicKey.toString('base64'), 0, null),
                 );
+
+                const profile = await this.profileService.refreshProfile();
+                if (!profile.success) return Result.fail<DeviceLinkProgress>(profile.errorMessage);
+                session.data.username = profile.data.name;
 
                 const store = await this.accountStoreService.syncStore();
                 if (!store.success) return Result.fail<DeviceLinkProgress>(store.errorMessage);

@@ -6,7 +6,7 @@ import { User } from '#electron/Domain/Aggregates/User';
 import { UserConnectionId } from '#electron/Domain/Entities/UserConnectionId';
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
-import { IUserProvider } from '#electron/Application/Contracts/Providers/IUserProvider';
+import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { ITokenManager } from '#electron/Application/Contracts/Services/ITokenManager';
 import { IKeyGenerator, SignalIdentity } from '#electron/Application/Contracts/Services/IKeyGenerator';
 import { ISignalManager } from '#electron/Application/Contracts/Services/ISignalManager';
@@ -21,7 +21,7 @@ export class DeviceSessionService implements IDeviceSessionService {
     constructor(
         private readonly deviceRepository: IDeviceRepository,
         private readonly userRepository: IUserRepository,
-        private readonly userProvider: IUserProvider,
+        private readonly deviceProvider: IDeviceProvider,
         private readonly tokenManager: ITokenManager,
         private readonly keyGenerator: IKeyGenerator,
         private readonly signalManager: ISignalManager,
@@ -52,18 +52,15 @@ export class DeviceSessionService implements IDeviceSessionService {
         await this.tokenManager.init(userId, device.id);
         await this.signalManager.connect();
 
-        const profile = await this.userProvider.getUserProfile({ exclusiveConnectionId: device.connectionId });
-        if (!profile.success || !profile.data) {
-            throw new Error('Failed to retrieve the user profile');
+        const chain = await this.deviceProvider.getDeviceChain(device.connectionId);
+        if (!chain.success) {
+            throw new Error('Failed to retrieve the device chain');
         }
 
-        const user = new User(
-            profile.data.id,
-            profile.data.username,
-            profile.data.userTag,
-            profile.data.avatarKey,
-        );
-        user.connectionIds = profile.data.connectionIds.map((connectionId) => new UserConnectionId(connectionId, user));
+        const user = new User(userId, chain.data.userTag, chain.data.userTag, null);
+        user.connectionIds = chain.data.devices
+            .filter((chainDevice) => !chainDevice.removed && chainDevice.connectionId !== device.connectionId)
+            .map((chainDevice) => new UserConnectionId(chainDevice.connectionId, user));
 
         const savedUser = await this.userRepository.create(user);
 

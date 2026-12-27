@@ -33,9 +33,10 @@ function setup() {
 
     const begin = new BeginSignupCommandHandler(store);
     const keyGenerator = { generateIdentity: vi.fn(() => ({ publicKey: Buffer.from([5, ...new Array(32).fill(7)]).toString('base64'), privateKey: 'signal-private' })) };
-    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, new AccountStoreService(), { save: vi.fn(async () => undefined) } as never);
+    const profileService = { refreshProfile: vi.fn(async () => Result.success({ name: 'Alice' })) };
+    const complete = new CompleteSignupCommandHandler(store, provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, new AccountStoreService(), { save: vi.fn(async () => undefined) } as never, profileService as never);
 
-    return { store, provider, session, begin, complete };
+    return { store, provider, session, profileService, begin, complete };
 }
 
 async function beginAndAnswer(begin: BeginSignupCommandHandler) {
@@ -113,6 +114,32 @@ describe('signup', () => {
         expect(startedDevice.publicKey).toBe(request.devicePublicKey);
         expect((session.start.mock.calls[0] as unknown[])[2]).toEqual({ publicKey: request.signalIdentityKey, privateKey: 'signal-private' });
         expect(store.get('signup')).toBeNull();
+    });
+
+    test('complete returns the name from the profile', async () => {
+        const { begin, complete, profileService } = setup();
+        const { answers } = await beginAndAnswer(begin);
+
+        const result = await complete.handle(new CompleteSignupCommand('alice', answers));
+
+        expect(profileService.refreshProfile).toHaveBeenCalledOnce();
+        expect(result.success && result.data.username).toBe('Alice');
+    });
+
+    test('a failed profile refresh keeps the signup so a retry does not sign up again', async () => {
+        const { begin, complete, provider, profileService, store } = setup();
+        const { answers } = await beginAndAnswer(begin);
+        profileService.refreshProfile.mockResolvedValueOnce(Result.fail(new ErrorMessage('ApiError', 'down')) as never);
+
+        const first = await complete.handle(new CompleteSignupCommand('alice', answers));
+
+        expect(first.success).toBe(false);
+        expect(store.get('signup')).not.toBeNull();
+
+        const retry = await complete.handle(new CompleteSignupCommand('alice', answers));
+
+        expect(retry.success).toBe(true);
+        expect(provider.signup).toHaveBeenCalledOnce();
     });
 
     test('a failed device setup keeps the account so a retry does not sign up again', async () => {
