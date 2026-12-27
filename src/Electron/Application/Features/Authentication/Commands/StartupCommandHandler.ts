@@ -58,12 +58,12 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
 
         const returnUsr = new UserContract(
             user.id,
-            profile.success ? profile.data.name : user.username,
+            profile.success ? profile.data.username : user.username,
             user.userTag,
             device.id,
             device.connectionId,
             user.connectionIds.map((c) => c.connectionId),
-            user.avatarKey,
+            profile.success ? profile.data.avatarKey : user.avatarKey,
         );
 
         await this.signalManager.connect();

@@ -14,10 +14,10 @@ describe('contactReducer', () => {
         expect(contactReducer([alice], { type: ContactActionType.Add, payload: bob })).toEqual([alice, bob]);
     });
 
-    test('adding a contact that is already there returns the same list', () => {
-        const before = [alice];
+    test('adding a contact that is already there replaces it', () => {
+        const renamed = new Contact(alice.id, 'Alice B', 'new-avatar', alice.connectionIds);
 
-        expect(contactReducer(before, { type: ContactActionType.Add, payload: alice })).toBe(before);
+        expect(contactReducer([alice, bob], { type: ContactActionType.Add, payload: renamed })).toEqual([renamed, bob]);
     });
 
     test('remove drops only the matching id', () => {

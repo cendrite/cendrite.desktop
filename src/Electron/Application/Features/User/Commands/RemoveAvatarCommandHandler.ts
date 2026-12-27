@@ -1,23 +1,34 @@
-import { ErrorMessage } from '#shared/Result/ErrorMessage';
+import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
-import { IUserProvider } from '#electron/Application/Contracts/Providers/IUserProvider';
+import { IEventRepository } from '#electron/Application/Contracts/Providers/IEventRepository';
+import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
+import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { Handler } from '#electron/Application/Mediator/Handler';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
+import { ProfileChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { RemoveAvatarCommand } from '#shared/User/RemoveAvatar';
 
 export class RemoveAvatarCommandHandler implements Handler<RemoveAvatarCommand, void> {
     constructor(
+        private readonly profileService: IProfileService,
+        private readonly friendRepository: IFriendRepository,
         private readonly userRepository: IUserRepository,
-        private readonly userProvider: IUserProvider,
+        private readonly eventRepository: IEventRepository,
+        private readonly friendPayloadPump: IPump,
     ) { }
 
     public async handle(_cmd: RemoveAvatarCommand): Promise<Result<void>> {
-        const removed = await this.userProvider.removeAvatar();
-        if (!removed.success) return Result.fail(new ErrorMessage(null, 'Failed to remove avatar on remote server'));
+        const removed = await this.profileService.removeAvatar();
+        if (!removed.success) return removed;
 
-        const user = await this.userRepository.get(false);
-        user.removeAvatar();
-        await this.userRepository.update(user);
+        const friends = await this.friendRepository.getAll();
+        const { userTag } = await this.userRepository.get(true);
+        for (const tag of [...friends.map((friend) => friend.id), userTag]) {
+            await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), tag, new ProfileChangedPayload(), new Date()));
+        }
+        this.friendPayloadPump.notify();
 
         return Result.success();
     }

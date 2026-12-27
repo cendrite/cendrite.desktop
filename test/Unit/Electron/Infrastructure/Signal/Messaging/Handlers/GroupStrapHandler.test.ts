@@ -78,7 +78,7 @@ describe('receiving a group strap', () => {
             displayName: 'Bob',
             privilege: ChatPrivileges.Owner,
             connectionIds: ['bob-laptop', 'bob-phone'],
-            avatarKey: 'bob-avatar',
+            avatarKey: null,
         });
 
         const group = (await new GroupRepository().get(GROUP_ID))!;

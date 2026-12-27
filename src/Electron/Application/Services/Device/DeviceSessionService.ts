@@ -3,9 +3,11 @@ import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
 import { Device } from '#electron/Domain/Entities/Device';
 import { User } from '#electron/Domain/Aggregates/User';
+import { Avatar } from '#electron/Domain/Entities/Avatar';
 import { UserConnectionId } from '#electron/Domain/Entities/UserConnectionId';
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
+import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { ITokenManager } from '#electron/Application/Contracts/Services/ITokenManager';
 import { IKeyGenerator, SignalIdentity } from '#electron/Application/Contracts/Services/IKeyGenerator';
@@ -39,6 +41,7 @@ export class DeviceSessionService implements IDeviceSessionService {
         private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
+        private readonly avatarRepository: IAvatarRepository,
     ) { }
 
     public async start(userId: string, device: Device, signalIdentity: SignalIdentity, accountStoreState: AccountStoreState): Promise<Result<UserContract>> {
@@ -76,7 +79,8 @@ export class DeviceSessionService implements IDeviceSessionService {
             throw new Error('Failed to retrieve the device chain');
         }
 
-        const user = new User(userId, profile.data.name, chain.data.userTag, null);
+        const avatarKey = await this.avatarRepository.save(Avatar.ownTag, profile.data.avatar);
+        const user = new User(userId, profile.data.name, chain.data.userTag, avatarKey);
         user.connectionIds = chain.data.devices
             .filter((chainDevice) => !chainDevice.removed && chainDevice.connectionId !== device.connectionId)
             .map((chainDevice) => new UserConnectionId(chainDevice.connectionId, user));

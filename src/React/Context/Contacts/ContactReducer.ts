@@ -22,7 +22,8 @@ export const contactReducer = (state: Contact[], action: ContactAction): Contact
             return action.payload;
 
         case ContactActionType.Add:
-            if (state.some((contact) => contact.id === action.payload.id)) return state;
+            if (state.some((contact) => contact.id === action.payload.id))
+                return state.map((contact) => (contact.id === action.payload.id ? action.payload : contact));
             return [...state, action.payload];
 
         case ContactActionType.Remove:

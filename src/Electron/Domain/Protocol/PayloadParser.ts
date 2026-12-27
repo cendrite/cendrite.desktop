@@ -4,6 +4,7 @@ import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString,
 import {
     DeliveryStatusPayload,
     DevicesChangedPayload,
+    ProfileChangedPayload,
     DirectMessagePayload,
     FriendAcceptPayload,
     FriendCancelPayload,
@@ -51,6 +52,8 @@ export function parsePayload(json: string): Payload | null {
             return new FriendDeclinePayload();
         case PayloadType.DevicesChanged:
             return new DevicesChangedPayload();
+        case PayloadType.ProfileChanged:
+            return new ProfileChangedPayload();
         default:
             return null;
     }

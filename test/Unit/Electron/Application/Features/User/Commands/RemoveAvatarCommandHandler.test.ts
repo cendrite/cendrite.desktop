@@ -1,36 +1,46 @@
 import { describe, expect, test, vi } from 'vitest';
 import { RemoveAvatarCommandHandler } from '#electron/Application/Features/User/Commands/RemoveAvatarCommandHandler';
 import { RemoveAvatarCommand } from '#shared/User/RemoveAvatar';
-import { User } from '#electron/Domain/Aggregates/User';
+import { ProfileChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 
-function setup(removeResult: Result<void> = Result.success()) {
-    const user = new User('user-1', 'alice', '482177301593', 'avatar-key', null);
-    const userRepository = { get: vi.fn(async () => user), update: vi.fn(async () => undefined) };
-    const userProvider = { removeAvatar: vi.fn(async () => removeResult) };
+function setup(removeResult: Result = Result.success()) {
+    const profileService = { removeAvatar: vi.fn(async () => removeResult) };
+    const friendRepository = { getAll: vi.fn(async () => [{ id: 'bob' }, { id: 'carol' }]) };
+    const userRepository = { get: vi.fn(async () => ({ userTag: 'alice' })) };
+    const eventRepository = { appendEvent: vi.fn(async (_event: { recipientTag: string; payload: unknown }) => undefined) };
+    const friendPayloadPump = { notify: vi.fn() };
 
-    return { user, userRepository, sut: new RemoveAvatarCommandHandler(userRepository as never, userProvider as never) };
+    const sut = new RemoveAvatarCommandHandler(
+        profileService as never,
+        friendRepository as never,
+        userRepository as never,
+        eventRepository as never,
+        friendPayloadPump as never,
+    );
+
+    return { sut, eventRepository, friendPayloadPump };
 }
 
 describe('removing the avatar', () => {
-    test('clears the local avatar once the server removed it', async () => {
-        const { sut, user, userRepository } = setup();
+    test('tells every friend and the account\'s other devices once the profile is saved', async () => {
+        const { sut, eventRepository, friendPayloadPump } = setup();
 
         const result = await sut.handle(new RemoveAvatarCommand());
 
         expect(result.success).toBe(true);
-        expect(user.avatarKey).toBeNull();
-        expect(userRepository.update).toHaveBeenCalledWith(user);
+        expect(eventRepository.appendEvent.mock.calls.map(([event]) => event.recipientTag)).toEqual(['bob', 'carol', 'alice']);
+        expect(eventRepository.appendEvent.mock.calls[0][0].payload).toBeInstanceOf(ProfileChangedPayload);
+        expect(friendPayloadPump.notify).toHaveBeenCalledOnce();
     });
 
-    test('keeps the local avatar when the server refuses', async () => {
-        const { sut, user, userRepository } = setup(Result.fail(new ErrorMessage(null, 'nope')));
+    test('tells nobody when the profile could not be saved', async () => {
+        const { sut, eventRepository } = setup(Result.fail(new ErrorMessage(null, 'nope')));
 
         const result = await sut.handle(new RemoveAvatarCommand());
 
         expect(result.success).toBe(false);
-        expect(user.avatarKey).toBe('avatar-key');
-        expect(userRepository.update).not.toHaveBeenCalled();
+        expect(eventRepository.appendEvent).not.toHaveBeenCalled();
     });
 });

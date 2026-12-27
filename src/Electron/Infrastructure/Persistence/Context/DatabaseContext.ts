@@ -23,6 +23,7 @@ import { LedgerEventRecordSchema } from '../Schemas/LedgerEventRecordSchema.js';
 import { GroupRecordSchema } from '../Schemas/GroupRecordSchema.js';
 import { PrivateTokenSchema } from '../Schemas/PrivateTokenSchema.js';
 import { AccountStoreStateSchema } from '../Schemas/AccountStoreStateSchema.js';
+import { AvatarSchema } from '../Schemas/AvatarSchema.js';
 import { MessageMediaSchema } from '../Schemas/MessageMediaSchema.js';
 import { OutboxEventSchema } from '../Schemas/OutboxEventSchema.js';
 import { InboxMessageSchema } from '../Schemas/InboxMessageSchema.js';
@@ -69,6 +70,7 @@ export async function initializeDatabase(dbPath: string | null = null): Promise<
             GroupRecordSchema,
             PrivateTokenSchema,
             AccountStoreStateSchema,
+            AvatarSchema,
         ],
         migrations: [],
         synchronize: true,

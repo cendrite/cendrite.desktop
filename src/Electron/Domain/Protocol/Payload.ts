@@ -14,6 +14,7 @@ export enum PayloadType {
     StoreChanged = 9,
     FriendDecline = 10,
     DevicesChanged = 11,
+    ProfileChanged = 12,
 }
 
 export abstract class Payload {
@@ -123,6 +124,10 @@ export class FriendDeclinePayload extends Payload {
 
 export class DevicesChangedPayload extends Payload {
     type = PayloadType.DevicesChanged;
+}
+
+export class ProfileChangedPayload extends Payload {
+    type = PayloadType.ProfileChanged;
 }
 
 export class MediaPointer {

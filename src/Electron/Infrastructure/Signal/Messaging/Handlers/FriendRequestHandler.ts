@@ -3,6 +3,7 @@ import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDevic
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
 import { AddIncomingRequestOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
 import { ChangeEvent } from '#shared/Events/ChangeEvent';
@@ -18,6 +19,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
+        private readonly avatarRepository: IAvatarRepository,
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendRequestPayload): Promise<PayloadOutcome> {
@@ -34,19 +36,25 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
         if (store.data.incomingRequests[sender.userTag]?.profileKey !== payload.profileKey) return PayloadOutcome.Handled;
 
         const profile = await this.profileService.readProfile(payload.profileKey);
-        this.announceRequest(sender.userTag, profile.success ? profile.data.name : sender.userTag);
+        if (!profile.success) {
+            this.announceRequest(sender.userTag, sender.userTag, null);
+            return PayloadOutcome.Handled;
+        }
+
+        const avatarKey = await this.avatarRepository.save(sender.userTag, profile.data.avatar);
+        this.announceRequest(sender.userTag, profile.data.name, avatarKey);
 
         return PayloadOutcome.Handled;
     }
 
-    private announceRequest(tag: string, name: string): void {
+    private announceRequest(tag: string, name: string, avatarKey: string | null): void {
         const event: ChangeEvent<FriendRequestEvent> = {
             id: uuid(),
             type: ChangeEventType.FriendRequest,
             title: 'Friend request',
             description: `${name} sent you a friend request`,
             occurredOn: new Date().toISOString(),
-            data: { tag, username: name, displayName: null, avatarKey: null },
+            data: { tag, username: name, displayName: null, avatarKey },
         };
         this.rendererEventDispatcher.dispatch('changeEvent', event);
     }

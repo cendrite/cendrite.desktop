@@ -1,4 +1,6 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
+import { Avatar } from '#electron/Domain/Entities/Avatar';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -43,6 +45,7 @@ export class AccountStoreService implements IAccountStoreService {
         private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly friendRepository: IFriendRepository,
         private readonly chatStore: IChatStore,
+        private readonly avatarRepository: IAvatarRepository,
     ) { }
 
     public async syncStore(): Promise<Result<AccountStoreDocument>> {
@@ -139,6 +142,8 @@ export class AccountStoreService implements IAccountStoreService {
                 await this.friendRepository.update(row);
             }
         }
+
+        await this.avatarRepository.deleteExcept([...Object.keys(document.friends), ...Object.keys(document.incomingRequests), Avatar.ownTag]);
     }
 
     public prepareProfileAccount(userId: string, words: string[], name: string): PreparedProfileAccount {

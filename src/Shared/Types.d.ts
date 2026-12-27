@@ -25,7 +25,8 @@ declare global {
         | { kind: 'groupRemoved'; groupId: string }
         | { kind: 'friendRequestsChanged' }
         | { kind: 'friendDevicesChanged'; tag: string; connectionIds: string[] }
-        | { kind: 'ownDevicesChanged'; connectionIds: string[] };
+        | { kind: 'ownDevicesChanged'; connectionIds: string[] }
+        | { kind: 'ownAvatarChanged'; avatarKey: string | null };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;

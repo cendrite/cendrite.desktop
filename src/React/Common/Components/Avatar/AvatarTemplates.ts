@@ -64,3 +64,24 @@ export async function renderAvatarTemplate(initial: string, template: AvatarTemp
 
     return new Uint8Array(await blob.arrayBuffer());
 }
+
+export async function scaleAvatar(image: Blob, size = 512): Promise<Uint8Array> {
+    const bitmap = await createImageBitmap(image);
+    const side = Math.min(bitmap.width, bitmap.height);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas is not available');
+
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+    bitmap.close();
+
+    const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not scale the picture'))), 'image/webp', 0.9),
+    );
+
+    return new Uint8Array(await blob.arrayBuffer());
+}
