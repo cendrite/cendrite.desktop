@@ -5,7 +5,6 @@ export class AccountStoreDocument {
     blocked: Record<string, { blockedAt: number }> = {};
     outgoingRequests: Record<string, { sentAt: number }> = {};
     incomingRequests: Record<string, { receivedAt: number; profileKey: string }> = {};
-    ignoredRequests: Record<string, { ignoredAt: number }> = {};
     chats: Record<string, { muted: boolean; archived: boolean }> = {};
     emoji: { skinTones: Record<string, string>; recent: string[] } = { skinTones: {}, recent: [] };
 

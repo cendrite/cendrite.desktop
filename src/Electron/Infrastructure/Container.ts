@@ -17,6 +17,7 @@ import { DeliveryStatusHandler } from './Signal/Messaging/Handlers/DeliveryStatu
 import { FriendRequestHandler } from './Signal/Messaging/Handlers/FriendRequestHandler.js';
 import { FriendAcceptHandler } from './Signal/Messaging/Handlers/FriendAcceptHandler.js';
 import { FriendCancelHandler } from './Signal/Messaging/Handlers/FriendCancelHandler.js';
+import { FriendDeclineHandler } from './Signal/Messaging/Handlers/FriendDeclineHandler.js';
 import { FriendRemoveHandler } from './Signal/Messaging/Handlers/FriendRemoveHandler.js';
 import { StoreChangedHandler } from './Signal/Messaging/Handlers/StoreChangedHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
@@ -112,6 +113,7 @@ const signalR = {
     friendRequestHandler: asClass(FriendRequestHandler, { lifetime: Lifetime.SINGLETON }),
     friendAcceptHandler: asClass(FriendAcceptHandler, { lifetime: Lifetime.SINGLETON }),
     friendCancelHandler: asClass(FriendCancelHandler, { lifetime: Lifetime.SINGLETON }),
+    friendDeclineHandler: asClass(FriendDeclineHandler, { lifetime: Lifetime.SINGLETON }),
     friendRemoveHandler: asClass(FriendRemoveHandler, { lifetime: Lifetime.SINGLETON }),
     storeChangedHandler: asClass(StoreChangedHandler, { lifetime: Lifetime.SINGLETON }),
 };

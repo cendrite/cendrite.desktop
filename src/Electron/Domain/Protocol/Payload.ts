@@ -12,6 +12,7 @@ export enum PayloadType {
     FriendCancel = 7,
     FriendRemove = 8,
     StoreChanged = 9,
+    FriendDecline = 10,
 }
 
 export abstract class Payload {
@@ -113,6 +114,10 @@ export class FriendRemovePayload extends Payload {
 
 export class StoreChangedPayload extends Payload {
     type = PayloadType.StoreChanged;
+}
+
+export class FriendDeclinePayload extends Payload {
+    type = PayloadType.FriendDecline;
 }
 
 export class MediaPointer {

@@ -19,7 +19,6 @@ export class AddFriendOperation extends AccountStoreOperation {
         document.friends[this.tag] = { addedAt: this.at, profileKey: this.profileKey };
         delete document.outgoingRequests[this.tag];
         delete document.incomingRequests[this.tag];
-        delete document.ignoredRequests[this.tag];
     }
 }
 
@@ -46,7 +45,6 @@ export class BlockOperation extends AccountStoreOperation {
         delete document.friends[this.tag];
         delete document.outgoingRequests[this.tag];
         delete document.incomingRequests[this.tag];
-        delete document.ignoredRequests[this.tag];
     }
 }
 
@@ -75,23 +73,9 @@ export class AddIncomingRequestOperation extends AccountStoreOperation {
     }
 
     apply(document: AccountStoreDocument): void {
-        if (document.friends[this.tag] || document.blocked[this.tag] || document.ignoredRequests[this.tag]) return;
+        if (document.friends[this.tag] || document.blocked[this.tag]) return;
 
         document.incomingRequests[this.tag] = { receivedAt: this.at, profileKey: this.profileKey };
-    }
-}
-
-export class IgnoreRequestOperation extends AccountStoreOperation {
-    constructor(
-        public readonly tag: string,
-        public readonly at: number = Date.now(),
-    ) {
-        super();
-    }
-
-    apply(document: AccountStoreDocument): void {
-        delete document.incomingRequests[this.tag];
-        document.ignoredRequests[this.tag] = { ignoredAt: this.at };
     }
 }
 
