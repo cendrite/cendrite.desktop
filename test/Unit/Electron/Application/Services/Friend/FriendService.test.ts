@@ -12,14 +12,17 @@ function setup() {
     const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob' })) };
     const send = vi.fn();
 
+    const chain = { devices: [{ connectionId: 'bob-laptop', removed: false }, { connectionId: 'bob-old', removed: true }] };
+    const deviceProvider = { lookupUser: vi.fn(async () => Result.success(chain)) };
     const sut = new FriendService(
         friendRepository as never,
+        deviceProvider as never,
         accountStoreService as never,
         profileService as never,
         { dispatch: send } as never,
     );
 
-    return { sut, friendRepository, accountStoreService, send };
+    return { sut, friendRepository, accountStoreService, deviceProvider, send };
 }
 
 describe('adding a friend', () => {
@@ -34,5 +37,19 @@ describe('adding a friend', () => {
             expect.objectContaining({ username: 'Bob', connectionIds: [expect.objectContaining({ connectionId: 'bob-laptop' })] }),
         );
         expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: TAG, username: 'Bob' }) }));
+    });
+});
+
+describe('showing every friend from the store', () => {
+    test('fills each friend with their name and devices that are not removed', async () => {
+        const { sut, friendRepository, deviceProvider } = setup();
+
+        const result = await sut.showFriends({ friends: { [TAG]: { addedAt: 1, profileKey: 'bob-key' } } } as never);
+
+        expect(result.success).toBe(true);
+        expect(deviceProvider.lookupUser).toHaveBeenCalledWith(TAG);
+        expect(friendRepository.update).toHaveBeenCalledWith(
+            expect.objectContaining({ username: 'Bob', connectionIds: [expect.objectContaining({ connectionId: 'bob-laptop' })] }),
+        );
     });
 });

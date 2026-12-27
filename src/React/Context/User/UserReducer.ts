@@ -5,8 +5,7 @@ export enum UserActionType {
     Initialize = -1,
     UpdateUsername = 0,
     UpdateAvatar = 2,
-    AddConnectionId = 3,
-    RemoveConnectionId = 4,
+    SetConnectionIds = 3,
     Clear = 5,
 }
 
@@ -14,8 +13,7 @@ export type UserAction =
     | { type: UserActionType.Initialize; payload: User  }
     | { type: UserActionType.UpdateUsername; payload: { username: string } }
     | { type: UserActionType.UpdateAvatar; payload: { AvatarKey: string | null } }
-    | { type: UserActionType.AddConnectionId; payload: { connectionId: string } }
-    | { type: UserActionType.RemoveConnectionId; payload: { connectionId: string } }
+    | { type: UserActionType.SetConnectionIds; payload: { connectionIds: string[] } }
     | { type: UserActionType.Clear };
 
 export const userReducer = (state: User | null, action: UserAction): User | null => {
@@ -52,20 +50,7 @@ export const userReducer = (state: User | null, action: UserAction): User | null
             }
             return state;
 
-        case UserActionType.AddConnectionId:
-            if (state && !state.externalConnectionIds.includes(action.payload.connectionId)) {
-                return new User(
-                    state.id,
-                    state.username,
-                    state.userTag,
-                    state.deviceId,
-                    state.connectionId,
-                    [...state.externalConnectionIds, action.payload.connectionId],
-                    state.avatarKey
-                );
-            }
-            return state;
-        case UserActionType.RemoveConnectionId:
+        case UserActionType.SetConnectionIds:
             if (state) {
                 return new User(
                     state.id,
@@ -73,11 +58,11 @@ export const userReducer = (state: User | null, action: UserAction): User | null
                     state.userTag,
                     state.deviceId,
                     state.connectionId,
-                    state.externalConnectionIds.filter(id => id !== action.payload.connectionId),
+                    action.payload.connectionIds,
                     state.avatarKey
                 );
             }
-            return state;   
+            return state;
 
         case UserActionType.Clear:
             return null;

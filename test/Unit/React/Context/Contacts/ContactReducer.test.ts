@@ -26,54 +26,32 @@ describe('contactReducer', () => {
         expect(state).toEqual([bob]);
     });
 
-    test('adding a connection id appends it to that contact only and keeps the rest of the contact', () => {
+    test('setting connection ids replaces that contact\'s devices only and keeps the rest of the contact', () => {
         const state = contactReducer([alice, bob], {
-            type: ContactActionType.AddConnectionId,
-            payload: { id: 'a', connectionId: 'd2' },
+            type: ContactActionType.SetConnectionIds,
+            payload: { id: 'a', connectionIds: ['d2', 'd3'] },
         });
 
-        expect(state[0]).toEqual({ ...alice, connectionIds: ['d1', 'd2'] });
+        expect(state[0]).toEqual({ ...alice, connectionIds: ['d2', 'd3'] });
         expect(state[1]).toBe(bob);
     });
 
-    test('adding a connection id does not mutate the previous contact', () => {
+    test('setting connection ids does not mutate the previous contact', () => {
         contactReducer([alice], {
-            type: ContactActionType.AddConnectionId,
-            payload: { id: 'a', connectionId: 'd2' },
+            type: ContactActionType.SetConnectionIds,
+            payload: { id: 'a', connectionIds: ['d2'] },
         });
 
         expect(alice.connectionIds).toEqual(['d1']);
     });
 
-    test('adding a connection id the contact already has returns the same list', () => {
-        const before = [alice];
-
-        const state = contactReducer(before, {
-            type: ContactActionType.AddConnectionId,
-            payload: { id: 'a', connectionId: 'd1' },
-        });
-
-        expect(state).toBe(before);
-    });
-
-    test('adding a connection id for an unknown contact changes nothing', () => {
+    test('setting connection ids for an unknown contact changes nothing', () => {
         const state = contactReducer([alice], {
-            type: ContactActionType.AddConnectionId,
-            payload: { id: 'zzz', connectionId: 'd2' },
+            type: ContactActionType.SetConnectionIds,
+            payload: { id: 'zzz', connectionIds: ['d2'] },
         });
 
         expect(state).toEqual([alice]);
-    });
-
-    test('removing a connection id drops only that id', () => {
-        const withTwo = new Contact('a', 'alice', 'alice-key', ['d1', 'd2']);
-
-        const state = contactReducer([withTwo], {
-            type: ContactActionType.RemoveConnectionId,
-            payload: { id: 'a', connectionId: 'd1' },
-        });
-
-        expect(state[0].connectionIds).toEqual(['d2']);
     });
 
     test('clear empties the list', () => {

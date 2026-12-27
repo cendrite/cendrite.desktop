@@ -5,8 +5,7 @@ export enum ContactActionType {
     Initialize = -1,
     Add = 0,
     Remove = 1,
-    AddConnectionId = 3,
-    RemoveConnectionId = 4,
+    SetConnectionIds = 3,
     Clear = 5,
 }
 
@@ -14,8 +13,7 @@ export type ContactAction =
     | { type: ContactActionType.Initialize; payload: Contact[] }
     | { type: ContactActionType.Add; payload: Contact }
     | { type: ContactActionType.Remove; payload: { id: string } }
-    | { type: ContactActionType.AddConnectionId; payload: { id: string; connectionId: string } }
-    | { type: ContactActionType.RemoveConnectionId; payload: { id: string; connectionId: string } }
+    | { type: ContactActionType.SetConnectionIds; payload: { id: string; connectionIds: string[] } }
     | { type: ContactActionType.Clear };
 
 export const contactReducer = (state: Contact[], action: ContactAction): Contact[] => {
@@ -30,28 +28,10 @@ export const contactReducer = (state: Contact[], action: ContactAction): Contact
         case ContactActionType.Remove:
             return state.filter((contact) => contact.id !== action.payload.id);
 
-        case ContactActionType.AddConnectionId: {
-            const target = state.find((contact) => contact.id === action.payload.id);
-            if (!target || target.connectionIds.includes(action.payload.connectionId)) return state;
-
-            return state.map((contact) =>
-                contact === target
-                    ? new Contact(
-                        contact.id,
-                        contact.username,
-                        contact.avatarKey,
-                        [...contact.connectionIds, action.payload.connectionId])
-                    : contact);
-        }
-
-        case ContactActionType.RemoveConnectionId:
+        case ContactActionType.SetConnectionIds:
             return state.map((contact) =>
                 contact.id === action.payload.id
-                    ? new Contact(
-                        contact.id, 
-                        contact.username, 
-                        contact.avatarKey, 
-                        contact.connectionIds.filter((cid) => cid !== action.payload.connectionId))
+                    ? new Contact(contact.id, contact.username, contact.avatarKey, action.payload.connectionIds)
                     : contact);
 
         case ContactActionType.Clear:

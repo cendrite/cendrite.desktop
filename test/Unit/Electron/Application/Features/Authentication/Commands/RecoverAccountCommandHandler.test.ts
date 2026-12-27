@@ -11,6 +11,7 @@ import { RecoverRequest } from '#electron/Application/Contracts/Providers/IAuthe
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
+import { DevicesChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { deriveStoreRecoveryKey, encryptStore, generateDataKey, sealDataKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 
 const phrase = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'.split(' ');
@@ -29,8 +30,24 @@ function setup() {
         start: vi.fn(async () => Result.success(new UserContract(userId, 'alice', 'alice#1', 'device-2', 'conn-2', []))),
     };
     const keyGenerator = { generateIdentity: vi.fn(() => ({ publicKey: Buffer.from([5, ...new Array(32).fill(7)]).toString('base64'), privateKey: 'signal-private' })) };
-    const sut = new RecoverAccountCommandHandler(provider as never, new NonceSigner(null as never), session as never, keyGenerator as never, { save: vi.fn(async () => undefined) } as never);
-    return { sut, provider, session };
+    const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: { bob: { addedAt: 1, profileKey: 'bob-key' } } })) };
+    const eventRepository = { appendEvent: vi.fn(async (_event: { recipientTag: string; payload: unknown }) => undefined) };
+    const userRepository = { get: async () => ({ userTag: 'alice' }) };
+    const friendPayloadPump = { notify: vi.fn() };
+    const friendService = { showFriends: vi.fn(async () => Result.success()) };
+    const sut = new RecoverAccountCommandHandler(
+        provider as never,
+        new NonceSigner(null as never),
+        session as never,
+        keyGenerator as never,
+        { save: vi.fn(async () => undefined) } as never,
+        accountStoreService as never,
+        eventRepository as never,
+        userRepository as never,
+        friendPayloadPump as never,
+        friendService as never,
+    );
+    return { sut, provider, session, eventRepository, friendService };
 }
 
 describe('recover account', () => {
@@ -107,5 +124,16 @@ describe('recover account', () => {
         expect(result.success).toBe(false);
         if (!result.success) expect(result.errorMessage.code).toBe('TooManyRequests');
         expect(provider.recover).not.toHaveBeenCalled();
+    });
+
+    test('fills in the friends on the new device, then tells them and the other devices about it', async () => {
+        const { sut, eventRepository, friendService } = setup();
+
+        const result = await sut.handle(new RecoverAccountCommand(phrase));
+
+        expect(result.success).toBe(true);
+        expect(friendService.showFriends).toHaveBeenCalledOnce();
+        expect(eventRepository.appendEvent.mock.calls.map(([event]) => event.recipientTag)).toEqual(['bob', 'alice']);
+        expect(eventRepository.appendEvent.mock.calls[0][0].payload).toBeInstanceOf(DevicesChangedPayload);
     });
 });

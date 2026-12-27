@@ -1,12 +1,10 @@
 import { useCallback } from 'react';
 import { User } from '@/React/Models/User';
-import { AddUserConnectionIdCommand } from '@/Shared/User/AddUserConnectionId.ts';
-import { RemoveUserConnectionIdCommand } from '@/Shared/User/RemoveUserConnectionId.ts';
 import { UserAction, UserActionType } from './UserReducer';
-import { AvatarUpdatedEvent, UserLoggedInEvent } from '@/Shared/Events/EventData';
+import { AvatarUpdatedEvent } from '@/Shared/Events/EventData';
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
 import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
-import { useSignalEvent } from '@/React/Common/Utilities';
+import { useMessageEdit, useSignalEvent } from '@/React/Common/Utilities';
 
 export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAction>) {
     const handleAvatarUpdate = useCallback(
@@ -20,36 +18,13 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
         [dispatch, user],
     );
 
-    const handleUserLoginEvent = useCallback(
-        async (evt: ChangeEvent<UserLoggedInEvent>) => {
-            try {
-                if (user?.userTag !== evt.data.userTag || user.connectionId === evt.data.connectionId) return;
-                dispatch({ type: UserActionType.AddConnectionId, payload: { connectionId: evt.data.connectionId } });
-
-                await window.electron.sendRequestAsync(new AddUserConnectionIdCommand(evt.data.connectionId));
-            } catch (err) {
-                console.error('Error handling user login event', err);
-            }
+    const handleOwnDevicesChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'ownDevicesChanged' }>) => {
+            dispatch({ type: UserActionType.SetConnectionIds, payload: { connectionIds: evt.connectionIds } });
         },
-        [dispatch, user],
-    );
-
-    const handleUserLogoutEvent = useCallback(
-        async (evt: ChangeEvent<UserLoggedInEvent>) => {
-            try {
-                if (user?.userTag !== evt.data.userTag || user.connectionId === evt.data.connectionId) return;
-
-                dispatch({ type: UserActionType.RemoveConnectionId, payload: { connectionId: evt.data.connectionId } });
-
-                await window.electron.sendRequestAsync(new RemoveUserConnectionIdCommand(evt.data.connectionId));
-            } catch (err) {
-                console.error('Error handling user logout event', err);
-            }
-        },
-        [dispatch, user],
+        [dispatch],
     );
 
     useSignalEvent(ChangeEventType.AvatarChanged, handleAvatarUpdate);
-    useSignalEvent(ChangeEventType.UserLoggedIn, handleUserLoginEvent);
-    useSignalEvent(ChangeEventType.UserLoggedOut, handleUserLogoutEvent);
+    useMessageEdit('ownDevicesChanged', handleOwnDevicesChanged);
 }

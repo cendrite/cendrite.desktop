@@ -20,6 +20,7 @@ import { FriendCancelHandler } from './Signal/Messaging/Handlers/FriendCancelHan
 import { FriendDeclineHandler } from './Signal/Messaging/Handlers/FriendDeclineHandler.js';
 import { FriendRemoveHandler } from './Signal/Messaging/Handlers/FriendRemoveHandler.js';
 import { StoreChangedHandler } from './Signal/Messaging/Handlers/StoreChangedHandler.js';
+import { DevicesChangedHandler } from './Signal/Messaging/Handlers/DevicesChangedHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -118,6 +119,7 @@ const signalR = {
     friendDeclineHandler: asClass(FriendDeclineHandler, { lifetime: Lifetime.SINGLETON }),
     friendRemoveHandler: asClass(FriendRemoveHandler, { lifetime: Lifetime.SINGLETON }),
     storeChangedHandler: asClass(StoreChangedHandler, { lifetime: Lifetime.SINGLETON }),
+    devicesChangedHandler: asClass(DevicesChangedHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {

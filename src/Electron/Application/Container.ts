@@ -49,11 +49,7 @@ import { GetMessagesQueryHandler } from './Features/Chat/Queries/GetMessagesQuer
 import { GetGroupPrivilegeQueryHandler } from './Features/Groups/Queries/GetGroupPrivilegeQueryHandler.js';
 import { GetMembershipWarningQueryHandler } from './Features/Groups/Queries/GetMembershipWarningQueryHandler.js';
 import { IsGroupDraftQueryHandler } from './Features/Groups/Queries/IsGroupDraftQueryHandler.js';
-import { AddUserConnectionIdCommandHandler } from './Features/User/Commands/AddUserConnectionIdCommandHandler.js';
-import { RemoveUserConnectionIdCommandHandler } from './Features/User/Commands/RemoveUserConnectionIdCommandHandler.js';
 import { DeleteFriendCommandHandler } from './Features/Friends/Commands/DeleteFriendCommandHandler.js';
-import { AddFriendConnectionIdCommandHandler } from './Features/Friends/Commands/AddFriendConnectionIdCommandHandler.js';
-import { RemoveFriendConnectionIdCommandHandler } from './Features/Friends/Commands/RemoveFriendConnectionIdCommandHandler.js';
 import { UpdateFriendCommandHandler } from './Features/Friends/Commands/UpdateFriendCommandHandler.js';
 import { SendMessageCommandHandler } from './Features/Chat/Commands/SendMessageCommandHandler.js';
 import { DeliveryStatusUpdatedCommandHandler } from './Features/Chat/Commands/DeliveryStatusUpdatedCommandHandler.js';
@@ -126,8 +122,6 @@ const chatHandlers = {
 const userHandlers = {
     updateAvatarCommandHandler: asClass(UpdateAvatarCommandHandler, { lifetime: Lifetime.SINGLETON }),
     removeAvatarCommandHandler: asClass(RemoveAvatarCommandHandler, { lifetime: Lifetime.SINGLETON }),
-    addUserConnectionIdCommandHandler: asClass(AddUserConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
-    removeUserConnectionIdCommandHandler: asClass(RemoveUserConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const mediaHandlers = {
@@ -153,8 +147,6 @@ const friendHandlers = {
     deleteFriendCommandHandler: asClass(DeleteFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getFriendsQueryHandler: asClass(GetFriendsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     lookupUserQueryHandler: asClass(LookupUserQueryHandler, { lifetime: Lifetime.SINGLETON }),
-    addFriendConnectionIdCommandHandler: asClass(AddFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
-    removeFriendConnectionIdCommandHandler: asClass(RemoveFriendConnectionIdCommandHandler, { lifetime: Lifetime.SINGLETON }),
     updateFriendCommandHandler: asClass(UpdateFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
 };
 

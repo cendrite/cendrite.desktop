@@ -6,6 +6,8 @@ import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendDeletedEvent, FriendRequestAcceptedEvent } from '#shared/Events/EventData';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
+import { AccountStoreDocument } from '#electron/Domain/AccountStore/AccountStoreDocument';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { AddFriendOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
@@ -15,12 +17,14 @@ import { IRendererEventDispatcher } from '#electron/Application/Contracts/Servic
 export interface IFriendService {
     addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
     showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    showFriends(store: AccountStoreDocument): Promise<Result>;
     announceRemoved(tag: string): void;
 }
 
 export class FriendService implements IFriendService {
     constructor(
         private readonly friendRepository: IFriendRepository,
+        private readonly deviceProvider: IDeviceProvider,
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
@@ -70,5 +74,18 @@ export class FriendService implements IFriendService {
             data: { tag: friend.id, username: friend.username, displayName: null, avatarKey: friend.avatarKey, connectionIds: friend.connectionIds },
         };
         this.rendererEventDispatcher.dispatch('changeEvent', event);
+    }
+
+    public async showFriends(store: AccountStoreDocument): Promise<Result> {
+        for (const [tag, entry] of Object.entries(store.friends)) {
+            const chain = await this.deviceProvider.lookupUser(tag);
+            if (!chain.success) return Result.fail(chain.errorMessage);
+
+            const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
+            const shown = await this.showFriend(tag, entry.profileKey, connectionIds);
+            if (!shown.success) return Result.fail(shown.errorMessage);
+        }
+
+        return Result.success();
     }
 }
