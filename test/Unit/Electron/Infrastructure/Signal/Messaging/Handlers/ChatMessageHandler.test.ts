@@ -30,10 +30,25 @@ interface Setup {
     ownDevices?: string[];
     sync?: Result<ReplayResult>;
     stored?: boolean;
+    friendTag?: string | null;
+    verifiedAs?: string | null;
+    chatWith?: string;
 }
 
-function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices = ['bob-laptop'], ownDevices = ['alice-phone'], sync = replayed(stateWith()), stored = false }: Setup = {}) {
-    const chat = { id: CHAT_ID, members: [{ devices: memberDevices }] };
+function setup({
+    group = true,
+    lifecycle = GroupLifecycle.Active,
+    memberDevices = ['bob-laptop'],
+    ownDevices = ['alice-phone'],
+    sync = replayed(stateWith()),
+    stored = false,
+    friendTag = 'bob',
+    verifiedAs = null,
+    chatWith = 'bob',
+}: Setup = {}) {
+    const chat = { id: CHAT_ID, members: [{ userTag: chatWith, devices: memberDevices }] };
+    const friend = friendTag ? { id: friendTag, connectionIds: [{ connectionId: 'bob-laptop' }] } : null;
+    const deviceVerifier = { verify: vi.fn(async () => (verifiedAs ? { userTag: verifiedAs, removed: false } : null)) };
     const chatStore = {
         hasMessage: vi.fn(async () => stored),
         getChat: vi.fn(async () => chat),
@@ -54,15 +69,17 @@ function setup({ group = true, lifecycle = GroupLifecycle.Active, memberDevices 
         chatStore as never,
         { store: vi.fn() } as never,
         mediaService as never,
-        { getById: async () => null } as never,
+        { getById: async () => friend } as never,
         userRepository as never,
         { dispatch: windowSend } as never,
         notificationService as never,
         groupRepository as never,
         ledgerSyncService as never,
+        { getIdentityKey: async () => 'identity' } as never,
+        deviceVerifier as never,
     );
 
-    return { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend };
+    return { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend, deviceVerifier };
 }
 
 function replayed(state: GroupState, halted = false, stalledAt: number | null = null) {
@@ -126,14 +143,6 @@ describe('accepting a group message', () => {
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
     });
 
-    test('does not check direct messages', async () => {
-        const { sut, chatStore, ledgerSyncService } = setup({ group: false });
-
-        await sut.handlePayload('anyone', directMessage());
-
-        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
-        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
-    });
 
     test('waits for a group message whose group is not known yet', async () => {
         const { sut, chatStore, ledgerSyncService } = setup({ group: false });
@@ -189,5 +198,51 @@ describe('a message that is already stored', () => {
         expect(chatStore.storeMessage).not.toHaveBeenCalled();
         expect(windowSend).not.toHaveBeenCalled();
         expect(notificationService.notifyMessage).not.toHaveBeenCalled();
+    });
+});
+
+describe('accepting a direct message', () => {
+    test('accepts a known device of the friend without checking its chain', async () => {
+        const { sut, chatStore, ledgerSyncService, deviceVerifier } = setup({ group: false });
+
+        await sut.handlePayload('bob-laptop', directMessage());
+
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+        expect(deviceVerifier.verify).not.toHaveBeenCalled();
+        expect(ledgerSyncService.sync).not.toHaveBeenCalled();
+    });
+
+    test('accepts a new device that verifies as the friend', async () => {
+        const { sut, chatStore } = setup({ group: false, verifiedAs: 'bob' });
+
+        await sut.handlePayload('bob-phone', directMessage());
+
+        expect(chatStore.storeMessage).toHaveBeenCalledOnce();
+    });
+
+    test('drops a device that is not the friend, and lets the inbox delete it', async () => {
+        const { sut, chatStore } = setup({ group: false, verifiedAs: 'mallory' });
+
+        const outcome = await sut.handlePayload('mallory-laptop', directMessage());
+
+        expect(outcome).toBe(PayloadOutcome.Handled);
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+    });
+
+    test('drops a message for someone who is not a friend', async () => {
+        const { sut, chatStore } = setup({ group: false, friendTag: null });
+
+        const outcome = await sut.handlePayload('bob-laptop', directMessage());
+
+        expect(outcome).toBe(PayloadOutcome.Handled);
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
+    });
+
+    test('drops a message aimed at a chat with someone else', async () => {
+        const { sut, chatStore } = setup({ group: false, chatWith: 'carol' });
+
+        await sut.handlePayload('bob-laptop', directMessage());
+
+        expect(chatStore.storeMessage).not.toHaveBeenCalled();
     });
 });

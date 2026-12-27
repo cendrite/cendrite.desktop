@@ -17,17 +17,19 @@ async function receive(senderId: string, members: unknown[]) {
         markListed: async () => undefined,
         storeMessage,
     };
-    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: [] }) };
+    const userRepository = { get: async () => ({ userTag: 'alice', connectionIds: [{ connectionId: 'alice-phone' }] }) };
 
     const sut = new ChatMessageHandler(
         chatStore as never,
         {} as never,
         { get: async () => [] } as never,
-        {} as never,
+        { getById: async () => ({ id: 'bob', connectionIds: [{ connectionId: 'bob-laptop' }] }) } as never,
         userRepository as never,
         { dispatch: send } as never,
         { notifyMessage: async () => undefined } as never,
         { get: async () => null } as never,
+        {} as never,
+        {} as never,
         {} as never,
     );
 
@@ -38,14 +40,14 @@ async function receive(senderId: string, members: unknown[]) {
 
 describe('saving the sender name with a message', () => {
     test.each([
-        ['a member who is not a friend', { devices: ['bob-laptop'], displayName: 'Bob', friend: null }, 'Bob'],
-        ['a friend with a newer name', { devices: ['bob-laptop'], displayName: 'Bob', friend: { username: 'Bobby' } }, 'Bobby'],
+        ['a member who is not a friend', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: null }, 'Bob'],
+        ['a friend with a newer name', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { username: 'Bobby' } }, 'Bobby'],
     ])('stores and shows the name of %s', async (_name, member, expected) => {
         expect(await receive('bob-laptop', [member])).toEqual({ stored: expected, shown: expected });
     });
 
     test('saves no name for a device that belongs to no member', async () => {
-        const result = await receive('alice-phone', [{ devices: ['bob-laptop'], displayName: 'Bob', friend: null }]);
+        const result = await receive('alice-phone', [{ userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: null }]);
 
         expect(result).toEqual({ stored: null, shown: null });
     });

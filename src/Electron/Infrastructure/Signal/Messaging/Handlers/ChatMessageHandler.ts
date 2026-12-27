@@ -5,6 +5,9 @@ import { IGroupRepository } from '#electron/Application/Contracts/Repositories/I
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { INotificationService } from '#electron/Application/Contracts/Services/INotificationService';
+import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
+import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
+import { Friend } from '#electron/Domain/Aggregates/Friend';
 import { IMediaService } from '#electron/Application/Services/Media/MediaService';
 import { Chat } from '#electron/Domain/Aggregates/Chat';
 import { ChatMember } from '#electron/Domain/Entities/ChatMember';
@@ -32,6 +35,8 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         private readonly notificationService: INotificationService,
         private readonly groupRepository: IGroupRepository,
         private readonly ledgerSyncService: ILedgerSyncService,
+        private readonly sessionManager: ISessionManager,
+        private readonly deviceVerifier: IDeviceVerifier,
     ) { }
 
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
@@ -62,11 +67,39 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     }
 
     private async handleDirectMessage(senderId: string, payload: DirectMessagePayload): Promise<PayloadOutcome> {
-        const isOwnDevice = await this.isOwnDevice(senderId);
+        const user = await this.userRepository.get(true);
+        const friendTag = payload.userTags.find((tag) => tag !== user.userTag);
+        const friend = friendTag ? await this.friendRepository.getById(friendTag) : null;
+        if (!friend) {
+            console.warn(`ChatMessageHandler: dropped a direct message from ${senderId}, ${friendTag ?? 'nobody'} is not a friend`);
+            return PayloadOutcome.Handled;
+        }
+
+        const isOwnDevice = user.connectionIds?.some((connection) => connection.connectionId === senderId) ?? false;
+        if (!isOwnDevice && !(await this.isFriendDevice(friend, senderId))) {
+            console.warn(`ChatMessageHandler: dropped a direct message from ${senderId}, not a device of ${friend.id}`);
+            return PayloadOutcome.Handled;
+        }
+
+        const existing = await this.chatStore.getChat(payload.chatId);
+        const chat = existing
+            ? await this.chatStore.getChatWithMembers(payload.chatId)
+            : await this.chatStore.create(new Chat(payload.chatId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend)], []));
+        if (!chat.members.some((member) => member.userTag === friend.id)) {
+            console.warn(`ChatMessageHandler: dropped a direct message from ${senderId}, chat ${payload.chatId} is not with ${friend.id}`);
+            return PayloadOutcome.Handled;
+        }
+
         const media = await this.downloadMedia(payload);
-        const chat = await this.ensureChat(payload);
 
         return this.saveMessage(senderId, payload, chat, media, isOwnDevice);
+    }
+
+    private async isFriendDevice(friend: Friend, senderId: string): Promise<boolean> {
+        if (friend.connectionIds.some((connection) => connection.connectionId === senderId)) return true;
+
+        const sender = await this.deviceVerifier.verify(senderId, await this.sessionManager.getIdentityKey(senderId));
+        return sender !== null && !sender.removed && sender.userTag === friend.id;
     }
 
     private async downloadMedia(payload: MessagePayload): Promise<MediaContract[]> {
@@ -154,26 +187,5 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         const sender = chat.members.find((member) => member.devices.includes(senderId));
 
         return sender?.friend?.username ?? sender?.displayName ?? null;
-    }
-
-    private async ensureChat(payload: DirectMessagePayload): Promise<Chat> {
-        const chatId = payload.chatId;
-        const existing = await this.chatStore.getChat(chatId);
-        if (existing) return this.chatStore.getChatWithMembers(chatId);
-
-        const user = await this.userRepository.get(true);
-
-        const friendTag = payload.userTags.find((tag) => tag !== user.userTag);
-        if (!friendTag) {
-            throw new Error(`Cannot resolve a friend tag for chat ${chatId}`);
-        }
-
-        const friend = await this.friendRepository.getById(friendTag);
-        if (!friend) {
-            throw new Error(`Friend ${friendTag} not found, cannot create chat ${chatId}`);
-        }
-
-        const member = ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend);
-        return this.chatStore.create(new Chat(chatId, [member], []));
     }
 }
