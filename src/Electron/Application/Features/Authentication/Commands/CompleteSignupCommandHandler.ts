@@ -1,5 +1,4 @@
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
-import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
@@ -14,7 +13,6 @@ import { IPendingFlowStore, SignupRegistration } from '#electron/Application/Con
 import { deriveAccountKey, signDeviceApproval, signSignupChallenge } from '#electron/Infrastructure/Crypto/AccountKey';
 import { solveProofOfWork } from '#electron/Infrastructure/Crypto/ProofOfWork';
 import { IDeviceSessionService } from '#electron/Application/Services/Device/DeviceSessionService';
-import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { currentDeviceInfo } from '#electron/Application/Services/Device/DeviceInfo';
 import { confirmationsMatch } from '#electron/Application/Services/RecoveryPhrase/PhraseConfirmation';
 
@@ -28,8 +26,6 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         private readonly deviceSessionService: IDeviceSessionService,
         private readonly keyGenerator: IKeyGenerator,
         private readonly accountStoreService: IAccountStoreService,
-        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
-        private readonly profileService: IProfileService,
     ) { }
 
     public async handle(cmd: CompleteSignupCommand): Promise<Result<UserContract>> {
@@ -49,17 +45,12 @@ export class CompleteSignupCommandHandler implements Handler<CompleteSignupComma
         }
 
         const { userId, deviceId, connectionId, devicePrivateKey, devicePublicKey, signalIdentity, accountStoreState } = pending.registration;
-        const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity);
+        const result = await this.deviceSessionService.start(userId, new Device(deviceId, connectionId, devicePrivateKey, devicePublicKey), signalIdentity, accountStoreState);
 
-        if (!result.success) return result;
+        if (result.success) {
+            this.pendingFlowStore.clear('signup');
+        }
 
-        await this.accountStoreStateRepository.save(accountStoreState);
-
-        const profile = await this.profileService.refreshProfile();
-        if (!profile.success) return Result.fail<UserContract>(profile.errorMessage);
-
-        this.pendingFlowStore.clear('signup');
-        result.data.username = profile.data.name;
         return result;
     }
 

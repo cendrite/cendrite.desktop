@@ -12,9 +12,13 @@ import { IKeyGenerator, SignalIdentity } from '#electron/Application/Contracts/S
 import { ISignalManager } from '#electron/Application/Contracts/Services/ISignalManager';
 import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { IPurgeLocalData } from '#electron/Application/Contracts/Services/IPurgeLocalData';
+import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
+import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 
 export interface IDeviceSessionService {
-    start(userId: string, device: Device, signalIdentity: SignalIdentity): Promise<Result<UserContract>>;
+    start(userId: string, device: Device, signalIdentity: SignalIdentity, accountStoreState: AccountStoreState): Promise<Result<UserContract>>;
 }
 
 export class DeviceSessionService implements IDeviceSessionService {
@@ -32,11 +36,14 @@ export class DeviceSessionService implements IDeviceSessionService {
         private readonly writeKeySwapPump: IPump,
         private readonly inboxPump: IPump,
         private readonly purgeLocalDataService: IPurgeLocalData,
+        private readonly accountStoreStateRepository: IAccountStoreStateRepository,
+        private readonly accountStoreService: IAccountStoreService,
+        private readonly profileService: IProfileService,
     ) { }
 
-    public async start(userId: string, device: Device, signalIdentity: SignalIdentity): Promise<Result<UserContract>> {
+    public async start(userId: string, device: Device, signalIdentity: SignalIdentity, accountStoreState: AccountStoreState): Promise<Result<UserContract>> {
         try {
-            return Result.success(await this.establish(userId, device, signalIdentity));
+            return Result.success(await this.establish(userId, device, signalIdentity, accountStoreState));
         } catch (error) {
             console.error('DeviceSessionService.start: setting up the device failed, rolling back', error);
             await this.rollback();
@@ -44,7 +51,7 @@ export class DeviceSessionService implements IDeviceSessionService {
         }
     }
 
-    private async establish(userId: string, device: Device, signalIdentity: SignalIdentity): Promise<UserContract> {
+    private async establish(userId: string, device: Device, signalIdentity: SignalIdentity, accountStoreState: AccountStoreState): Promise<UserContract> {
         await this.userRepository.delete();
         await this.deviceRepository.delete();
         await this.deviceRepository.create(device);
@@ -52,12 +59,24 @@ export class DeviceSessionService implements IDeviceSessionService {
         await this.tokenManager.init(userId, device.id);
         await this.signalManager.connect();
 
+        await this.accountStoreStateRepository.save(accountStoreState);
+
+        const store = await this.accountStoreService.syncStore();
+        if (!store.success) {
+            throw new Error('Failed to sync the account store');
+        }
+
+        const profile = await this.profileService.readProfile(store.data.profileKey);
+        if (!profile.success) {
+            throw new Error('Failed to read the profile');
+        }
+
         const chain = await this.deviceProvider.getDeviceChain(device.connectionId);
         if (!chain.success) {
             throw new Error('Failed to retrieve the device chain');
         }
 
-        const user = new User(userId, chain.data.userTag, chain.data.userTag, null);
+        const user = new User(userId, profile.data.name, chain.data.userTag, null);
         user.connectionIds = chain.data.devices
             .filter((chainDevice) => !chainDevice.removed && chainDevice.connectionId !== device.connectionId)
             .map((chainDevice) => new UserConnectionId(chainDevice.connectionId, user));

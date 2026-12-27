@@ -3,6 +3,7 @@ import { DeviceSessionService } from '#electron/Application/Services/Device/Devi
 import { Device } from '#electron/Domain/Entities/Device';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
+import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 
 const chainDevice = (connectionId: string, removed: boolean) => ({
     id: `device-${connectionId}`,
@@ -42,6 +43,9 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         writeKeySwapPump: { start: vi.fn() },
         inboxPump: { start: vi.fn() },
         purgeLocalDataService: { purgeLocalData: track('purge') },
+        accountStoreStateRepository: { save: track('state.save') },
+        accountStoreService: { syncStore: track('store', Result.success({ profileKey: 'profile-key' })) },
+        profileService: { readProfile: track('profile', Result.success({ name: 'Alice' })) },
     };
 
     const sut = new DeviceSessionService(
@@ -58,6 +62,9 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         deps.writeKeySwapPump as never,
         deps.inboxPump as never,
         deps.purgeLocalDataService as never,
+        deps.accountStoreStateRepository as never,
+        deps.accountStoreService as never,
+        deps.profileService as never,
     );
 
     return { sut, deps, calls };
@@ -65,12 +72,13 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
 
 const device = () => new Device('device-1', 'conn-1', 'private', 'public');
 const identity = { publicKey: 'signal-public', privateKey: 'signal-private' };
+const state = new AccountStoreState('user-1', 'data-key', 'recovery-public', 1, null);
 
 describe('device session', () => {
     test('clears stale local state before saving the new device, then signs in', async () => {
         const { sut, deps, calls } = setup();
 
-        const result = await sut.start('user-1', device(), identity);
+        const result = await sut.start('user-1', device(), identity, state);
 
         expect(result.success).toBe(true);
         expect(calls.slice(0, 3)).toEqual(['user.delete', 'device.delete', 'device.create']);
@@ -80,7 +88,7 @@ describe('device session', () => {
         expect(deps.purgeLocalDataService.purgeLocalData).not.toHaveBeenCalled();
         if (result.success) {
             expect(result.data.deviceId).toBe('device-1');
-            expect(result.data.username).toBe('123456789012');
+            expect(result.data.username).toBe('Alice');
             expect(result.data.tag).toBe('123456789012');
             expect(result.data.avatarKey).toBeNull();
             expect(result.data.externalConnectionIds).toEqual(['conn-2']);
@@ -90,7 +98,7 @@ describe('device session', () => {
     test('rolls back and leaves no device behind when a step after saving fails', async () => {
         const { sut, deps } = setup({ tokenInit: async () => { throw new Error('verify-nonce failed'); } });
 
-        const result = await sut.start('user-1', device(), identity);
+        const result = await sut.start('user-1', device(), identity, state);
 
         expect(result.success).toBe(false);
         expect(deps.signalManager.disconnect).toHaveBeenCalledOnce();
@@ -103,16 +111,36 @@ describe('device session', () => {
         const { sut, deps } = setup();
         deps.deviceProvider.getDeviceChain = vi.fn(async () => Result.fail(new ErrorMessage('ApiError', 'down'))) as never;
 
-        const result = await sut.start('user-1', device(), identity);
+        const result = await sut.start('user-1', device(), identity, state);
 
         expect(result.success).toBe(false);
+        expect(deps.purgeLocalDataService.purgeLocalData).toHaveBeenCalledOnce();
+    });
+
+    test('saves the account store state and reads the profile with its key', async () => {
+        const { sut, deps } = setup();
+
+        await sut.start('user-1', device(), identity, state);
+
+        expect(deps.accountStoreStateRepository.save).toHaveBeenCalledWith(state);
+        expect(deps.profileService.readProfile).toHaveBeenCalledWith('profile-key');
+    });
+
+    test('rolls back when the profile cannot be read', async () => {
+        const { sut, deps } = setup();
+        deps.profileService.readProfile = vi.fn(async () => Result.fail(new ErrorMessage('ApiError', 'down'))) as never;
+
+        const result = await sut.start('user-1', device(), identity, state);
+
+        expect(result.success).toBe(false);
+        expect(deps.userRepository.create).not.toHaveBeenCalled();
         expect(deps.purgeLocalDataService.purgeLocalData).toHaveBeenCalledOnce();
     });
 
     test('publishes the key bundle only after every remote step succeeded', async () => {
         const { sut, calls, deps } = setup();
 
-        await sut.start('user-1', device(), identity);
+        await sut.start('user-1', device(), identity, state);
 
         expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('signal.connect'));
         expect(calls.indexOf('keys')).toBeGreaterThan(calls.indexOf('chain'));
@@ -124,7 +152,7 @@ describe('device session', () => {
         const { sut, deps } = setup();
         deps.deviceProvider.getDeviceChain = vi.fn(async () => Result.fail(new ErrorMessage('ApiError', 'down'))) as never;
 
-        await sut.start('user-1', device(), identity);
+        await sut.start('user-1', device(), identity, state);
 
         expect(deps.keyGenerator.generateKeyBundle).not.toHaveBeenCalled();
     });
