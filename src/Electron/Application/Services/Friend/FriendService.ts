@@ -16,8 +16,8 @@ import { IRendererEventDispatcher } from '#electron/Application/Contracts/Servic
 
 export interface IFriendService {
     addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
-    showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
-    showFriends(store: AccountStoreDocument): Promise<Result>;
+    syncFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>>;
+    syncFriends(store: AccountStoreDocument): Promise<Result>;
     announceRemoved(tag: string): void;
 }
 
@@ -34,10 +34,10 @@ export class FriendService implements IFriendService {
         const store = await this.accountStoreService.applyOperations([new AddFriendOperation(tag, profileKey)]);
         if (!store.success) return Result.fail(store.errorMessage);
 
-        return this.showFriend(tag, profileKey, connectionIds);
+        return this.syncFriend(tag, profileKey, connectionIds);
     }
 
-    public async showFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
+    public async syncFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
         const friend = await this.friendRepository.getById(tag);
         if (!friend) return Result.fail(new ErrorMessage(null, `${tag} could not be added as a friend`));
 
@@ -76,13 +76,13 @@ export class FriendService implements IFriendService {
         this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 
-    public async showFriends(store: AccountStoreDocument): Promise<Result> {
+    public async syncFriends(store: AccountStoreDocument): Promise<Result> {
         for (const [tag, entry] of Object.entries(store.friends)) {
             const chain = await this.deviceProvider.lookupUser(tag);
             if (!chain.success) return Result.fail(chain.errorMessage);
 
             const connectionIds = chain.data.devices.filter((d) => !d.removed).map((d) => d.connectionId);
-            const shown = await this.showFriend(tag, entry.profileKey, connectionIds);
+            const shown = await this.syncFriend(tag, entry.profileKey, connectionIds);
             if (!shown.success) return Result.fail(shown.errorMessage);
         }
 

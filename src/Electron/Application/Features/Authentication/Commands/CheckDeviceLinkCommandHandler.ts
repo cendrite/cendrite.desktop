@@ -58,7 +58,7 @@ export class CheckDeviceLinkCommandHandler implements Handler<CheckDeviceLinkCom
                 const store = await this.accountStoreService.syncStore();
                 if (!store.success) return Result.fail<DeviceLinkProgress>(store.errorMessage);
 
-                const shown = await this.friendService.showFriends(store.data);
+                const shown = await this.friendService.syncFriends(store.data);
                 if (!shown.success) return Result.fail<DeviceLinkProgress>(shown.errorMessage);
 
                 const { userTag } = await this.userRepository.get(true);

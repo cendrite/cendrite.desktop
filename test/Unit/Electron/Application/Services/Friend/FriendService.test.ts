@@ -44,7 +44,7 @@ describe('showing every friend from the store', () => {
     test('fills each friend with their name and devices that are not removed', async () => {
         const { sut, friendRepository, deviceProvider } = setup();
 
-        const result = await sut.showFriends({ friends: { [TAG]: { addedAt: 1, profileKey: 'bob-key' } } } as never);
+        const result = await sut.syncFriends({ friends: { [TAG]: { addedAt: 1, profileKey: 'bob-key' } } } as never);
 
         expect(result.success).toBe(true);
         expect(deviceProvider.lookupUser).toHaveBeenCalledWith(TAG);

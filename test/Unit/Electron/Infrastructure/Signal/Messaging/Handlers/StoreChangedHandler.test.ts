@@ -12,7 +12,7 @@ function setup(options: { senderTag?: string } = {}) {
     const userRepository = { get: async () => ({ userTag: 'alice' }) };
     const friendRepository = { getAll: vi.fn(async () => [{ id: 'bob' }]) };
     const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: { carol: { addedAt: 1, profileKey: 'carol-key' } } })) };
-    const friendService = { showFriend: vi.fn(async () => Result.success({})), announceRemoved: vi.fn() };
+    const friendService = { syncFriend: vi.fn(async () => Result.success({})), announceRemoved: vi.fn() };
     const send = vi.fn();
 
     const sut = new StoreChangedHandler(
@@ -35,7 +35,7 @@ describe('another of the account devices changed the store', () => {
 
         await sut.handlePayload('alice-phone', new StoreChangedPayload());
 
-        expect(friendService.showFriend).toHaveBeenCalledWith('carol', 'carol-key', ['carol-laptop']);
+        expect(friendService.syncFriend).toHaveBeenCalledWith('carol', 'carol-key', ['carol-laptop']);
         expect(friendService.announceRemoved).toHaveBeenCalledWith('bob');
         expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'friendRequestsChanged' });
     });

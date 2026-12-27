@@ -102,7 +102,7 @@ export class RecoverAccountCommandHandler implements Handler<RecoverAccountComma
             const store = await this.accountStoreService.syncStore();
             if (!store.success) return Result.fail<UserContract>(store.errorMessage);
 
-            const shown = await this.friendService.showFriends(store.data);
+            const shown = await this.friendService.syncFriends(store.data);
             if (!shown.success) return Result.fail<UserContract>(shown.errorMessage);
 
             const { userTag } = await this.userRepository.get(true);

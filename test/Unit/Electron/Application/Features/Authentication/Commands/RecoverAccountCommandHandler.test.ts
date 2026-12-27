@@ -34,7 +34,7 @@ function setup() {
     const eventRepository = { appendEvent: vi.fn(async (_event: { recipientTag: string; payload: unknown }) => undefined) };
     const userRepository = { get: async () => ({ userTag: 'alice' }) };
     const friendPayloadPump = { notify: vi.fn() };
-    const friendService = { showFriends: vi.fn(async () => Result.success()) };
+    const friendService = { syncFriends: vi.fn(async () => Result.success()) };
     const sut = new RecoverAccountCommandHandler(
         provider as never,
         new NonceSigner(null as never),
@@ -132,7 +132,7 @@ describe('recover account', () => {
         const result = await sut.handle(new RecoverAccountCommand(phrase));
 
         expect(result.success).toBe(true);
-        expect(friendService.showFriends).toHaveBeenCalledOnce();
+        expect(friendService.syncFriends).toHaveBeenCalledOnce();
         expect(eventRepository.appendEvent.mock.calls.map(([event]) => event.recipientTag)).toEqual(['bob', 'alice']);
         expect(eventRepository.appendEvent.mock.calls[0][0].payload).toBeInstanceOf(DevicesChangedPayload);
     });
