@@ -29,6 +29,7 @@ import { ILedgerWriter } from '../../Contracts/Services/ILedgerWriter.js';
 import { IMessageHubHandler, ServerMessage } from '../../Contracts/Services/IMessageHubHandler.js';
 import { ISessionManager } from '../../Contracts/Services/ISessionManager.js';
 import { UnreachableDeviceError } from '#electron/Application/Errors';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export interface IGroupService {
     createGroup(groupId: string): Promise<void>;
@@ -57,7 +58,7 @@ export class GroupService implements IGroupService {
         private readonly eventRepository: IOutboxRepository,
         private readonly sessionManager: ISessionManager,
         private readonly messageHubHandler: IMessageHubHandler,
-        private readonly mainWindow: Electron.BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) { }
 
     public async createGroup(groupId: string): Promise<void> {
@@ -569,7 +570,7 @@ export class GroupService implements IGroupService {
     }
 
     private announceGroupChanged(groupId: string): void {
-        if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('eventMessage', { kind: 'groupChanged', groupId });
+        this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'groupChanged', groupId });
     }
 
     private async addMessage(messages: ServerMessage[], senderId: string, connectionId: string, payload: Payload): Promise<void> {

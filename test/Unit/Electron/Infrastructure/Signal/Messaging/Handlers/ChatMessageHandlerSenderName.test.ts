@@ -25,7 +25,7 @@ async function receive(senderId: string, members: unknown[]) {
         { get: async () => [] } as never,
         {} as never,
         userRepository as never,
-        { webContents: { send } } as never,
+        { dispatch: send } as never,
         { notifyMessage: async () => undefined } as never,
         { get: async () => null } as never,
         {} as never,

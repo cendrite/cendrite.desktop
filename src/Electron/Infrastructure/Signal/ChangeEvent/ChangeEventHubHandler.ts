@@ -3,22 +3,22 @@ import { IHubHandler } from '../IHubHandler.js';
 import { HubKey } from '../SignalRHubPath.js';
 import { HubMethods } from '../HubMethods.js';
 import { ChangeEvent } from '#shared/Events/ChangeEvent';
-import { BrowserWindow } from 'electron';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { AccountKeyRotatedEvent, DeviceAddedEvent } from '#shared/Events/EventData';
 import { INotificationService } from '#electron/Application/Contracts/Services/INotificationService';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class ChangeEventHubHandler implements IHubHandler {
     public readonly key: HubKey = 'ChangeEvents';
-    private readonly mainWindow: BrowserWindow;
+    private readonly rendererEventDispatcher: IRendererEventDispatcher;
     private isInitialized: boolean = false;
     private connection?: HubConnection;
 
     constructor(
-        mainWindow: BrowserWindow,
+        rendererEventDispatcher: IRendererEventDispatcher,
         private readonly notificationService: INotificationService,
     ) {
-        this.mainWindow = mainWindow;
+        this.rendererEventDispatcher = rendererEventDispatcher;
     }
 
     public initialize(connection: HubConnection) {
@@ -41,7 +41,7 @@ export class ChangeEventHubHandler implements IHubHandler {
         if (event.type === ChangeEventType.AccountKeyRotated) {
             this.notificationService.notifyAccountKeyRotated((event.data as AccountKeyRotatedEvent).deviceName);
         }
-        this.mainWindow.webContents.send('changeEvent', event);
+        this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 
     public dispose(): void {

@@ -23,7 +23,7 @@ function setup(options: { senderTag?: string } = {}) {
         friendRepository as never,
         accountStoreService as never,
         friendService as never,
-        { isDestroyed: () => false, webContents: { send } } as never,
+        { dispatch: send } as never,
     );
 
     return { sut, accountStoreService, friendService, send };

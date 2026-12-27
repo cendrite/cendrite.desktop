@@ -16,7 +16,7 @@ function setup() {
         friendRepository as never,
         accountStoreService as never,
         profileService as never,
-        { isDestroyed: () => false, webContents: { send } } as never,
+        { dispatch: send } as never,
     );
 
     return { sut, friendRepository, accountStoreService, send };

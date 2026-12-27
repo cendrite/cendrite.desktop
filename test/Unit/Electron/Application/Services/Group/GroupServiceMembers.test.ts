@@ -96,7 +96,7 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
         eventRepository as never,
         sessionManager as never,
         messageHubHandler as never,
-        { isDestroyed: () => false, webContents: { send: windowSend } } as never,
+        { dispatch: windowSend } as never,
     );
 
     return { sut, ledgerWriter, ledgerSyncService, chatStore, eventRepository, encrypted, messageHubHandler, windowSend };

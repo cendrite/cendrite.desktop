@@ -26,7 +26,7 @@ function setup() {
 
     const sut = new DeliveryStatusHandler(
         chatStore as never,
-        { webContents: { send: vi.fn() } } as never,
+        { dispatch: vi.fn() } as never,
         groupRepository as never,
         ledgerSyncService as never,
         userRepository as never,

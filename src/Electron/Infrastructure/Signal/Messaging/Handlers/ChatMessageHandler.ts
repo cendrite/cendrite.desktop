@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { ILedgerSyncService } from '#electron/Application/Contracts/Services/ILedgerSyncService';
@@ -20,6 +19,7 @@ import { MediaContract } from '#shared/Models/MediaContract';
 import { MessageContract } from '#shared/Models/MessageContract';
 import { v4 as uuid } from 'uuid';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     constructor(
@@ -28,7 +28,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         private readonly mediaService: IMediaService,
         private readonly friendRepository: IFriendRepository,
         private readonly userRepository: IUserRepository,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
         private readonly notificationService: INotificationService,
         private readonly groupRepository: IGroupRepository,
         private readonly ledgerSyncService: ILedgerSyncService,
@@ -103,7 +103,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
             ),
         );
 
-        this.mainWindow.webContents.send('eventMessage', {
+        this.rendererEventDispatcher.dispatch('eventMessage', {
             kind: 'message',
             message: new MessageContract(
                 payload.messageId,

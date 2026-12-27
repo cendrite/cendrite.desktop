@@ -108,13 +108,13 @@ async function createParty(server: IKeyStoreProvider, connectionId: string = ran
     const identity = keyGenerator.generateIdentity();
     await keyGenerator.generateKeyBundle(connectionId, identity);
 
-    const mainWindow = { isDestroyed: () => false, webContents: { send: vi.fn() } };
+    const rendererEventDispatcher = { dispatch: vi.fn() };
     const verifier = {
         verify: vi.fn(async (_connectionId: string, _signalIdentityKey: string): Promise<VerifiedDevice | null> => ({ userTag: 'tag', removed: false })),
     };
-    const sessionManager = new SessionManager(new SignalProtocolStore(protocolStore, verifier), server, deviceRepository, mainWindow as never);
+    const sessionManager = new SessionManager(new SignalProtocolStore(protocolStore, verifier), server, deviceRepository, rendererEventDispatcher as never);
 
-    return { connectionId, sessionManager, preKeys, mainWindow, verifier, identity };
+    return { connectionId, sessionManager, preKeys, rendererEventDispatcher, verifier, identity };
 }
 
 function payload(text: string): Payload {
@@ -242,7 +242,7 @@ describe('KeyGenerator', () => {
 
         await expect(alice.sessionManager.decrypt(forged, bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([bob.connectionId]);
-        expect(alice.mainWindow.webContents.send).toHaveBeenCalledWith('eventMessage', { kind: 'untrustedDevice', connectionId: bob.connectionId });
+        expect(alice.rendererEventDispatcher.dispatch).toHaveBeenCalledWith('eventMessage', { kind: 'untrustedDevice', connectionId: bob.connectionId });
         await expect(alice.sessionManager.encrypt(payload('still there?'), bob.connectionId)).rejects.toBeInstanceOf(UntrustedDeviceError);
     });
 
@@ -274,7 +274,7 @@ describe('KeyGenerator', () => {
 
         expect(alice.verifier.verify).toHaveBeenCalledWith(bob.connectionId, bob.identity.publicKey);
         expect(await alice.sessionManager.getUntrustedDevices()).toEqual([bob.connectionId]);
-        expect(alice.mainWindow.webContents.send).toHaveBeenCalledWith('eventMessage', { kind: 'untrustedDevice', connectionId: bob.connectionId });
+        expect(alice.rendererEventDispatcher.dispatch).toHaveBeenCalledWith('eventMessage', { kind: 'untrustedDevice', connectionId: bob.connectionId });
     });
 
     test('refuses a device that has been removed, even though its chain verifies', async () => {

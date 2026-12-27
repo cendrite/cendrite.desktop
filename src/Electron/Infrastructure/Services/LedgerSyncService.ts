@@ -20,6 +20,7 @@ import { GroupWriteKey } from '#electron/Domain/Encryption/GroupWriteKey';
 import { KeyGrant } from '#electron/Domain/Protocol/KeyChanges';
 import { v4 as uuid } from 'uuid';
 import { buildReadSigningInput, buildSigningInput, hashEvent, signOuter } from '../Crypto/LedgerCodec.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 const PAGE_SIZE = 500;
 
@@ -32,7 +33,7 @@ export class LedgerSyncService implements ILedgerSyncService {
         private readonly groupKeyRepository: IGroupKeyRepository,
         private readonly chatStore: IChatStore,
         private readonly userRepository: IUserRepository,
-        private readonly mainWindow: Electron.BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
         private readonly mediaStore: IMediaStore,
         private readonly eventRepository: IOutboxRepository,
     ) { }
@@ -115,8 +116,8 @@ export class LedgerSyncService implements ILedgerSyncService {
 
         const chatChanged = trusted && (await this.syncChat(groupId, replayed.state, userTag));
 
-        if ((chatChanged || privilegeChanged) && !this.mainWindow.isDestroyed()) {
-            this.mainWindow.webContents.send('eventMessage', { kind: 'groupChanged', groupId });
+        if (chatChanged || privilegeChanged) {
+            this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'groupChanged', groupId });
         }
     }
 
@@ -130,7 +131,7 @@ export class LedgerSyncService implements ILedgerSyncService {
         await this.groupKeyRepository.deleteForGroup(groupId);
         await this.groupRepository.create(new Group(groupId, GroupLifecycle.Left));
 
-        if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('eventMessage', { kind: 'groupRemoved', groupId });
+        this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'groupRemoved', groupId });
     }
 
     private async syncChat(groupId: string, state: GroupState, userTag: string): Promise<boolean> {

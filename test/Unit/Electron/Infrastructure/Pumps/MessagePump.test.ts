@@ -53,7 +53,7 @@ function setup({ group = false, startGroup = Result.success(null), send = Result
             return send;
         }),
     };
-    const mainWindow = { webContents: { send: vi.fn() } };
+    const rendererEventDispatcher = { dispatch: vi.fn() };
     const groupService = {
         startGroup: vi.fn(async () => startGroup),
         deliverChange: vi.fn(async (_change: GroupChangeEvent) => true),
@@ -63,14 +63,14 @@ function setup({ group = false, startGroup = Result.success(null), send = Result
         chatStore as never,
         eventRepository as never,
         mediator as never,
-        mainWindow as never,
+        rendererEventDispatcher as never,
         {} as never,
         { get: async () => (group ? new Group('chat-1') : null) } as never,
         groupService as never,
         { get: async () => ({ connectionIds: ownDevices.map((connectionId) => ({ connectionId })) }) } as never,
     );
 
-    return { sut, eventRepository, chatStore, mediator, mainWindow, groupService, order };
+    return { sut, eventRepository, chatStore, mediator, rendererEventDispatcher, groupService, order };
 }
 
 describe('delivering a queued message', () => {
@@ -155,7 +155,7 @@ describe('delivering a group message', () => {
     });
 
     test('keeps the event as failed without sending when the group cannot start', async () => {
-        const { sut, eventRepository, chatStore, mediator, mainWindow } = setup({
+        const { sut, eventRepository, chatStore, mediator, rendererEventDispatcher } = setup({
             group: true,
             startGroup: Result.fail(new ErrorMessage('LedgerWriter', 'No private token')),
         });
@@ -165,7 +165,7 @@ describe('delivering a group message', () => {
         expect(mediator.send).not.toHaveBeenCalled();
         expect(chatStore.markMessage).toHaveBeenCalledWith('msg-1', DeliveryStatus.Failed);
         expect(eventRepository.markAsFailed).toHaveBeenCalledWith('msg-1', 'No private token');
-        expect(mainWindow.webContents.send).toHaveBeenCalledWith('eventMessage', {
+        expect(rendererEventDispatcher.dispatch).toHaveBeenCalledWith('eventMessage', {
             kind: 'deliveryStatus',
             chatId: 'chat-1',
             messageIds: ['msg-1'],

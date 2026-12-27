@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { v4 as uuid } from 'uuid';
 import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
@@ -9,13 +8,14 @@ import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendRequestEvent } from '#shared/Events/EventData';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class FriendCancelHandler implements IPayloadHandler<FriendCancelPayload> {
     constructor(
         private readonly sessionManager: ISessionManager,
         private readonly deviceVerifier: IDeviceVerifier,
         private readonly accountStoreService: IAccountStoreService,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
     ) { }
 
     public async handlePayload(senderId: string, _payload: FriendCancelPayload): Promise<PayloadOutcome> {
@@ -39,8 +39,6 @@ export class FriendCancelHandler implements IPayloadHandler<FriendCancelPayload>
     }
 
     private announceCancelled(tag: string): void {
-        if (this.mainWindow.isDestroyed()) return;
-
         const event: ChangeEvent<FriendRequestEvent> = {
             id: uuid(),
             type: ChangeEventType.FriendRequestRejected,
@@ -49,6 +47,6 @@ export class FriendCancelHandler implements IPayloadHandler<FriendCancelPayload>
             occurredOn: new Date().toISOString(),
             data: { tag, username: tag, displayName: null, avatarKey: null },
         };
-        this.mainWindow.webContents.send('changeEvent', event);
+        this.rendererEventDispatcher.dispatch('changeEvent', event);
     }
 }

@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { ILedgerSyncService } from '#electron/Application/Contracts/Services/ILedgerSyncService';
@@ -7,11 +6,12 @@ import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { DeliveryStatusPayload } from '#electron/Domain/Protocol/Payload';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
+import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayload> {
     constructor(
         private readonly chatStore: IChatStore,
-        private readonly mainWindow: BrowserWindow,
+        private readonly rendererEventDispatcher: IRendererEventDispatcher,
         private readonly groupRepository: IGroupRepository,
         private readonly ledgerSyncService: ILedgerSyncService,
         private readonly userRepository: IUserRepository,
@@ -30,7 +30,7 @@ export class DeliveryStatusHandler implements IPayloadHandler<DeliveryStatusPayl
 
         await this.chatStore.updateDeliveryStatus(payload.chatId, payload.messageIds, payload.deliveryStatus);
 
-        this.mainWindow.webContents.send('eventMessage', {
+        this.rendererEventDispatcher.dispatch('eventMessage', {
             kind: 'deliveryStatus',
             chatId: payload.chatId,
             messageIds: payload.messageIds,
