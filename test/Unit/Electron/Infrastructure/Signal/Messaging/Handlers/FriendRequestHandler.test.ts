@@ -13,7 +13,8 @@ function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
     const deviceVerifier = { verify: vi.fn(async () => (verified ? { userTag: 'bob', removed: false } : null)) };
     const incomingRequests = recorded ? { bob: { receivedAt: 1, profileKey: PROFILE_KEY } } : {};
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({ incomingRequests })) };
-    const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob' })) };
+    const profileService = { readProfile: vi.fn(async () => Result.success({ version: 'bob-version', name: 'Bob', avatar: Buffer.from('bob-picture') })) };
+    const avatarRepository = { save: vi.fn(async () => 'bob-avatar-key') };
     const send = vi.fn();
     const rendererEventDispatcher = { dispatch: send };
 
@@ -23,20 +24,22 @@ function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
         accountStoreService as never,
         profileService as never,
         rendererEventDispatcher as never,
+        avatarRepository as never,
     );
 
-    return { sut, accountStoreService, send };
+    return { sut, accountStoreService, avatarRepository, send };
 }
 
 describe('receiving a friend request', () => {
-    test('records the request under the verified sender and shows it with their profile name', async () => {
-        const { sut, accountStoreService, send } = setup();
+    test('records the request under the verified sender and shows it with their profile name and avatar', async () => {
+        const { sut, accountStoreService, avatarRepository, send } = setup();
 
         const outcome = await sut.handlePayload('bob-laptop', new FriendRequestPayload(PROFILE_KEY));
 
         expect(outcome).toBe(PayloadOutcome.Handled);
         expect(accountStoreService.applyOperations).toHaveBeenCalledWith([new AddIncomingRequestOperation('bob', PROFILE_KEY, expect.any(Number))]);
-        expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: 'bob', username: 'Bob' }) }));
+        expect(avatarRepository.save).toHaveBeenCalledWith('bob-version', Buffer.from('bob-picture'));
+        expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: 'bob', username: 'Bob', avatarKey: 'bob-avatar-key' }) }));
     });
 
     test('ignores a sender that does not verify', async () => {

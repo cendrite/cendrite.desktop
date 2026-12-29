@@ -11,6 +11,7 @@ import {
     avatarTemplates,
     initialOf,
     renderAvatarTemplate,
+    scaleAvatar,
     templateBackground,
 } from '@/React/Common/Components/Avatar/AvatarTemplates.ts';
 import Button from '@/React/Common/Components/Button/Button.tsx';
@@ -55,7 +56,13 @@ const ProfileEditor: React.FC = () => {
 
     const pickFile = async () => {
         const [media] = await new MediaService().getLocalMedia(MediaType.Image);
-        if (media) choose(media);
+        if (!media) return;
+
+        try {
+            choose(new Media(media.id, 'image/webp', await scaleAvatar(media.getBlob())));
+        } catch (e) {
+            console.error(e);
+        }
     };
 
     const pickTemplate = async (template: AvatarTemplate) => {

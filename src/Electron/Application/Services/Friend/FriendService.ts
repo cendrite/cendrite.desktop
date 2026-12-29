@@ -6,6 +6,7 @@ import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendDeletedEvent, FriendRequestAcceptedEvent } from '#shared/Events/EventData';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { AccountStoreDocument } from '#electron/Domain/AccountStore/AccountStoreDocument';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
@@ -28,6 +29,7 @@ export class FriendService implements IFriendService {
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
+        private readonly avatarRepository: IAvatarRepository,
     ) { }
 
     public async addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
@@ -43,6 +45,7 @@ export class FriendService implements IFriendService {
 
         const profile = await this.profileService.readProfile(profileKey);
         friend.username = profile.success ? profile.data.name : tag;
+        if (profile.success) friend.avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
         friend.connectionIds = connectionIds.map((connectionId) => new FriendConnectionId(connectionId, friend));
         await this.friendRepository.update(friend);
 

@@ -60,7 +60,6 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
                     member.userTag,
                     member.displayName,
                     member.connectionIds,
-                    member.avatarKey,
                 ),
             );
 

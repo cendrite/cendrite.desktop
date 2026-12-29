@@ -45,7 +45,8 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         purgeLocalDataService: { purgeLocalData: track('purge') },
         accountStoreStateRepository: { save: track('state.save') },
         accountStoreService: { syncStore: track('store', Result.success({ profileKey: 'profile-key' })) },
-        profileService: { readProfile: track('profile', Result.success({ name: 'Alice' })) },
+        profileService: { readProfile: track('profile', Result.success({ version: 'alice-version', name: 'Alice', avatar: Buffer.from('alice-picture') })) },
+        avatarRepository: { save: vi.fn(async () => 'alice-avatar-key') },
     };
 
     const sut = new DeviceSessionService(
@@ -65,6 +66,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         deps.accountStoreStateRepository as never,
         deps.accountStoreService as never,
         deps.profileService as never,
+        deps.avatarRepository as never,
     );
 
     return { sut, deps, calls };
@@ -90,7 +92,7 @@ describe('device session', () => {
             expect(result.data.deviceId).toBe('device-1');
             expect(result.data.username).toBe('Alice');
             expect(result.data.tag).toBe('123456789012');
-            expect(result.data.avatarKey).toBeNull();
+            expect(result.data.avatarKey).toBe('alice-avatar-key');
             expect(result.data.externalConnectionIds).toEqual(['conn-2']);
         }
     });
@@ -124,6 +126,7 @@ describe('device session', () => {
 
         expect(deps.accountStoreStateRepository.save).toHaveBeenCalledWith(state);
         expect(deps.profileService.readProfile).toHaveBeenCalledWith('profile-key');
+        expect(deps.avatarRepository.save).toHaveBeenCalledWith('alice-version', Buffer.from('alice-picture'));
     });
 
     test('rolls back when the profile cannot be read', async () => {

@@ -139,7 +139,7 @@ export class GroupService implements IGroupService {
                 user.userTag,
                 user.username,
                 ChatPrivileges.Owner,
-                user.avatarKey,
+                null,
                 [ownWriteKey.publicKey.toString('base64')],
                 mintInviteKeys(ownConnectionIds.filter((connectionId) => connectionId !== device.connectionId)),
                 ownConnectionIds,
@@ -152,7 +152,7 @@ export class GroupService implements IGroupService {
                     member.userTag,
                     member.displayName,
                     member.privilege,
-                    member.friend!.avatarKey,
+                    null,
                     [],
                     mintInviteKeys(member.devices),
                     member.devices,
@@ -218,7 +218,7 @@ export class GroupService implements IGroupService {
                 friend.id,
                 friend.username,
                 ChatPrivileges.Member,
-                friend.avatarKey,
+                null,
                 [],
                 invitePublicKeys,
                 devices,
@@ -526,21 +526,13 @@ export class GroupService implements IGroupService {
         const device = await this.deviceRepository.get();
         if (device === null) return null;
 
-        const chat = await this.chatStore.getChatWithMembers(change.groupId);
-        const user = await this.userRepository.get(true);
-        const avatars = new Map<string, string | null>(chat.members.map((member) => [member.userTag, member.avatar]));
-        avatars.set(user.userTag, user.avatarKey);
-        if (change.operation.type === LedgerOperationType.MemberAdded) {
-            avatars.set(change.operation.member.userTag, change.operation.member.avatarKey);
-        }
-
         const members = [...state.members.values()].map(
             (member) =>
                 new GroupMemberRef(
                     member.userTag,
                     member.displayName,
                     member.privilege,
-                    avatars.get(member.userTag) ?? null,
+                    null,
                     member.writeKeys,
                     member.inviteKeys,
                     member.connectionIds,

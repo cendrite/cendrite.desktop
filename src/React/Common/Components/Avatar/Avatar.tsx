@@ -9,13 +9,11 @@ interface AvatarProps {
     Seed: string;
 }
 
-const avatar_url = 'https://api.c1.cendrite.com/api/profile/avatar';
-
 const Avatar: React.FC<AvatarProps> = ({ className, AvatarKey, Username, Seed }) => {
     if (AvatarKey) {
         return (
             <img
-                src={`${avatar_url}?fileKey=${AvatarKey}`}
+                src={`avatar://${AvatarKey}`}
                 alt={Username}
                 className={clsx('rounded-full object-cover', className)}
             />

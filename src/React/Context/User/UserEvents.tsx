@@ -25,6 +25,14 @@ export function useUserEvents(user: User | null, dispatch: React.Dispatch<UserAc
         [dispatch],
     );
 
+    const handleOwnAvatarChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'ownAvatarChanged' }>) => {
+            dispatch({ type: UserActionType.UpdateAvatar, payload: { AvatarKey: evt.avatarKey } });
+        },
+        [dispatch],
+    );
+
     useSignalEvent(ChangeEventType.AvatarChanged, handleAvatarUpdate);
     useMessageEdit('ownDevicesChanged', handleOwnDevicesChanged);
+    useMessageEdit('ownAvatarChanged', handleOwnAvatarChanged);
 }

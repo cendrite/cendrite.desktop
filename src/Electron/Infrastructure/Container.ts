@@ -21,6 +21,7 @@ import { FriendDeclineHandler } from './Signal/Messaging/Handlers/FriendDeclineH
 import { FriendRemoveHandler } from './Signal/Messaging/Handlers/FriendRemoveHandler.js';
 import { StoreChangedHandler } from './Signal/Messaging/Handlers/StoreChangedHandler.js';
 import { DevicesChangedHandler } from './Signal/Messaging/Handlers/DevicesChangedHandler.js';
+import { ProfileChangedHandler } from './Signal/Messaging/Handlers/ProfileChangedHandler.js';
 import { ApiClient } from './Clients/Base/ApiClient.js';
 import { Agent } from 'node:https';
 import { API_URLS } from './Clients/Base/Urls.js';
@@ -38,6 +39,7 @@ import { LedgerWriter } from './Services/LedgerWriter.js';
 import { LedgerReplayService } from './Services/LedgerReplayService.js';
 import { GroupKeyRepository } from './Persistence/Repositories/GroupKeyRepository.js';
 import { PrivateTokenRepository } from './Persistence/Repositories/PrivateTokenRepository.js';
+import { AvatarRepository } from './Persistence/Repositories/AvatarRepository.js';
 import { GroupRepository } from './Persistence/Repositories/GroupRepository.js';
 import { LedgerLogRepository } from './Persistence/Repositories/LedgerLogRepository.js';
 import { KeyStoreClient } from './Clients/KeyStoreClient.js';
@@ -120,6 +122,7 @@ const signalR = {
     friendRemoveHandler: asClass(FriendRemoveHandler, { lifetime: Lifetime.SINGLETON }),
     storeChangedHandler: asClass(StoreChangedHandler, { lifetime: Lifetime.SINGLETON }),
     devicesChangedHandler: asClass(DevicesChangedHandler, { lifetime: Lifetime.SINGLETON }),
+    profileChangedHandler: asClass(ProfileChangedHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const ledgerServices = {
@@ -132,6 +135,7 @@ const ledgerServices = {
 const ledgerPersistence = {
     groupKeyRepository: asClass(GroupKeyRepository, { lifetime: Lifetime.SINGLETON }),
     privateTokenRepository: asClass(PrivateTokenRepository, { lifetime: Lifetime.SINGLETON }),
+    avatarRepository: asClass(AvatarRepository, { lifetime: Lifetime.SINGLETON }),
     groupRepository: asClass(GroupRepository, { lifetime: Lifetime.SINGLETON }),
     ledgerLogRepository: asClass(LedgerLogRepository, { lifetime: Lifetime.SINGLETON }),
 };
@@ -178,6 +182,10 @@ const httpClients = {
     ).singleton(),
 
     profileApiClient: asFunction(() => new ApiClient(API_URLS.PROFILE.BASE, null)).singleton(),
+
+    profileSaveApiClient: asFunction(
+        (tokenManager: TokenManager) => new ApiClient(API_URLS.PROFILE.BASE, tokenManager),
+    ).singleton(),
 
     accountStoreApiClient: asFunction(
         (tokenManager: TokenManager) => new ApiClient(API_URLS.ACCOUNT_STORE.BASE, tokenManager),

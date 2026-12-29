@@ -1,6 +1,6 @@
 // noinspection ES6MissingAwait
 import 'reflect-metadata';
-import { app, BrowserWindow, dialog, nativeTheme } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, protocol } from 'electron';
 import path from 'path';
 import { getAppUrl, getPreloadPath, isAppUrl } from './Utilities.js';
 import { LogoutManager } from './Application/Services/LogoutManager/LogoutManager.js';
@@ -16,6 +16,7 @@ import { ResolvedTheme, Theme, WINDOW_BACKGROUND } from '../Shared/Theme.js';
 import { CryptographyService } from './Infrastructure/Persistence/Encryption/CryptographyService.js';
 import { AppTray } from './Tray/AppTray.js';
 import { AppUpdater } from './Updater/AppUpdater.js';
+import { IAvatarRepository } from './Application/Contracts/Repositories/IAvatarRepository.js';
 
 if (!app.isPackaged && fs.existsSync('.env.local')) {
     process.loadEnvFile('.env.local');
@@ -44,6 +45,8 @@ if (
 if (!process.env.ELECTRON_INSTANCE_ID && !app.requestSingleInstanceLock()) {
     app.exit(0);
 }
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'avatar', privileges: { standard: true, secure: true } }]);
 
 if (process.platform === 'win32') {
     app.setAppUserModelId('com.cendrite.app');
@@ -111,6 +114,15 @@ app.on('ready', async () => {
     const mediator = container.resolve<Mediator>('mediator');
 
     await logoutManager.recoverIfNeeded(container.resolve('purgeLocalDataService'));
+
+    const avatarRepository = container.resolve<IAvatarRepository>('avatarRepository');
+    protocol.handle('avatar', async (request) => {
+        const key = new URL(request.url).host;
+        if (!/^[0-9a-f]{64}$/.test(key)) return new Response(null, { status: 404 });
+
+        const bytes = await avatarRepository.getByKey(key);
+        return bytes ? new Response(new Uint8Array(bytes)) : new Response(null, { status: 404 });
+    });
 
     ipcMain.handle('mediator:send', async (event, request: MediatorRequest) => {
         const frame = event.senderFrame;

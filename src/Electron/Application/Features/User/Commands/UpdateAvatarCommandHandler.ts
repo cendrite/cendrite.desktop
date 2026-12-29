@@ -1,32 +1,35 @@
-﻿import { ErrorMessage } from '#shared/Result/ErrorMessage';
+import { v4 as uuid } from 'uuid';
 import { Result } from '#shared/Result/Result';
-import { IUserProvider } from '#electron/Application/Contracts/Providers/IUserProvider';
+import { IEventRepository } from '#electron/Application/Contracts/Providers/IEventRepository';
+import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
+import { IPump } from '#electron/Application/Contracts/Services/IPump';
 import { Handler } from '#electron/Application/Mediator/Handler';
+import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { FriendPayloadEvent } from '#electron/Domain/Events/FriendPayloadEvent';
+import { ProfileChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { UpdateAvatarCommand } from '#shared/User/UpdateAvatar';
 
 export class UpdateAvatarCommandHandler implements Handler<UpdateAvatarCommand, string> {
     constructor(
+        private readonly profileService: IProfileService,
+        private readonly friendRepository: IFriendRepository,
         private readonly userRepository: IUserRepository,
-        private readonly userProvider: IUserProvider,
+        private readonly eventRepository: IEventRepository,
+        private readonly friendPayloadPump: IPump,
     ) { }
 
     public async handle(cmd: UpdateAvatarCommand): Promise<Result<string>> {
-        const user = await this.userRepository.get(false);
+        const saved = await this.profileService.saveAvatar(Buffer.from(cmd.bytes));
+        if (!saved.success) return saved;
 
-        const remoteResult = await this.userProvider.updateAvatar({
-            bytes: cmd.bytes,
-            mimeType: cmd.mimeType,
-            fileName: cmd.fileName,
-        });
+        const friends = await this.friendRepository.getAll();
+        const { userTag } = await this.userRepository.get(true);
+        for (const tag of [...friends.map((friend) => friend.id), userTag]) {
+            await this.eventRepository.appendEvent(new FriendPayloadEvent(uuid().toString(), tag, new ProfileChangedPayload(), new Date()));
+        }
+        this.friendPayloadPump.notify();
 
-        if (remoteResult.success == false)
-            return Result.fail<string>(new ErrorMessage(null, 'Failed to update avatar on remote server'));
-
-        user.setAvatar(remoteResult.data.fileKey);
-
-        await this.userRepository.update(user);
-
-        return Result.success(remoteResult.data.fileKey);
+        return saved;
     }
 }
