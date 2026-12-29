@@ -12,17 +12,17 @@ export class AvatarRepository implements IAvatarRepository {
         this.avatars = getDbContext().getRepository(Avatar);
     }
 
-    public async save(tag: string, bytes: Buffer): Promise<string>;
-    public async save(tag: string, bytes: Buffer | null): Promise<string | null>;
-    public async save(tag: string, bytes: Buffer | null): Promise<string | null> {
+    public async save(profileVersion: string, bytes: Buffer): Promise<string>;
+    public async save(profileVersion: string, bytes: Buffer | null): Promise<string | null>;
+    public async save(profileVersion: string, bytes: Buffer | null): Promise<string | null> {
         if (!bytes) {
-            await this.avatars.delete({ tag });
+            await this.avatars.delete({ profileVersion });
             return null;
         }
 
         const key = createHash('sha256').update(bytes).digest('hex');
-        const existing = await this.avatars.findOneBy({ tag });
-        if (existing?.key !== key) await this.avatars.save(new Avatar(tag, key, bytes));
+        const existing = await this.avatars.findOneBy({ profileVersion });
+        if (existing?.key !== key) await this.avatars.save(new Avatar(profileVersion, key, bytes));
 
         return key;
     }
@@ -32,8 +32,8 @@ export class AvatarRepository implements IAvatarRepository {
         return avatar?.bytes ?? null;
     }
 
-    public async deleteExcept(tags: string[]): Promise<void> {
-        await this.avatars.delete({ tag: Not(In(tags)) });
+    public async deleteExcept(profileVersions: string[]): Promise<void> {
+        await this.avatars.delete({ profileVersion: Not(In(profileVersions)) });
     }
 
     public async deleteAll(): Promise<void> {

@@ -1,12 +1,10 @@
 export class Avatar {
-    static readonly ownTag = 'own';
-
-    tag: string;
+    profileVersion: string;
     key: string;
     bytes: Buffer;
 
-    constructor(tag: string, key: string, bytes: Buffer) {
-        this.tag = tag;
+    constructor(profileVersion: string, key: string, bytes: Buffer) {
+        this.profileVersion = profileVersion;
         this.key = key;
         this.bytes = bytes;
     }

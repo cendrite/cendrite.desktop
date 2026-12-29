@@ -21,7 +21,7 @@ export class GetFriendRequestsQueryHandler implements Handler<GetFriendRequestsQ
                 const profile = await this.profileService.readProfile(request.profileKey);
                 if (!profile.success) return { userTag: tag, username: tag, displayName: null, avatarKey: null, isSeen: false };
 
-                const avatarKey = await this.avatarRepository.save(tag, profile.data.avatar);
+                const avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
                 return { userTag: tag, username: profile.data.name, displayName: null, avatarKey, isSeen: false };
             }),
         );

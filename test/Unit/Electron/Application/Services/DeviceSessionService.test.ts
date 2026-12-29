@@ -4,7 +4,6 @@ import { Device } from '#electron/Domain/Entities/Device';
 import { Result } from '#shared/Result/Result';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
-import { Avatar } from '#electron/Domain/Entities/Avatar';
 
 const chainDevice = (connectionId: string, removed: boolean) => ({
     id: `device-${connectionId}`,
@@ -46,7 +45,7 @@ function setup(overrides: { tokenInit?: () => Promise<void> } = {}) {
         purgeLocalDataService: { purgeLocalData: track('purge') },
         accountStoreStateRepository: { save: track('state.save') },
         accountStoreService: { syncStore: track('store', Result.success({ profileKey: 'profile-key' })) },
-        profileService: { readProfile: track('profile', Result.success({ name: 'Alice', avatar: Buffer.from('alice-picture') })) },
+        profileService: { readProfile: track('profile', Result.success({ version: 'alice-version', name: 'Alice', avatar: Buffer.from('alice-picture') })) },
         avatarRepository: { save: vi.fn(async () => 'alice-avatar-key') },
     };
 
@@ -127,7 +126,7 @@ describe('device session', () => {
 
         expect(deps.accountStoreStateRepository.save).toHaveBeenCalledWith(state);
         expect(deps.profileService.readProfile).toHaveBeenCalledWith('profile-key');
-        expect(deps.avatarRepository.save).toHaveBeenCalledWith(Avatar.ownTag, Buffer.from('alice-picture'));
+        expect(deps.avatarRepository.save).toHaveBeenCalledWith('alice-version', Buffer.from('alice-picture'));
     });
 
     test('rolls back when the profile cannot be read', async () => {

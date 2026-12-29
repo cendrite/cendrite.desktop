@@ -13,7 +13,7 @@ function setup(options: { verified?: boolean; recorded?: boolean } = {}) {
     const deviceVerifier = { verify: vi.fn(async () => (verified ? { userTag: 'bob', removed: false } : null)) };
     const incomingRequests = recorded ? { bob: { receivedAt: 1, profileKey: PROFILE_KEY } } : {};
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({ incomingRequests })) };
-    const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob', avatar: Buffer.from('bob-picture') })) };
+    const profileService = { readProfile: vi.fn(async () => Result.success({ version: 'bob-version', name: 'Bob', avatar: Buffer.from('bob-picture') })) };
     const avatarRepository = { save: vi.fn(async () => 'bob-avatar-key') };
     const send = vi.fn();
     const rendererEventDispatcher = { dispatch: send };
@@ -38,7 +38,7 @@ describe('receiving a friend request', () => {
 
         expect(outcome).toBe(PayloadOutcome.Handled);
         expect(accountStoreService.applyOperations).toHaveBeenCalledWith([new AddIncomingRequestOperation('bob', PROFILE_KEY, expect.any(Number))]);
-        expect(avatarRepository.save).toHaveBeenCalledWith('bob', Buffer.from('bob-picture'));
+        expect(avatarRepository.save).toHaveBeenCalledWith('bob-version', Buffer.from('bob-picture'));
         expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ tag: 'bob', username: 'Bob', avatarKey: 'bob-avatar-key' }) }));
     });
 

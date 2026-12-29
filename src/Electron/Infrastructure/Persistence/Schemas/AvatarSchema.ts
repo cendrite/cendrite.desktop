@@ -7,7 +7,7 @@ export const AvatarSchema = new EntitySchema<Avatar>({
     target: Avatar,
     columns: {
         ...BaseSchema.columns,
-        tag: {
+        profileVersion: {
             type: 'varchar',
             primary: true,
         },

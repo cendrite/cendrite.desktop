@@ -1,18 +1,19 @@
 import { describe, expect, test, vi } from 'vitest';
 import { AccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
-import { Avatar } from '#electron/Domain/Entities/Avatar';
-import { encryptStore, generateDataKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
+import { encryptStore, generateDataKey, generateProfileKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
+import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { Result } from '#shared/Result/Result';
 
 const userId = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
 function setup() {
     const dataKey = generateDataKey();
+    const [own, bob, carol] = [generateProfileKey(), generateProfileKey(), generateProfileKey()];
     const document = {
-        profileKey: 'own-key',
-        friends: { bob: { addedAt: 1, profileKey: 'bob-key' } },
-        incomingRequests: { carol: { receivedAt: 1, profileKey: 'carol-key' } },
+        profileKey: own.toString('base64'),
+        friends: { bob: { addedAt: 1, profileKey: bob.toString('base64') } },
+        incomingRequests: { carol: { receivedAt: 1, profileKey: carol.toString('base64') } },
     };
     const ciphertext = encryptStore(dataKey, userId, 2, Buffer.from(JSON.stringify(document))).toString('base64');
 
@@ -32,16 +33,16 @@ function setup() {
         avatarRepository as never,
     );
 
-    return { sut, avatarRepository };
+    return { sut, avatarRepository, versions: [own, bob, carol].map(deriveProfileVersion) };
 }
 
 describe('syncing the account store', () => {
-    test('keeps only the avatars of friends, incoming requests and the own account', async () => {
-        const { sut, avatarRepository } = setup();
+    test('keeps only the avatars of the account, its friends and its incoming requests', async () => {
+        const { sut, avatarRepository, versions } = setup();
 
         const result = await sut.syncStore();
 
         expect(result.success).toBe(true);
-        expect(avatarRepository.deleteExcept).toHaveBeenCalledWith(['bob', 'carol', Avatar.ownTag]);
+        expect(avatarRepository.deleteExcept).toHaveBeenCalledWith(versions);
     });
 });

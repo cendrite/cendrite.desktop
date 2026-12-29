@@ -9,7 +9,7 @@ function setup() {
     const friend = { id: TAG, username: TAG, profileKey: 'bob-key', avatarKey: null, connectionIds: [] };
     const friendRepository = { getById: vi.fn(async () => friend), update: vi.fn(async () => undefined) };
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({})) };
-    const profileService = { readProfile: vi.fn(async () => Result.success({ name: 'Bob', avatar: Buffer.from('bob-picture') })) };
+    const profileService = { readProfile: vi.fn(async () => Result.success({ version: 'bob-version', name: 'Bob', avatar: Buffer.from('bob-picture') })) };
     const avatarRepository = { save: vi.fn(async () => 'bob-avatar-key') };
     const send = vi.fn();
 
@@ -35,7 +35,7 @@ describe('adding a friend', () => {
 
         expect(result.success).toBe(true);
         expect(accountStoreService.applyOperations).toHaveBeenCalledWith([expect.any(AddFriendOperation)]);
-        expect(avatarRepository.save).toHaveBeenCalledWith(TAG, Buffer.from('bob-picture'));
+        expect(avatarRepository.save).toHaveBeenCalledWith('bob-version', Buffer.from('bob-picture'));
         expect(friendRepository.update).toHaveBeenCalledWith(
             expect.objectContaining({ username: 'Bob', avatarKey: 'bob-avatar-key', connectionIds: [expect.objectContaining({ connectionId: 'bob-laptop' })] }),
         );

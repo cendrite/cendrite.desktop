@@ -1,6 +1,5 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
-import { Avatar } from '#electron/Domain/Entities/Avatar';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -143,7 +142,8 @@ export class AccountStoreService implements IAccountStoreService {
             }
         }
 
-        await this.avatarRepository.deleteExcept([...Object.keys(document.friends), ...Object.keys(document.incomingRequests), Avatar.ownTag]);
+        const profileKeys = [document.profileKey, ...Object.values(document.friends).map((friend) => friend.profileKey), ...Object.values(document.incomingRequests).map((request) => request.profileKey)];
+        await this.avatarRepository.deleteExcept(profileKeys.map((profileKey) => deriveProfileVersion(Buffer.from(profileKey, 'base64'))));
     }
 
     public prepareProfileAccount(userId: string, words: string[], name: string): PreparedProfileAccount {

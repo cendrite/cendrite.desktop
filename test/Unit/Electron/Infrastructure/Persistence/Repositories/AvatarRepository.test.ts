@@ -19,15 +19,15 @@ const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
 describe('save', () => {
     test('stores the bytes under their hash', async () => {
-        const key = await sut.save('bob', picture(1));
+        const key = await sut.save('bob-version', picture(1));
 
         expect(key).toBe(hash(picture(1)));
         expect(await sut.getByKey(key)).toEqual(picture(1));
     });
 
     test('a new avatar replaces the old one and gets a new key', async () => {
-        const old = await sut.save('bob', picture(1));
-        const key = await sut.save('bob', picture(2));
+        const old = await sut.save('bob-version', picture(1));
+        const key = await sut.save('bob-version', picture(2));
 
         expect(key).not.toBe(old);
         expect(await sut.getByKey(old)).toBeNull();
@@ -35,19 +35,19 @@ describe('save', () => {
     });
 
     test('no avatar deletes the stored one', async () => {
-        const old = await sut.save('bob', picture(1));
+        const old = await sut.save('bob-version', picture(1));
 
-        expect(await sut.save('bob', null)).toBeNull();
+        expect(await sut.save('bob-version', null)).toBeNull();
         expect(await sut.getByKey(old)).toBeNull();
     });
 });
 
 describe('deleteExcept', () => {
     test('deletes everyone not listed', async () => {
-        const bob = await sut.save('bob', picture(1));
-        const carol = await sut.save('carol', picture(2));
+        const bob = await sut.save('bob-version', picture(1));
+        const carol = await sut.save('carol-version', picture(2));
 
-        await sut.deleteExcept(['bob']);
+        await sut.deleteExcept(['bob-version']);
 
         expect(await sut.getByKey(bob)).toEqual(picture(1));
         expect(await sut.getByKey(carol)).toBeNull();

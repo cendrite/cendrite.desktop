@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
 import { ProfileService } from '#electron/Application/Services/Profile/ProfileService';
-import { Avatar } from '#electron/Domain/Entities/Avatar';
 import { generateProfileKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 import { decryptAvatar, decryptProfile, deriveProfileVersion, encryptAvatar, encryptProfile } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { SaveProfileRequest } from '#electron/Application/Contracts/Providers/IProfileProvider';
@@ -36,7 +35,7 @@ describe('reading a profile', () => {
         const result = await sut.readProfile(profileKey.toString('base64'));
 
         expect(profileProvider.getProfile).toHaveBeenCalledWith(deriveProfileVersion(profileKey));
-        expect(result.success && result.data).toEqual({ name: 'Alice', avatar: picture });
+        expect(result.success && result.data).toEqual({ version: deriveProfileVersion(profileKey), name: 'Alice', avatar: picture });
     });
 
     test('reads a profile without an avatar', async () => {
@@ -49,13 +48,13 @@ describe('reading a profile', () => {
 });
 
 describe('refreshing the own profile', () => {
-    test('stores the avatar under the own key, never the tag, and updates the user', async () => {
-        const { sut, user, avatarRepository, userRepository } = setup({ name: 'Alice B', avatar: picture });
+    test('stores the avatar under the profile version and updates the user', async () => {
+        const { sut, profileKey, user, avatarRepository, userRepository } = setup({ name: 'Alice B', avatar: picture });
 
         const result = await sut.refreshProfile();
 
         expect(result.success).toBe(true);
-        expect(avatarRepository.save).toHaveBeenCalledWith(Avatar.ownTag, picture);
+        expect(avatarRepository.save).toHaveBeenCalledWith(deriveProfileVersion(profileKey), picture);
         expect(user).toMatchObject({ username: 'Alice B', avatarKey: 'avatar-key' });
         expect(userRepository.update).toHaveBeenCalledWith(user);
     });
@@ -72,7 +71,7 @@ describe('saving the avatar', () => {
         expect(request.version).toBe(deriveProfileVersion(profileKey));
         expect(decryptAvatar(profileKey, Buffer.from(request.avatar!, 'base64'))).toEqual(picture);
         expect(JSON.parse(decryptProfile(profileKey, Buffer.from(request.ciphertext, 'base64')).toString('utf8'))).toEqual({ name: 'Alice' });
-        expect(avatarRepository.save).toHaveBeenCalledWith(Avatar.ownTag, picture);
+        expect(avatarRepository.save).toHaveBeenCalledWith(deriveProfileVersion(profileKey), picture);
         expect(user.avatarKey).toBe('avatar-key');
     });
 
@@ -90,14 +89,14 @@ describe('saving the avatar', () => {
 
 describe('removing the avatar', () => {
     test('saves the profile without an avatar and deletes the stored one', async () => {
-        const { sut, user, profileProvider, avatarRepository } = setup();
+        const { sut, profileKey, user, profileProvider, avatarRepository } = setup();
         user.avatarKey = 'avatar-key';
 
         const result = await sut.removeAvatar();
 
         expect(result.success).toBe(true);
         expect(profileProvider.saveProfile.mock.calls[0][0].avatar).toBeNull();
-        expect(avatarRepository.save).toHaveBeenCalledWith(Avatar.ownTag, null);
+        expect(avatarRepository.save).toHaveBeenCalledWith(deriveProfileVersion(profileKey), null);
         expect(user.avatarKey).toBeNull();
     });
 });

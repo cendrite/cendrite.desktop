@@ -41,7 +41,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
             return PayloadOutcome.Handled;
         }
 
-        const avatarKey = await this.avatarRepository.save(sender.userTag, profile.data.avatar);
+        const avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
         this.announceRequest(sender.userTag, profile.data.name, avatarKey);
 
         return PayloadOutcome.Handled;

@@ -3,7 +3,6 @@ import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { UserContract } from '#shared/Models/UserContract';
 import { Device } from '#electron/Domain/Entities/Device';
 import { User } from '#electron/Domain/Aggregates/User';
-import { Avatar } from '#electron/Domain/Entities/Avatar';
 import { UserConnectionId } from '#electron/Domain/Entities/UserConnectionId';
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
@@ -79,7 +78,7 @@ export class DeviceSessionService implements IDeviceSessionService {
             throw new Error('Failed to retrieve the device chain');
         }
 
-        const avatarKey = await this.avatarRepository.save(Avatar.ownTag, profile.data.avatar);
+        const avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
         const user = new User(userId, profile.data.name, chain.data.userTag, avatarKey);
         user.connectionIds = chain.data.devices
             .filter((chainDevice) => !chainDevice.removed && chainDevice.connectionId !== device.connectionId)

@@ -12,7 +12,7 @@ function setup() {
     };
     const profileService = {
         readProfile: vi.fn(async (profileKey: string) => profileKey === 'bob-key'
-            ? Result.success({ name: 'Bob', avatar: Buffer.from('bob-picture') })
+            ? Result.success({ version: 'bob-version', name: 'Bob', avatar: Buffer.from('bob-picture') })
             : Result.fail(new ErrorMessage('ApiError', 'down'))),
     };
     const avatarRepository = { save: vi.fn(async () => 'bob-avatar-key') };
@@ -28,7 +28,7 @@ describe('listing friend requests', () => {
 
         const result = await sut.handle(new GetFriendRequestsQuery());
 
-        expect(avatarRepository.save).toHaveBeenCalledWith('bob', Buffer.from('bob-picture'));
+        expect(avatarRepository.save).toHaveBeenCalledWith('bob-version', Buffer.from('bob-picture'));
         expect(result.success && result.data).toEqual([
             { userTag: 'bob', username: 'Bob', displayName: null, avatarKey: 'bob-avatar-key', isSeen: false },
             { userTag: 'carol', username: 'carol', displayName: null, avatarKey: null, isSeen: false },

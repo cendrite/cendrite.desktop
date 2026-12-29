@@ -45,7 +45,7 @@ export class FriendService implements IFriendService {
 
         const profile = await this.profileService.readProfile(profileKey);
         friend.username = profile.success ? profile.data.name : tag;
-        if (profile.success) friend.avatarKey = await this.avatarRepository.save(tag, profile.data.avatar);
+        if (profile.success) friend.avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
         friend.connectionIds = connectionIds.map((connectionId) => new FriendConnectionId(connectionId, friend));
         await this.friendRepository.update(friend);
 
