@@ -1,8 +1,17 @@
 import { Result } from "#shared/Result/Result";
 
-export interface ProfileResponse {
+export class ProfileResponse {
     ciphertext: string;
     avatar: string | null;
+    etag: string | null;
+    notModified: boolean;
+
+    constructor(ciphertext: string, avatar: string | null, etag: string | null, notModified: boolean) {
+        this.ciphertext = ciphertext;
+        this.avatar = avatar;
+        this.etag = etag;
+        this.notModified = notModified;
+    }
 }
 
 export interface SaveProfileRequest {
@@ -12,6 +21,6 @@ export interface SaveProfileRequest {
 }
 
 export interface IProfileProvider {
-    getProfile(version: string): Promise<Result<ProfileResponse>>;
+    getProfile(version: string, etag: string | null): Promise<Result<ProfileResponse>>;
     saveProfile(req: SaveProfileRequest): Promise<Result>;
 }

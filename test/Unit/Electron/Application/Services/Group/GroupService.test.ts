@@ -66,7 +66,7 @@ function setup(createResults: Result<void>[] = []) {
                         displayName: 'Bob',
                         privilege: ChatPrivileges.Member,
                         devices: ['bob-laptop', 'bob-phone'],
-                        friend: { avatarKey: null },
+                        friend: { profileVersion: 'bob-version' },
                     },
                 ],
             }),
@@ -78,6 +78,7 @@ function setup(createResults: Result<void>[] = []) {
         {} as never,
         {} as never,
         {} as never,
+        { getMany: async () => [{ version: 'bob-version', name: 'Bobby', avatarKey: null }] } as never,
     );
 
     return { sut, ledgerWriter, ownWriteKey, group, saved };
@@ -139,6 +140,15 @@ describe('starting a group', () => {
         expect(alice.inviteKeys).toEqual([inviteKeyOf(straps, 'alice-phone')]);
         expect(bob.writeKeys).toEqual([]);
         expect(bob.inviteKeys).toEqual([inviteKeyOf(straps, 'bob-laptop'), inviteKeyOf(straps, 'bob-phone')]);
+    });
+
+    test('names a friend member by their cached profile name', async () => {
+        const { sut, ledgerWriter } = setup();
+
+        await sut.startGroup(GROUP_ID);
+
+        const [, operation] = ledgerWriter.sealCreate.mock.calls[0];
+        expect(operation.members[1].displayName).toBe('Bobby');
     });
 
     test('activates the group at version 1 with the created head and drops the pending start', async () => {

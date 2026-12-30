@@ -10,6 +10,7 @@ import { useContacts } from '@/React/Context/Contacts/ContactContext.tsx';
 import { ContactActionType } from '@/React/Context/Contacts/ContactReducer.ts';
 import { useHomePage } from '@/React/Context/HomePage/HomePageContext.tsx';
 import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 import { BellSlashIcon, CaretLeftIcon, ClockIcon, PaintBrushIcon, PencilSimpleIcon, ProhibitIcon } from '@phosphor-icons/react';
 
 interface ContactPageProps {
@@ -20,8 +21,10 @@ interface ContactPageProps {
 const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
     const [slideClass, setSlideClass] = useState('translate-x-full');
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const { contactDispatch } = useContacts();
+    const { contactDispatch, getContactById } = useContacts();
     const { homeDispatch } = useHomePage();
+    const shown = getContactById(contact.id) ?? contact;
+    useRefreshProfiles([contact.id]);
 
     useEffect(() => {
         setSlideClass('translate-x-0');
@@ -65,13 +68,13 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
                         <div className="flex flex-col items-center mt-4">
                             <div className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden mb-3">
                                 <Avatar
-                                    AvatarKey={contact.avatarKey}
-                                    Username={contact.username}
+                                    AvatarKey={shown.avatarKey}
+                                    Username={shown.username}
                                     Seed={contact.id}
                                     className="w-full h-full"
                                 />
                             </div>
-                            <h2 className="text-lg font-semibold">{contact.username}</h2>
+                            <h2 className="text-lg font-semibold">{shown.username}</h2>
                             <p className="text-sm text-fg-subtle mt-1">{contact.id}</p>
                         </div>
 

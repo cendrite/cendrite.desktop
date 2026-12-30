@@ -7,6 +7,7 @@ import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
 import CreateGroupButton from './CreateGroupButton.tsx';
 import AvatarStack from '@/React/Common/Components/Avatar/AvatarStack.tsx';
 import { CaretLeftIcon } from '@phosphor-icons/react';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface ChatHeaderProps {
     chat: ChatViewModel;
@@ -15,6 +16,8 @@ interface ChatHeaderProps {
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onClose }) => {
     const chatMember = chat.chatMembers[0];
+    const friendId = chat.isGroup ? null : chatMember?.contact?.id;
+    useRefreshProfiles(friendId ? [friendId] : []);
 
     return (
         <div className="flex items-center justify-between p-3 w-full">

@@ -1,6 +1,6 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
-import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
 import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
+import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -46,8 +46,8 @@ export class AccountStoreService implements IAccountStoreService {
         private readonly accountStoreStateRepository: IAccountStoreStateRepository,
         private readonly friendRepository: IFriendRepository,
         private readonly chatStore: IChatStore,
-        private readonly avatarRepository: IAvatarRepository,
         private readonly friendRequestRepository: IFriendRequestRepository,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async syncStore(): Promise<Result<AccountStoreDocument>> {
@@ -127,20 +127,21 @@ export class AccountStoreService implements IAccountStoreService {
 
         for (const [tag, entry] of Object.entries(document.friends)) {
             const row = rows.find((friend) => friend.id === tag);
+            const profileVersion = deriveProfileVersion(Buffer.from(entry.profileKey, 'base64'));
 
             if (!row) {
                 const friend = new Friend();
                 friend.id = tag;
-                friend.username = tag;
                 friend.profileKey = entry.profileKey;
-                friend.avatarKey = null;
+                friend.profileVersion = profileVersion;
                 friend.connectionIds = [];
                 await this.friendRepository.create(friend);
                 continue;
             }
 
-            if (row.profileKey !== entry.profileKey) {
+            if (row.profileVersion !== profileVersion) {
                 row.profileKey = entry.profileKey;
+                row.profileVersion = profileVersion;
                 await this.friendRepository.update(row);
             }
         }
@@ -159,7 +160,7 @@ export class AccountStoreService implements IAccountStoreService {
         }
 
         const profileKeys = [document.profileKey, ...Object.values(document.friends).map((friend) => friend.profileKey), ...Object.values(document.incomingRequests).map((request) => request.profileKey)];
-        await this.avatarRepository.deleteExcept(profileKeys.map((profileKey) => deriveProfileVersion(Buffer.from(profileKey, 'base64'))));
+        await this.profileCacheRepository.deleteExcept(profileKeys.map((profileKey) => deriveProfileVersion(Buffer.from(profileKey, 'base64'))));
     }
 
     public prepareProfileAccount(userId: string, words: string[], name: string): PreparedProfileAccount {

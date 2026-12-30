@@ -4,7 +4,7 @@ import { IGroupKeyRepository } from '#electron/Application/Contracts/Repositorie
 import { IGroupRepository } from '#electron/Application/Contracts/Repositories/IGroupRepository';
 import { ILedgerLogRepository } from '#electron/Application/Contracts/Repositories/ILedgerLogRepository';
 import { IPrivateTokenRepository } from '#electron/Application/Contracts/Repositories/IPrivateTokenRepository';
-import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
+import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
 import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
@@ -43,8 +43,8 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         private readonly mediaStore: IMediaStore,
         private readonly ledgerWriter: ILedgerWriter,
         private readonly ledgerReplayService: ILedgerReplayService,
-        private readonly avatarRepository: IAvatarRepository,
         private readonly friendRequestRepository: IFriendRequestRepository,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async purgeLocalData(): Promise<void> {
@@ -62,7 +62,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         await this.groupRepository.deleteAll();
         await this.groupKeyRepository.deleteAll();
         await this.privateTokenRepository.deleteAll();
-        await this.avatarRepository.deleteAll();
+        await this.profileCacheRepository.deleteAll();
         await this.eventRepository.deleteAll();
         await this.inboxRepository.deleteAll();
         await this.mediaStore.clear();

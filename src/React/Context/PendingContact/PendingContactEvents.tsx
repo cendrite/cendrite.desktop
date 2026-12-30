@@ -5,7 +5,7 @@ import { PendingContactAction, PendingContactActionType } from './PendingContact
 import { ChangeEvent } from '@/Shared/Events/ChangeEvent';
 import { FriendRequestAcceptedEvent, FriendRequestEvent } from '@/Shared/Events/EventData';
 import { ChangeEventType } from '@/Shared/Events/ChangeEventType';
-import { useSignalEvent } from '@/React/Common/Utilities';
+import { useMessageEdit, useSignalEvent } from '@/React/Common/Utilities';
 
 export function usePendingContactEvents(
     pendingContactDispatch: React.Dispatch<PendingContactAction>,
@@ -49,7 +49,15 @@ export function usePendingContactEvents(
         [pendingContactDispatch, notificationDispatch],
     );
 
+    const handleProfilesChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'profilesChanged' }>) => {
+            pendingContactDispatch({ type: PendingContactActionType.SetProfiles, payload: evt.profiles });
+        },
+        [pendingContactDispatch],
+    );
+
     useSignalEvent<FriendRequestEvent>(ChangeEventType.FriendRequest, handleFriendRequestReceived);
     useSignalEvent<FriendRequestEvent>(ChangeEventType.FriendRequestRejected, handleFriendRequestRejected);
     useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleFriendRequestAcceptedEvent);
+    useMessageEdit('profilesChanged', handleProfilesChanged);
 }

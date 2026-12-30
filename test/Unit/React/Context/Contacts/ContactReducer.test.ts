@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ContactAction, ContactActionType, contactReducer } from '../../../../../src/React/Context/Contacts/ContactReducer.ts';
 import { Contact } from '../../../../../src/React/Models/Contact.ts';
+import { ProfileContract } from '../../../../../src/Shared/Models/ProfileContract.ts';
 
 const alice = new Contact('a', 'alice', 'alice-key', ['d1']);
 const bob = new Contact('b', 'bob', null, []);
@@ -52,6 +53,22 @@ describe('contactReducer', () => {
         });
 
         expect(state).toEqual([alice]);
+    });
+
+    test('setting profiles renames and repaints the matching contacts and keeps their devices', () => {
+        const state = contactReducer([alice, bob], {
+            type: ContactActionType.SetProfiles,
+            payload: [new ProfileContract('a', 'Alice B', null), new ProfileContract('zzz', 'Nobody', null)],
+        });
+
+        expect(state[0]).toEqual(new Contact('a', 'Alice B', null, ['d1']));
+        expect(state[1]).toBe(bob);
+    });
+
+    test('setting profiles of people who are not contacts keeps the same list', () => {
+        const state = [alice, bob];
+
+        expect(contactReducer(state, { type: ContactActionType.SetProfiles, payload: [new ProfileContract('zzz', 'Nobody', null)] })).toBe(state);
     });
 
     test('clear empties the list', () => {

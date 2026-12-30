@@ -23,8 +23,8 @@ import { LedgerEventRecordSchema } from '../Schemas/LedgerEventRecordSchema.js';
 import { GroupRecordSchema } from '../Schemas/GroupRecordSchema.js';
 import { PrivateTokenSchema } from '../Schemas/PrivateTokenSchema.js';
 import { AccountStoreStateSchema } from '../Schemas/AccountStoreStateSchema.js';
-import { AvatarSchema } from '../Schemas/AvatarSchema.js';
 import { FriendRequestSchema } from '../Schemas/FriendRequestSchema.js';
+import { ProfileCacheSchema } from '../Schemas/ProfileCacheSchema.js';
 import { MessageMediaSchema } from '../Schemas/MessageMediaSchema.js';
 import { OutboxEventSchema } from '../Schemas/OutboxEventSchema.js';
 import { InboxMessageSchema } from '../Schemas/InboxMessageSchema.js';
@@ -71,8 +71,8 @@ export async function initializeDatabase(dbPath: string | null = null): Promise<
             GroupRecordSchema,
             PrivateTokenSchema,
             AccountStoreStateSchema,
-            AvatarSchema,
             FriendRequestSchema,
+            ProfileCacheSchema,
         ],
         migrations: [],
         synchronize: true,
@@ -108,6 +108,7 @@ async function backfillChatMemberUserTags(ctx: DataSource): Promise<void> {
 async function removeLegacyData(ctx: DataSource): Promise<void> {
     await ctx.getRepository(OutboxEvent).delete({ processedOn: Not(IsNull()) });
     await ctx.query('DROP TABLE IF EXISTS "refresh_token"');
+    await ctx.query('DROP TABLE IF EXISTS "avatar"');
 }
 
 export function getDbContext(): DataSource {

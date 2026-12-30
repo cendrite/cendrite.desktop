@@ -31,7 +31,15 @@ export function useContactEvents(dispatch: React.Dispatch<ContactAction>) {
         [dispatch],
     );
 
+    const handleProfilesChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'profilesChanged' }>) => {
+            dispatch({ type: ContactActionType.SetProfiles, payload: evt.profiles });
+        },
+        [dispatch],
+    );
+
     useSignalEvent<FriendRequestAcceptedEvent>(ChangeEventType.FriendRequestAccepted, handleContactAddedEvent);
     useSignalEvent<FriendDeletedEvent>(ChangeEventType.FriendRemoved, handleContactDeletedEvent);
     useMessageEdit('friendDevicesChanged', handleFriendDevicesChanged);
+    useMessageEdit('profilesChanged', handleProfilesChanged);
 }

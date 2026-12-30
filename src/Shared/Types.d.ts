@@ -1,4 +1,5 @@
 import { MessageContract } from './Models/MessageContract';
+import { ProfileContract } from './Models/ProfileContract';
 import { ChangeEvent } from './Events/ChangeEvent.ts';
 import { DeliveryStatus } from './Enums/DeliveryStatus.ts';
 import { MembershipWarning } from './Enums/MembershipWarning.ts';
@@ -26,7 +27,8 @@ declare global {
         | { kind: 'friendRequestsChanged' }
         | { kind: 'friendDevicesChanged'; tag: string; connectionIds: string[] }
         | { kind: 'ownDevicesChanged'; connectionIds: string[] }
-        | { kind: 'ownAvatarChanged'; avatarKey: string | null };
+        | { kind: 'ownAvatarChanged'; avatarKey: string | null }
+        | { kind: 'profilesChanged'; profiles: ProfileContract[] };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;

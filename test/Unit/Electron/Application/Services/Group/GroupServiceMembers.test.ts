@@ -91,12 +91,13 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
         { get: async () => ({ connectionId: 'alice-laptop' }) } as never,
         chatStore as never,
         ledgerWriter as never,
-        { getById: async () => ({ id: CAROL, username: 'carol', avatarKey: null, connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
+        { getById: async () => ({ id: CAROL, profileVersion: 'carol-version', connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
         ledgerSyncService as never,
         eventRepository as never,
         sessionManager as never,
         messageHubHandler as never,
         { dispatch: windowSend } as never,
+        { get: async (version: string) => (version === 'carol-version' ? { version, name: 'Carol', avatarKey: null } : null) } as never,
     );
 
     return { sut, ledgerWriter, ledgerSyncService, chatStore, eventRepository, encrypted, messageHubHandler, windowSend };
@@ -113,6 +114,7 @@ describe('adding a member', () => {
         expect(Object.keys(event.inviteKeys)).toEqual(['carol-laptop', 'carol-phone']);
         expect(event.operation.member.inviteKeys).toHaveLength(2);
         expect(event.operation.member.privilege).toBe(ChatPrivileges.Member);
+        expect(event.operation.member.displayName).toBe('Carol');
         expect(ledgerWriter.append).not.toHaveBeenCalled();
     });
 
@@ -138,7 +140,7 @@ describe('adding a member before the first message', () => {
         const result = await sut.addMember(GROUP_ID, CAROL);
 
         expect(result.success).toBe(true);
-        expect(chatStore.addMembers.mock.calls[0][1].map((member) => member.userTag)).toEqual([CAROL]);
+        expect(chatStore.addMembers.mock.calls[0][1].map((member) => [member.userTag, member.displayName])).toEqual([[CAROL, 'Carol']]);
         expect(eventRepository.appendEvent).not.toHaveBeenCalled();
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
         expect(windowSend).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });

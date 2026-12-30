@@ -1,4 +1,5 @@
 import { PendingContact } from "@/React/Models/PendingContact";
+import { ProfileContract } from "@/Shared/Models/ProfileContract";
 import { unknownAction } from "../unknownAction.ts";
 
 export enum PendingContactActionType {
@@ -7,6 +8,7 @@ export enum PendingContactActionType {
     Remove = 1,
     MarkAsSeen = 2,
     Clear = 3,
+    SetProfiles = 4,
 }
 
 export type PendingContactAction =
@@ -14,7 +16,8 @@ export type PendingContactAction =
     | { type: PendingContactActionType.Add; payload: PendingContact }
     | { type: PendingContactActionType.Remove; payload: { id: string } }
     | { type: PendingContactActionType.MarkAsSeen; payload: { id: string } }
-    | { type: PendingContactActionType.Clear };
+    | { type: PendingContactActionType.Clear }
+    | { type: PendingContactActionType.SetProfiles; payload: ProfileContract[] };
 
 export const pendingContactReducer = (
     state: PendingContact[],
@@ -40,6 +43,15 @@ export const pendingContactReducer = (
                         true,
                         pending.avatarKey)
                     : pending);
+
+        case PendingContactActionType.SetProfiles: {
+            if (!state.some((pending) => action.payload.some((profile) => profile.tag === pending.id))) return state;
+
+            return state.map((pending) => {
+                const profile = action.payload.find((p) => p.tag === pending.id);
+                return profile ? new PendingContact(pending.id, profile.username, pending.IsSeen, profile.avatarKey) : pending;
+            });
+        }
 
         case PendingContactActionType.Clear:
             return [];

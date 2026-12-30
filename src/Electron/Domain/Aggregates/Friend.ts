@@ -2,8 +2,7 @@
 
 export class Friend {
     id!: string;
-    username!: string;
     profileKey!: string;
-    avatarKey!: string | null;
+    profileVersion!: string;
     connectionIds!: FriendConnectionId[];
 }

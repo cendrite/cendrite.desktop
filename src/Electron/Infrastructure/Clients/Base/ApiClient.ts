@@ -105,24 +105,27 @@ export class ApiClient {
     public async handleConduit<T>(config: AxiosRequestConfig, allowEmpty?: boolean): Promise<Result<T>>;
 
     public async handleConduit<T>(config: AxiosRequestConfig): Promise<Result<T | void>> {
-        try {
-            const response: AxiosResponse<T | null> = await this.api.request<T>(config);
-            if (response.status === 204) {
-                return Result.success();
-            }
+        const response = await this.requestConduit<T | null>(config);
+        if (!response.success) return Result.fail<T>(response.errorMessage);
+        if (response.data.status === 204) return Result.success();
 
-            return Result.success(response.data!);
+        return Result.success(response.data.data!);
+    }
+
+    public async requestConduit<T>(config: AxiosRequestConfig): Promise<Result<AxiosResponse<T>>> {
+        try {
+            return Result.success(await this.api.request<T>(config));
         } catch (error) {
             if (error instanceof AxiosError && error.response) {
                 const data = error.response.data as ProblemDetails;
                 console.error('Api call failed:', error.response.status, JSON.stringify(data));
                 if (error.response.status === 401) {
-                    return Result.fail<T>(new ErrorMessage('Unauthorized', 'Unauthorized'));
+                    return Result.fail(new ErrorMessage('Unauthorized', 'Unauthorized'));
                 }
-                return Result.fail<T>(ErrorMessage.fromProblemDetails(data));
+                return Result.fail(ErrorMessage.fromProblemDetails(data));
             }
             console.error('Unexpected error during api call:', error instanceof Error ? error.message : 'unknown error');
-            return Result.fail<T>(new ErrorMessage('ApiError', 'An unexpected error occurred.'));
+            return Result.fail(new ErrorMessage('ApiError', 'An unexpected error occurred.'));
         }
     }
 }

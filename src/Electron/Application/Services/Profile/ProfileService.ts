@@ -1,27 +1,16 @@
 import { IProfileProvider } from '#electron/Application/Contracts/Providers/IProfileProvider';
-import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
+import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { User } from '#electron/Domain/Aggregates/User';
+import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
 import { ProfileDocument } from '#electron/Domain/Profile/ProfileDocument';
 import { decryptAvatar, decryptProfile, deriveProfileVersion, encryptAvatar, encryptProfile } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { Result } from '#shared/Result/Result';
 
-export class Profile {
-    version: string;
-    name: string;
-    avatar: Buffer | null;
-
-    constructor(version: string, name: string, avatar: Buffer | null) {
-        this.version = version;
-        this.name = name;
-        this.avatar = avatar;
-    }
-}
-
 export interface IProfileService {
     refreshProfile(): Promise<Result<User>>;
-    readProfile(profileKey: string): Promise<Result<Profile>>;
+    readProfile(profileKey: string): Promise<Result<ProfileCache>>;
     saveAvatar(avatar: Buffer): Promise<Result<string>>;
     removeAvatar(): Promise<Result>;
 }
@@ -31,7 +20,7 @@ export class ProfileService implements IProfileService {
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileProvider: IProfileProvider,
         private readonly userRepository: IUserRepository,
-        private readonly avatarRepository: IAvatarRepository,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async refreshProfile(): Promise<Result<User>> {
@@ -42,26 +31,31 @@ export class ProfileService implements IProfileService {
         if (!profile.success) return Result.fail(profile.errorMessage);
 
         const user = await this.userRepository.get(false);
-        const avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
-        if (user.username !== profile.data.name || user.avatarKey !== avatarKey) {
+        if (user.username !== profile.data.name || user.avatarKey !== profile.data.avatarKey) {
             user.username = profile.data.name;
-            user.avatarKey = avatarKey;
+            user.avatarKey = profile.data.avatarKey;
             await this.userRepository.update(user);
         }
 
         return Result.success(user);
     }
 
-    public async readProfile(profileKey: string): Promise<Result<Profile>> {
+    public async readProfile(profileKey: string): Promise<Result<ProfileCache>> {
         const key = Buffer.from(profileKey, 'base64');
         const version = deriveProfileVersion(key);
-        const profile = await this.profileProvider.getProfile(version);
+        const cached = await this.profileCacheRepository.get(version);
+        const profile = await this.profileProvider.getProfile(version, cached?.etag ?? null);
         if (!profile.success) return Result.fail(profile.errorMessage);
+
+        if (cached && profile.data.notModified) {
+            await this.profileCacheRepository.touch(version);
+            return Result.success(cached);
+        }
 
         const document = JSON.parse(decryptProfile(key, Buffer.from(profile.data.ciphertext, 'base64')).toString('utf8')) as ProfileDocument;
         const avatar = profile.data.avatar ? decryptAvatar(key, Buffer.from(profile.data.avatar, 'base64')) : null;
 
-        return Result.success(new Profile(version, document.name, avatar));
+        return Result.success(await this.profileCacheRepository.save(version, document.name, avatar, profile.data.etag));
     }
 
     public async saveAvatar(avatar: Buffer): Promise<Result<string>> {
@@ -69,11 +63,11 @@ export class ProfileService implements IProfileService {
         if (!written.success) return Result.fail(written.errorMessage);
 
         const user = await this.userRepository.get(false);
-        const avatarKey = await this.avatarRepository.save(written.data, avatar);
-        user.avatarKey = avatarKey;
+        const profile = await this.profileCacheRepository.save(written.data, user.username, avatar, null);
+        user.avatarKey = profile.avatarKey;
         await this.userRepository.update(user);
 
-        return Result.success(avatarKey);
+        return Result.success(profile.avatarKey!);
     }
 
     public async removeAvatar(): Promise<Result> {
@@ -81,7 +75,8 @@ export class ProfileService implements IProfileService {
         if (!written.success) return Result.fail(written.errorMessage);
 
         const user = await this.userRepository.get(false);
-        user.avatarKey = await this.avatarRepository.save(written.data, null);
+        await this.profileCacheRepository.save(written.data, user.username, null, null);
+        user.avatarKey = null;
         await this.userRepository.update(user);
 
         return Result.success();

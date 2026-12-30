@@ -21,6 +21,7 @@ import { IOutboxRepository } from '#electron/Infrastructure/Interfaces/IOutboxRe
 import { IChatStore } from '../../Contracts/Repositories/IChatStore.js';
 import { IDeviceRepository } from '../../Contracts/Repositories/IDeviceRepository.js';
 import { IFriendRepository } from '../../Contracts/Repositories/IFriendRepository.js';
+import { IProfileCacheRepository } from '../../Contracts/Repositories/IProfileCacheRepository.js';
 import { IGroupKeyRepository } from '../../Contracts/Repositories/IGroupKeyRepository.js';
 import { IGroupRepository } from '../../Contracts/Repositories/IGroupRepository.js';
 import { IUserRepository } from '../../Contracts/Repositories/IUserRepository.js';
@@ -59,6 +60,7 @@ export class GroupService implements IGroupService {
         private readonly sessionManager: ISessionManager,
         private readonly messageHubHandler: IMessageHubHandler,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async createGroup(groupId: string): Promise<void> {
@@ -114,6 +116,7 @@ export class GroupService implements IGroupService {
 
     private async prepareStart(group: Group): Promise<PendingGroupStart> {
         const chat = await this.chatStore.getChatWithMembers(group.groupId);
+        const profiles = await this.profileCacheRepository.getMany(chat.members.flatMap((member) => (member.friend ? [member.friend.profileVersion] : [])));
         const user = await this.userRepository.get(true);
         const device = await this.deviceRepository.get();
 
@@ -150,7 +153,7 @@ export class GroupService implements IGroupService {
             members.push(
                 new GroupMemberRef(
                     member.userTag,
-                    member.displayName,
+                    profiles.find((profile) => profile.version === member.friend?.profileVersion)?.name ?? member.displayName,
                     member.privilege,
                     null,
                     [],
@@ -199,8 +202,10 @@ export class GroupService implements IGroupService {
         const allowed = await this.mayAddMember(group, userTag, friend.id);
         if (!allowed.success) return allowed;
 
+        const name = (await this.profileCacheRepository.get(friend.profileVersion))?.name ?? friend.id;
+
         if (group.lifecycle === GroupLifecycle.Draft && !group.pendingStart) {
-            await this.chatStore.addMembers(groupId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend)]);
+            await this.chatStore.addMembers(groupId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend, name)]);
             this.announceGroupChanged(groupId);
             return Result.success();
         }
@@ -216,7 +221,7 @@ export class GroupService implements IGroupService {
             userTag,
             new GroupMemberRef(
                 friend.id,
-                friend.username,
+                name,
                 ChatPrivileges.Member,
                 null,
                 [],
