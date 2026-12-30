@@ -1,6 +1,7 @@
 ﻿import { MessageViewModel } from './MessageViewModel.ts';
 import { ChatMemberViewModel } from './ChatMemberViewModel.ts';
 import { DeliveryStatus } from '@/Shared/Enums/DeliveryStatus.ts';
+import { User } from './User.ts';
 
 export class ChatViewModel {
     id: string;
@@ -50,19 +51,9 @@ export class ChatViewModel {
         return this.messages.length > 0 ? this.messages[this.messages.length - 1].date : new Date();
     }
 
-    getUnreadMessagesCount(currentUserId: string): number {
-        return this.messages.reduce(
-            (count, message) =>
-                message.senderId !== currentUserId && message.deliveryStatus === DeliveryStatus.Received
-                    ? count + 1
-                    : count,
-            0,
-        );
-    }
-
-    getUnreadMessages(userId: string): MessageViewModel[] {
+    getUnreadMessages(user: User): MessageViewModel[] {
         return this.messages.filter(
-            (message) => message.senderId !== userId && message.deliveryStatus === DeliveryStatus.Received,
+            (message) => !user.IsUserConnectionId(message.senderId) && message.deliveryStatus === DeliveryStatus.Received,
         );
     }
 }
