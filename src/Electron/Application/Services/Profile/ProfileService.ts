@@ -3,10 +3,21 @@ import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { User } from '#electron/Domain/Aggregates/User';
-import { Profile } from '#electron/Domain/Profile/Profile';
 import { ProfileDocument } from '#electron/Domain/Profile/ProfileDocument';
 import { decryptAvatar, decryptProfile, deriveProfileVersion, encryptAvatar, encryptProfile } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { Result } from '#shared/Result/Result';
+
+export class Profile {
+    version: string;
+    name: string;
+    avatar: Buffer | null;
+
+    constructor(version: string, name: string, avatar: Buffer | null) {
+        this.version = version;
+        this.name = name;
+        this.avatar = avatar;
+    }
+}
 
 export interface IProfileService {
     refreshProfile(): Promise<Result<User>>;
