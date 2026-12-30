@@ -48,7 +48,7 @@ function setup({
     chatWith = 'bob',
     muted = false,
 }: Setup = {}) {
-    const chat = { id: CHAT_ID, members: [{ userTag: chatWith, devices: memberDevices }] };
+    const chat = { id: CHAT_ID, members: [{ userTag: chatWith, devices: memberDevices }], setting: muted ? { chatId: CHAT_ID, muted } : null };
     const friend = friendTag ? { id: friendTag, connectionIds: [{ connectionId: 'bob-laptop' }] } : null;
     const deviceVerifier = { verify: vi.fn(async () => (verifiedAs ? { userTag: verifiedAs, removed: false } : null)) };
     const chatStore = {
@@ -79,8 +79,6 @@ function setup({
         ledgerSyncService as never,
         { getIdentityKey: async () => 'identity' } as never,
         deviceVerifier as never,
-        { get: async () => null } as never,
-        { get: async () => (muted ? { chatId: CHAT_ID, muted } : null) } as never,
     );
 
     return { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend, deviceVerifier };

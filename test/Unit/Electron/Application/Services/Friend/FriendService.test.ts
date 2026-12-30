@@ -7,11 +7,10 @@ import { Result } from '#shared/Result/Result';
 const TAG = '482177301593';
 
 function setup() {
-    const friend = { id: TAG, profileKey: 'bob-key', profileVersion: 'bob-version', connectionIds: [] };
+    const friend = { id: TAG, profileKey: 'bob-key', profileVersion: 'bob-version', connectionIds: [], profile: { name: 'Cached Bob', avatarKey: 'cached-key' } as { name: string; avatarKey: string } | null };
     const friendRepository = { getById: vi.fn(async () => friend), update: vi.fn(async () => undefined) };
     const accountStoreService = { applyOperations: vi.fn(async () => Result.success({})) };
     const profileService = { readProfile: vi.fn(async () => Result.success({ version: 'bob-version', name: 'Bob', avatarKey: 'bob-avatar-key' })) as ReturnType<typeof vi.fn> };
-    const profileCacheRepository = { get: vi.fn(async () => ({ version: 'bob-version', name: 'Cached Bob', avatarKey: 'cached-key' })) };
     const send = vi.fn();
 
     const chain = { devices: [{ connectionId: 'bob-laptop', removed: false }, { connectionId: 'bob-old', removed: true }] };
@@ -22,10 +21,9 @@ function setup() {
         accountStoreService as never,
         profileService as never,
         { dispatch: send } as never,
-        profileCacheRepository as never,
     );
 
-    return { sut, friendRepository, accountStoreService, deviceProvider, profileService, profileCacheRepository, send };
+    return { sut, friend, friendRepository, accountStoreService, deviceProvider, profileService, send };
 }
 
 describe('adding a friend', () => {
@@ -41,20 +39,19 @@ describe('adding a friend', () => {
     });
 
     test('shows the cached name and avatar when the profile cannot be read', async () => {
-        const { sut, profileService, profileCacheRepository, send } = setup();
+        const { sut, profileService, send } = setup();
         profileService.readProfile.mockResolvedValueOnce(Result.fail(new ErrorMessage('ApiError', 'down')));
 
         const result = await sut.syncFriend(TAG, 'bob-key', ['bob-laptop']);
 
-        expect(profileCacheRepository.get).toHaveBeenCalledWith('bob-version');
         expect(result.success && result.data).toMatchObject({ username: 'Cached Bob', avatarKey: 'cached-key' });
         expect(send).toHaveBeenCalledWith('changeEvent', expect.objectContaining({ data: expect.objectContaining({ username: 'Cached Bob', avatarKey: 'cached-key' }) }));
     });
 
     test('shows the tag when nothing is cached and the profile cannot be read', async () => {
-        const { sut, profileService, profileCacheRepository } = setup();
+        const { sut, profileService, friend } = setup();
         profileService.readProfile.mockResolvedValueOnce(Result.fail(new ErrorMessage('ApiError', 'down')));
-        profileCacheRepository.get.mockResolvedValueOnce(null as never);
+        friend.profile = null;
 
         const result = await sut.syncFriend(TAG, 'bob-key', ['bob-laptop']);
 

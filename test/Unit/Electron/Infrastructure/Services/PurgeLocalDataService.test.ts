@@ -90,7 +90,6 @@ function setup({
         { replay: vi.fn(async () => ({ state, rejected: [], verified: [], halted, stalledAt })) } as never,
         friendRequestRepository as never,
         profileCacheRepository as never,
-        cleared() as never,
     );
 
     return { sut, order, eventRepository, inboxRepository, mediaStore, profileCacheRepository, friendRequestRepository, groupKeyRepository, ledgerWriter };

@@ -6,7 +6,6 @@ import { ChangeEvent } from '#shared/Events/ChangeEvent';
 import { ChangeEventType } from '#shared/Events/ChangeEventType';
 import { FriendDeletedEvent, FriendRequestAcceptedEvent } from '#shared/Events/EventData';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
-import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IDeviceProvider } from '#electron/Application/Contracts/Providers/IDeviceProvider';
 import { AccountStoreDocument } from '#electron/Domain/AccountStore/AccountStoreDocument';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
@@ -29,7 +28,6 @@ export class FriendService implements IFriendService {
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
-        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async addFriend(tag: string, profileKey: string, connectionIds: string[]): Promise<Result<FriendContract>> {
@@ -44,7 +42,7 @@ export class FriendService implements IFriendService {
         if (!friend) return Result.fail(new ErrorMessage(null, `${tag} could not be added as a friend`));
 
         const read = await this.profileService.readProfile(profileKey);
-        const profile = read.success ? read.data : await this.profileCacheRepository.get(friend.profileVersion);
+        const profile = read.success ? read.data : friend.profile;
         friend.connectionIds = connectionIds.map((connectionId) => new FriendConnectionId(connectionId, friend));
         await this.friendRepository.update(friend);
 
