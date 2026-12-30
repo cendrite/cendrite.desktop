@@ -10,6 +10,8 @@ import { Handler } from '#electron/Application/Mediator/Handler';
 import { StartupCommand, StartupDto } from '#shared/Authentication/Startup';
 import { DeviceRevokedError } from '#electron/Application/Errors';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
+import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
 
 export class StartupCommandHandler implements Handler<StartupCommand, StartupDto> {
     constructor(
@@ -25,6 +27,8 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         private readonly inboxPump: IPump,
         private readonly purgeLocalDataService: IPurgeLocalData,
         private readonly profileService: IProfileService,
+        private readonly accountStoreService: IAccountStoreService,
+        private readonly friendService: IFriendService,
     ) { }
 
     public async handle(_cmd: StartupCommand): Promise<Result<StartupDto>> {
@@ -73,9 +77,21 @@ export class StartupCommandHandler implements Handler<StartupCommand, StartupDto
         this.preKeyPump.start();
         this.writeKeySwapPump.start();
         this.inboxPump.start();
+        this.syncFriends().catch((error: unknown) => console.error('StartupCommandHandler.handle: could not sync the friends', error));
 
         return Result.success({
             user: returnUsr,
         });
+    }
+
+    private async syncFriends(): Promise<void> {
+        const store = await this.accountStoreService.syncStore();
+        if (!store.success) {
+            console.error('StartupCommandHandler.handle: could not sync the store', store.errorMessage);
+            return;
+        }
+
+        const synced = await this.friendService.syncFriends(store.data);
+        if (!synced.success) console.error('StartupCommandHandler.handle: could not sync the friends', synced.errorMessage);
     }
 }
