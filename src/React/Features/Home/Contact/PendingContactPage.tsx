@@ -92,7 +92,7 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
 
                 <div className="flex-1 overflow-y-auto px-8 pb-10">
                     <div className="mx-auto flex max-w-sm flex-col items-center pt-10">
-                        <div className="h-24 w-24 overflow-hidden rounded-full bg-media ring-4 ring-surface">
+                        <div className="h-24 w-24 overflow-hidden rounded-full ring-4 ring-surface">
                             <Avatar
                                 className="h-full w-full text-2xl"
                                 AvatarKey={pendingContact.avatarKey}

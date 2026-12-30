@@ -76,6 +76,7 @@ export async function scaleAvatar(image: Blob, size = 512): Promise<Uint8Array> 
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas is not available');
 
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
     bitmap.close();
 

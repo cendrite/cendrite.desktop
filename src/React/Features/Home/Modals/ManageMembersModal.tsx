@@ -34,7 +34,7 @@ const roleLabel = (privilege: ChatPrivileges) =>
 
 const MemberRow: React.FC<MemberRowProps> = ({ name, avatarKey, seed, children }) => (
     <li className="flex min-h-[60px] items-center gap-3 py-2.5">
-        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-media">
+        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
             <Avatar className="h-10 w-10" AvatarKey={avatarKey} Username={name} Seed={seed} />
         </div>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{name}</p>

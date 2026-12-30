@@ -37,7 +37,7 @@ export const ChatCard: React.FC<ChatCardProps> = ({ chat }) => {
             {chat.isGroup ? (
                 <AvatarStack className="w-11 h-11" members={chat.chatMembers} />
             ) : (
-                <div className="w-11 h-11 rounded-full flex items-center justify-center overflow-hidden bg-media">
+                <div className="w-11 h-11 rounded-full flex items-center justify-center overflow-hidden">
                     <Avatar
                         className="w-11 h-11"
                         AvatarKey={chat.chatMembers[0]?.contact?.avatarKey ?? null}

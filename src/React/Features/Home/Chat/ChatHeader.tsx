@@ -33,9 +33,9 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ chat, onClose }) => {
                     </>
                 ) : (
                     <>
-                        <div className="w-7 h-7 rounded-full flex items-center justify-center overflow-hidden bg-media ml-3">
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center overflow-hidden ml-3">
                             <Avatar
-                                className="w-11 h-11"
+                                className="w-full h-full"
                                 AvatarKey={chatMember?.contact?.avatarKey ?? null}
                                 Username={chatMember?.name ?? "?"}
                                 Seed={chatMember?.userTag ?? "?"}
