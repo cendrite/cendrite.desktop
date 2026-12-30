@@ -50,7 +50,6 @@ import { GetGroupPrivilegeQueryHandler } from './Features/Groups/Queries/GetGrou
 import { GetMembershipWarningQueryHandler } from './Features/Groups/Queries/GetMembershipWarningQueryHandler.js';
 import { IsGroupDraftQueryHandler } from './Features/Groups/Queries/IsGroupDraftQueryHandler.js';
 import { DeleteFriendCommandHandler } from './Features/Friends/Commands/DeleteFriendCommandHandler.js';
-import { UpdateFriendCommandHandler } from './Features/Friends/Commands/UpdateFriendCommandHandler.js';
 import { SendMessageCommandHandler } from './Features/Chat/Commands/SendMessageCommandHandler.js';
 import { DeliveryStatusUpdatedCommandHandler } from './Features/Chat/Commands/DeliveryStatusUpdatedCommandHandler.js';
 import { UpdateDeliveryStatusCommandHandler } from './Features/Chat/Events/UpdateDeliveryStatusEventHandler.js';
@@ -147,7 +146,6 @@ const friendHandlers = {
     deleteFriendCommandHandler: asClass(DeleteFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
     getFriendsQueryHandler: asClass(GetFriendsQueryHandler, { lifetime: Lifetime.SINGLETON }),
     lookupUserQueryHandler: asClass(LookupUserQueryHandler, { lifetime: Lifetime.SINGLETON }),
-    updateFriendCommandHandler: asClass(UpdateFriendCommandHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const deviceHandlers = {
