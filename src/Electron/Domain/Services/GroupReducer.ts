@@ -94,6 +94,9 @@ export function rejectReasonFor(
 
         case LedgerOperationType.GroupClosed:
             return requireAdmin(author);
+
+        case LedgerOperationType.ProfileKeyPublished:
+            return null;
     }
 }
 
@@ -179,6 +182,10 @@ export function applyOperation(state: GroupState, operation: LedgerOperation, co
         case LedgerOperationType.GroupClosed:
             for (const userTag of state.members.keys()) state.removed.add(userTag);
             state.members.clear();
+            break;
+
+        case LedgerOperationType.ProfileKeyPublished:
+            state.members.get(operation.authorTag)!.profileKey = operation.profileKey;
             break;
     }
 }

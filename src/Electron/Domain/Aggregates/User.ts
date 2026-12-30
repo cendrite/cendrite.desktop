@@ -5,6 +5,7 @@ export class User {
     username: string;
     userTag: string;
     avatarKey: string | null;
+    profileKey: string | null;
     connectionIds!: UserConnectionId[];
 
     constructor(
@@ -12,11 +13,13 @@ export class User {
         username: string,
         userTag: string,
         avatarKey: string | null,
+        profileKey: string | null,
     ) {
         this.id = id;
         this.username = username;
         this.userTag = userTag;
         this.avatarKey = avatarKey;
+        this.profileKey = profileKey;
     }
 
     public setAvatar(avatarKey: string) {

@@ -29,7 +29,11 @@ export const ChatMemberSchema = new EntitySchema<ChatMember>({
             type: "simple-json",
             nullable: true
         },
-        avatarKey: {
+        profileKey: {
+            type: "text",
+            nullable: true
+        },
+        profileVersion: {
             type: "text",
             nullable: true
         }

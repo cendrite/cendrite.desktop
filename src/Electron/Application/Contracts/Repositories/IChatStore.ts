@@ -40,6 +40,8 @@ export interface IChatStore {
      **/
     setMemberDevices(memberId: string, connectionIds: string[]): Promise<void>;
 
+    setMemberKey(memberId: string, profileKey: string, profileVersion: string): Promise<void>;
+
     /**
      * Show a chat in the chat list
      **/

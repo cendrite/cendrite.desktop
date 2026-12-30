@@ -76,7 +76,7 @@ export class DeviceSessionService implements IDeviceSessionService {
             throw new Error('Failed to retrieve the device chain');
         }
 
-        const user = new User(userId, profile.data.name, chain.data.userTag, profile.data.avatarKey);
+        const user = new User(userId, profile.data.name, chain.data.userTag, profile.data.avatarKey, store.data.profileKey);
         user.connectionIds = chain.data.devices
             .filter((chainDevice) => !chainDevice.removed && chainDevice.connectionId !== device.connectionId)
             .map((chainDevice) => new UserConnectionId(chainDevice.connectionId, user));

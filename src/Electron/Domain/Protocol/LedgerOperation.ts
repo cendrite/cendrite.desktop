@@ -6,7 +6,7 @@ export class GroupMemberRef {
         public readonly userTag: string,
         public readonly displayName: string,
         public readonly privilege: ChatPrivileges,
-        public readonly avatarKey: string | null,
+        public readonly profileKey: string | null,
         public readonly writeKeys: string[],
         public readonly inviteKeys: string[],
         public readonly connectionIds: string[],
@@ -144,6 +144,18 @@ export class GroupClosedOperation extends LedgerOperationBase {
     }
 }
 
+export class ProfileKeyPublishedOperation extends LedgerOperationBase {
+    readonly type = LedgerOperationType.ProfileKeyPublished;
+
+    constructor(
+        authorTag: string,
+        public readonly profileKey: string,
+        at?: number,
+    ) {
+        super(authorTag, at);
+    }
+}
+
 export type LedgerOperation =
     | GroupCreatedOperation
     | MemberAddedOperation
@@ -154,7 +166,8 @@ export type LedgerOperation =
     | WriteKeyRegisteredOperation
     | DeviceLeftOperation
     | MemberLeftOperation
-    | GroupClosedOperation;
+    | GroupClosedOperation
+    | ProfileKeyPublishedOperation;
 
 /**
  * The operation is kept as the exact bytes that were signed, so a receiver verifies what it decrypted

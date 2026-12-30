@@ -537,7 +537,7 @@ export class GroupService implements IGroupService {
                     member.userTag,
                     member.displayName,
                     member.privilege,
-                    null,
+                    member.profileKey,
                     member.writeKeys,
                     member.inviteKeys,
                     member.connectionIds,

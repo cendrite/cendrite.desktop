@@ -20,10 +20,12 @@ import { GroupLifecycle } from '../../../../../../../src/Electron/Domain/Enums/G
 import { GroupMemberRef } from '../../../../../../../src/Electron/Domain/Protocol/LedgerOperation.js';
 import { GroupStrapPayload } from '../../../../../../../src/Electron/Domain/Protocol/Payload.js';
 import { ChatPrivileges } from '../../../../../../../src/Shared/Enums/ChatPrivileges.js';
+import { deriveProfileVersion } from '../../../../../../../src/Electron/Infrastructure/Crypto/ProfileCodec.js';
 
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const inviteKey = generateWriteKeyPair();
-const bob = new GroupMemberRef('bob', 'Bob', ChatPrivileges.Owner, 'bob-avatar', [], [], ['bob-laptop', 'bob-phone']);
+const bobKey = Buffer.alloc(32, 7).toString('base64');
+const bob = new GroupMemberRef('bob', 'Bob', ChatPrivileges.Owner, bobKey, [], [], ['bob-laptop', 'bob-phone']);
 const alice = new GroupMemberRef('alice', 'Alice', ChatPrivileges.Admin, null, [], [], ['alice-laptop']);
 
 beforeAll(async () => {
@@ -59,7 +61,7 @@ async function receiveStrap(senderId: string, strap: GroupStrapPayload) {
 }
 
 describe('receiving a group strap', () => {
-    test('joins the group and keeps its chat hidden', async () => {
+    test('joins the group, keeps its chat hidden and stores the profile keys of the members', async () => {
         const writeKeySwapPump = await receiveStrap('bob-laptop', createStrap([bob, alice]));
 
         const keys = new GroupKeyRepository();
@@ -78,7 +80,8 @@ describe('receiving a group strap', () => {
             displayName: 'Bob',
             privilege: ChatPrivileges.Owner,
             connectionIds: ['bob-laptop', 'bob-phone'],
-            avatarKey: null,
+            profileKey: bobKey,
+            profileVersion: deriveProfileVersion(Buffer.from(bobKey, 'base64')),
         });
 
         const group = (await new GroupRepository().get(GROUP_ID))!;

@@ -13,7 +13,7 @@ function setup(senderTag: string, friend: boolean = true) {
     };
     const deviceProvider = { lookupUser: vi.fn(async (tag: string) => Result.success({ devices: chains[tag] ?? [] })) };
     const deviceRepository = { get: async () => ({ connectionId: 'alice-laptop' }) };
-    const user = new User('alice-id', 'Alice', 'alice', null);
+    const user = new User('alice-id', 'Alice', 'alice', null, null);
     user.connectionIds = [];
     user.addConnectionId('alice-old');
     const userRepository = { get: vi.fn(async () => user), update: vi.fn(async () => undefined) };

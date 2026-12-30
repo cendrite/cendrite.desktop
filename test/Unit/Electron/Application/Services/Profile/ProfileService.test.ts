@@ -11,7 +11,7 @@ const picture = Buffer.from('a picture of alice');
 
 function setup(stored: { name: string; avatar: Buffer | null } = { name: 'Alice', avatar: picture }) {
     const profileKey = generateProfileKey();
-    const user = { username: 'Alice', userTag: 'encrypted-tag', avatarKey: null as string | null };
+    const user = { username: 'Alice', userTag: 'encrypted-tag', avatarKey: null as string | null, profileKey: null as string | null };
 
     const accountStoreService = { syncStore: vi.fn(async () => Result.success({ profileKey: profileKey.toString('base64') })) };
     const profileProvider = {
@@ -72,14 +72,14 @@ describe('reading a profile', () => {
 });
 
 describe('refreshing the own profile', () => {
-    test('stores the avatar under the profile version and updates the user', async () => {
+    test('stores the avatar under the profile version and updates the user with the profile key', async () => {
         const { sut, profileKey, user, profileCacheRepository, userRepository } = setup({ name: 'Alice B', avatar: picture });
 
         const result = await sut.refreshProfile();
 
         expect(result.success).toBe(true);
         expect(profileCacheRepository.save).toHaveBeenCalledWith(deriveProfileVersion(profileKey), 'Alice B', picture, 'new-etag');
-        expect(user).toMatchObject({ username: 'Alice B', avatarKey: 'avatar-key' });
+        expect(user).toMatchObject({ username: 'Alice B', avatarKey: 'avatar-key', profileKey: profileKey.toString('base64') });
         expect(userRepository.update).toHaveBeenCalledWith(user);
     });
 });
