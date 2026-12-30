@@ -99,7 +99,7 @@ const LeaveGroupModal: React.FC<LeaveGroupModalProps> = ({ chat, privilege, isOp
                                             )
                                         }
                                     >
-                                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-media">
+                                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full">
                                             <Avatar className="h-8 w-8" AvatarKey={member.avatar} Username={member.name} Seed={member.userTag} />
                                         </div>
                                         <span className="min-w-0 flex-1 truncate text-sm text-fg">{member.name}</span>

@@ -38,7 +38,7 @@ const ContactCard: React.FC<ContactCardProps> = ({ contact, selected, onClick, v
                 selected ? styles.selected : styles.idle,
             )}
         >
-            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-media">
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full">
                 <Avatar className="h-11 w-11" AvatarKey={contact.avatarKey} Username={contact.username} Seed={contact.id} />
             </div>
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg">

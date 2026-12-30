@@ -19,7 +19,7 @@ const AvatarStack: React.FC<AvatarStackProps> = ({ members, className }) => {
     if (shown.length < 2) {
         const member = shown[0];
         return (
-            <div className={clsx('shrink-0 overflow-hidden rounded-full bg-media', className)}>
+            <div className={clsx('shrink-0 overflow-hidden rounded-full', className)}>
                 <Avatar
                     className="h-full w-full"
                     AvatarKey={member?.avatar ?? null}
@@ -36,7 +36,7 @@ const AvatarStack: React.FC<AvatarStackProps> = ({ members, className }) => {
                 <div
                     key={member.id}
                     className={clsx(
-                        'absolute h-[62%] w-[62%] overflow-hidden rounded-full bg-media ring-2 ring-surface',
+                        'absolute h-[62%] w-[62%] overflow-hidden rounded-full ring-2 ring-surface',
                         positions[shown.length][i],
                     )}
                 >

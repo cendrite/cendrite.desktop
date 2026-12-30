@@ -63,7 +63,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
                     <div className="flex-1 overflow-y-auto p-4">
                         {/* Profile Section */}
                         <div className="flex flex-col items-center mt-4">
-                            <div className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden bg-media mb-3">
+                            <div className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden mb-3">
                                 <Avatar
                                     AvatarKey={contact.avatarKey}
                                     Username={contact.username}
