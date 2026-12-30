@@ -18,6 +18,7 @@ function setup(saveResult: Result<string> = Result.success('avatar-key')) {
         userRepository as never,
         eventRepository as never,
         friendPayloadPump as never,
+        { getMembers: vi.fn(async () => [{ userTag: 'carol' }, { userTag: 'dave' }]) } as never,
     );
 
     return { sut, profileService, eventRepository, friendPayloadPump };
@@ -26,14 +27,14 @@ function setup(saveResult: Result<string> = Result.success('avatar-key')) {
 const picture = () => new UpdateAvatarCommand(new Uint8Array([1, 2, 3]), 'image/webp', 'profilePicture.png');
 
 describe('updating the avatar', () => {
-    test('tells every friend and the account\'s other devices once the profile is saved', async () => {
+    test('tells every friend, every group member and the account\'s other devices once each', async () => {
         const { sut, profileService, eventRepository, friendPayloadPump } = setup();
 
         const result = await sut.handle(picture());
 
         expect(result.success && result.data).toBe('avatar-key');
         expect(profileService.saveAvatar).toHaveBeenCalledWith(Buffer.from([1, 2, 3]));
-        expect(eventRepository.appendEvent.mock.calls.map(([event]) => event.recipientTag)).toEqual(['bob', 'carol', 'alice']);
+        expect(eventRepository.appendEvent.mock.calls.map(([event]) => event.recipientTag)).toEqual(['bob', 'carol', 'dave', 'alice']);
         expect(eventRepository.appendEvent.mock.calls[0][0].payload).toBeInstanceOf(ProfileChangedPayload);
         expect(friendPayloadPump.notify).toHaveBeenCalledOnce();
     });

@@ -1,4 +1,6 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
+import { ProfileContract } from '#shared/Models/ProfileContract';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDeviceVerifier';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
@@ -17,6 +19,7 @@ export class ProfileChangedHandler implements IPayloadHandler<ProfileChangedPayl
         private readonly friendService: IFriendService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
+        private readonly chatStore: IChatStore,
     ) { }
 
     public async handlePayload(senderId: string, _payload: ProfileChangedPayload): Promise<PayloadOutcome> {
@@ -37,7 +40,16 @@ export class ProfileChangedHandler implements IPayloadHandler<ProfileChangedPayl
         }
 
         const friend = await this.friendRepository.getById(sender.userTag);
-        if (!friend) return PayloadOutcome.Handled;
+        if (!friend) {
+            const [member] = await this.chatStore.getMembers([sender.userTag]);
+            if (!member) return PayloadOutcome.Handled;
+
+            const profile = await this.profileService.readProfile(member.profileKey!);
+            if (!profile.success) throw new Error(`Could not read the profile of ${sender.userTag}: ${profile.errorMessage.message}`);
+
+            this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'profilesChanged', profiles: [new ProfileContract(sender.userTag, profile.data.name, profile.data.avatarKey)] });
+            return PayloadOutcome.Handled;
+        }
 
         const synced = await this.friendService.syncFriend(friend.id, friend.profileKey, friend.connectionIds.map((connection) => connection.connectionId));
         if (!synced.success) throw new Error(`Could not sync ${friend.id}: ${synced.errorMessage.message}`);
