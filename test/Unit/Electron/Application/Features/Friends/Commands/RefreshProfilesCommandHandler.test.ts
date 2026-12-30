@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { RefreshProfilesCommandHandler } from '#electron/Application/Features/Friends/Commands/RefreshProfilesCommandHandler';
+import { FriendRequest } from '#electron/Domain/Entities/FriendRequest';
 import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
 import { generateProfileKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
@@ -18,8 +19,8 @@ function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = []
     const friendRepository = {
         getByIds: vi.fn(async (ids: string[]) => friends.filter((f) => ids.includes(f.tag)).map((f) => ({ id: f.tag, profileKey: f.profileKey }))),
     };
-    const accountStoreService = {
-        syncStore: vi.fn(async () => Result.success({ incomingRequests: Object.fromEntries(requesters.map((r) => [r.tag, { receivedAt: 1, profileKey: r.profileKey }])) })),
+    const friendRequestRepository = {
+        getAll: vi.fn(async () => requesters.map((r) => new FriendRequest(r.tag, r.profileKey, 1))),
     };
     const profileCacheRepository = { getMany: vi.fn(async (versions: string[]) => cached.filter((c) => versions.includes(c.version))) };
     const everyone = [...friends, ...requesters];
@@ -33,13 +34,13 @@ function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = []
 
     const sut = new RefreshProfilesCommandHandler(
         friendRepository as never,
-        accountStoreService as never,
+        friendRequestRepository as never,
         profileCacheRepository as never,
         profileService as never,
         { dispatch } as never,
     );
 
-    return { sut, accountStoreService, profileService, dispatch };
+    return { sut, friendRequestRepository, profileService, dispatch };
 }
 
 describe('refreshing shown profiles', () => {
@@ -113,35 +114,35 @@ describe('refreshing shown profiles', () => {
         expect(most).toBe(4);
     });
 
-    test('finds requesters in the account store and skips tags that no longer request', async () => {
+    test('finds requesters in the local requests and skips tags that no longer request', async () => {
         const carol = person('carol');
-        const { sut, accountStoreService, profileService } = setup([], [], [carol]);
+        const { sut, friendRequestRepository, profileService } = setup([], [], [carol]);
 
         await sut.handle(new RefreshProfilesCommand(['carol', 'gone']));
 
-        expect(accountStoreService.syncStore).toHaveBeenCalledOnce();
+        expect(friendRequestRepository.getAll).toHaveBeenCalledOnce();
         expect(profileService.readProfile).toHaveBeenCalledExactlyOnceWith(carol.profileKey);
     });
 
-    test('reads friends from the friend table and only the other tags from the account store', async () => {
+    test('reads friends from the friend table and only the other tags from the local requests', async () => {
         const bob = person('bob');
         const carol = person('carol');
-        const { sut, accountStoreService, profileService } = setup([bob], [], [carol]);
+        const { sut, friendRequestRepository, profileService } = setup([bob], [], [carol]);
 
         await sut.handle(new RefreshProfilesCommand(['bob', 'carol']));
 
-        expect(accountStoreService.syncStore).toHaveBeenCalledOnce();
+        expect(friendRequestRepository.getAll).toHaveBeenCalledOnce();
         expect(profileService.readProfile).toHaveBeenCalledTimes(2);
         expect(profileService.readProfile).toHaveBeenCalledWith(bob.profileKey);
         expect(profileService.readProfile).toHaveBeenCalledWith(carol.profileKey);
     });
 
-    test('does not read the account store when no requester is shown', async () => {
+    test('does not read the local requests when only friends are shown', async () => {
         const bob = person('bob');
-        const { sut, accountStoreService } = setup([bob]);
+        const { sut, friendRequestRepository } = setup([bob]);
 
         await sut.handle(new RefreshProfilesCommand(['bob']));
 
-        expect(accountStoreService.syncStore).not.toHaveBeenCalled();
+        expect(friendRequestRepository.getAll).not.toHaveBeenCalled();
     });
 });

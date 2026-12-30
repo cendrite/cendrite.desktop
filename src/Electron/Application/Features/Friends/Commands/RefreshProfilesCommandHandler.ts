@@ -5,7 +5,7 @@ import { ProfileContract } from '#shared/Models/ProfileContract';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
-import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
+import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
 import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
@@ -26,7 +26,7 @@ export class RefreshProfilesCommandHandler implements Handler<RefreshProfilesCom
 
     constructor(
         private readonly friendRepository: IFriendRepository,
-        private readonly accountStoreService: IAccountStoreService,
+        private readonly friendRequestRepository: IFriendRequestRepository,
         private readonly profileCacheRepository: IProfileCacheRepository,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
@@ -37,12 +37,9 @@ export class RefreshProfilesCommandHandler implements Handler<RefreshProfilesCom
         const others = cmd.tags.filter((tag) => !people.some((person) => person.tag === tag));
 
         if (others.length > 0) {
-            const store = await this.accountStoreService.syncStore();
-            if (!store.success) return Result.fail(store.errorMessage);
-
-            for (const tag of others) {
-                const request = store.data.incomingRequests[tag];
-                if (request) people.push({ tag, profileKey: request.profileKey });
+            const requests = await this.friendRequestRepository.getAll();
+            for (const request of requests) {
+                if (others.includes(request.tag)) people.push({ tag: request.tag, profileKey: request.profileKey });
             }
         }
 
