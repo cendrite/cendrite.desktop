@@ -49,6 +49,7 @@ function setup({
     const inboxRepository = cleared();
     const mediaStore = cleared();
     const avatarRepository = cleared();
+    const friendRequestRepository = cleared();
     const groupKeyRepository = {
         ...cleared(),
         deleteAll: vi.fn(async () => void order.push('wipe')),
@@ -88,9 +89,10 @@ function setup({
         ledgerWriter as never,
         { replay: vi.fn(async () => ({ state, rejected: [], verified: [], halted, stalledAt })) } as never,
         avatarRepository as never,
+        friendRequestRepository as never,
     );
 
-    return { sut, order, eventRepository, inboxRepository, mediaStore, avatarRepository, groupKeyRepository, ledgerWriter };
+    return { sut, order, eventRepository, inboxRepository, mediaStore, avatarRepository, friendRequestRepository, groupKeyRepository, ledgerWriter };
 }
 
 describe('purging local data', () => {
@@ -102,6 +104,14 @@ describe('purging local data', () => {
         expect(eventRepository.deleteAll).toHaveBeenCalledOnce();
         expect(mediaStore.clear).toHaveBeenCalledOnce();
         expect(avatarRepository.deleteAll).toHaveBeenCalledOnce();
+    });
+
+    test('clears the friend requests', async () => {
+        const { sut, friendRequestRepository } = setup();
+
+        await sut.purgeLocalData();
+
+        expect(friendRequestRepository.deleteAll).toHaveBeenCalledOnce();
     });
 
     test('clears the inbox', async () => {
