@@ -25,6 +25,7 @@ import {
     MemberLeftOperation,
     MemberRemovedOperation,
     PrivilegeChangedOperation,
+    ProfileKeyPublishedOperation,
     WriteKeyRegisteredOperation,
 } from '../../../../../src/Electron/Domain/Protocol/LedgerOperation.js';
 import { LedgerOperationType } from '../../../../../src/Electron/Domain/Enums/LedgerOperationType.js';
@@ -343,6 +344,50 @@ describe('a well formed log', () => {
         const result = await sut().replay(GROUP_ID, events);
 
         expect(result.state.members.get('alice')!.connectionIds).toEqual(['device-a', 'device-b']);
+    });
+
+    test('records the profile key a member published for themselves', async () => {
+        const alice = new Member('alice', 'Alice');
+        const profileKey = Buffer.alloc(32, 3).toString('base64');
+        const events = new LogBuilder()
+            .add(alice, created(alice), createdKeys(alice))
+            .add(alice, new ProfileKeyPublishedOperation(alice.userTag, profileKey, 2))
+            .build();
+
+        const result = await sut().replay(GROUP_ID, events);
+
+        expect(result.rejected).toEqual([]);
+        expect(result.state.members.get('alice')!.profileKey).toBe(profileKey);
+    });
+
+    test('ignores a profile key someone else put in a member reference', async () => {
+        const alice = new Member('alice', 'Alice');
+        const bob = new Member('bob', 'Bob');
+        const placed = new GroupMemberRef(bob.userTag, bob.displayName, ChatPrivileges.Member, Buffer.alloc(32, 4).toString('base64'), [], [bob.writeKeyPublic], ['bob-device']);
+        const events = new LogBuilder()
+            .add(alice, created(alice), createdKeys(alice))
+            .add(alice, new MemberAddedOperation(alice.userTag, placed), { invitesAdded: [invite(bob.writeKeyPublic)] })
+            .build();
+
+        const result = await sut().replay(GROUP_ID, events);
+
+        expect(result.state.members.get('bob')!.profileKey).toBeNull();
+    });
+});
+
+describe('a profile key published with an invite key', () => {
+    test('is rejected until the member registered a write key', async () => {
+        const alice = new Member('alice', 'Alice');
+        const bob = new Member('bob', 'Bob');
+        const events = new LogBuilder()
+            .add(alice, created(alice, bob), createdKeys(alice, bob))
+            .add(bob, new ProfileKeyPublishedOperation(bob.userTag, Buffer.alloc(32, 5).toString('base64'), 2))
+            .build();
+
+        const result = await sut().replay(GROUP_ID, events);
+
+        expect(result.rejected.map((entry) => entry.reason)).toEqual(['an invite key may only register a write key']);
+        expect(result.state.members.get('bob')!.profileKey).toBeNull();
     });
 });
 

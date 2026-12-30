@@ -9,5 +9,6 @@ export class GroupMember {
         public writeKeys: string[] = [],
         public inviteKeys: string[] = [],
         public connectionIds: string[] = [],
+        public profileKey: string | null = null,
     ) { }
 }

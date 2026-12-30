@@ -8,7 +8,8 @@ export class ChatMember {
     displayName!: string;
     userTag!: string;
     connectionIds!: string[] | null;
-    avatarKey!: string | null;
+    profileKey!: string | null;
+    profileVersion!: string | null;
     friend!: Friend | null;
     chat!: Chat;
 
@@ -19,7 +20,8 @@ export class ChatMember {
         cm.friend = friend;
         cm.userTag = friend.id;
         cm.connectionIds = null;
-        cm.avatarKey = null;
+        cm.profileKey = null;
+        cm.profileVersion = null;
         cm.displayName = displayName;
         return cm;
     }
@@ -31,7 +33,8 @@ export class ChatMember {
         userTag: string,
         displayName: string,
         connectionIds: string[] = [],
-        avatarKey: string | null = null,
+        profileKey: string | null = null,
+        profileVersion: string | null = null,
     ): ChatMember {
         const cm = new ChatMember();
         cm.id = id;
@@ -39,7 +42,8 @@ export class ChatMember {
         cm.friend = null;
         cm.userTag = userTag;
         cm.connectionIds = connectionIds;
-        cm.avatarKey = avatarKey;
+        cm.profileKey = profileKey;
+        cm.profileVersion = profileVersion;
         cm.displayName = displayName;
         return cm;
     }

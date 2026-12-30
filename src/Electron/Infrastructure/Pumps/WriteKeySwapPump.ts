@@ -8,7 +8,7 @@ import { PendingGroupWriteKey } from '#electron/Domain/Encryption/PendingGroupWr
 import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { MembershipWarning } from '#shared/Enums/MembershipWarning';
-import { WriteKeyRegisteredOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { ProfileKeyPublishedOperation, WriteKeyRegisteredOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { generateWriteKeyPair } from '../Crypto/LedgerCodec.js';
 import { Pump } from './Pump.js';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
@@ -47,7 +47,7 @@ export class WriteKeySwapPump extends Pump {
         if (!current) return;
 
         const pending = await this.groupKeyRepository.getPendingWriteKey(groupId);
-        const userTag = (await this.userRepository.get(true)).userTag;
+        const { userTag, profileKey } = await this.userRepository.get(true);
 
         let synced = await this.ledgerSyncService.sync(groupId);
 
@@ -79,6 +79,7 @@ export class WriteKeySwapPump extends Pump {
                 await this.groupKeyRepository.deletePendingWriteKey(groupId);
                 this.sendEvent({ kind: 'groupEditable', groupId });
             }
+            if (profileKey && member.profileKey !== profileKey) await this.ledgerWriter.append(groupId, new ProfileKeyPublishedOperation(userTag, profileKey));
             return;
         }
 

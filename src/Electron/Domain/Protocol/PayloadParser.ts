@@ -1,6 +1,6 @@
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 import { validate as isUuid } from 'uuid';
-import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isString, Json, parseObject } from './LedgerOperationParser.js';
+import { isArrayOf, isMemberRef, isNullableString, isNumber, isObject, isProfileKey, isString, Json, parseObject } from './LedgerOperationParser.js';
 import {
     DeliveryStatusPayload,
     DevicesChangedPayload,
@@ -21,7 +21,6 @@ import {
 } from './Payload.js';
 
 const DIRECT_CHAT_ID = /^[0-9a-f]{64}$/;
-const PROFILE_KEY_BYTES = 32;
 
 export function parsePayload(json: string): Payload | null {
     const value = parseObject(json);
@@ -147,10 +146,6 @@ function parseFriendAccept(value: Json): FriendAcceptPayload | null {
     if (!isProfileKey(profileKey)) return null;
 
     return new FriendAcceptPayload(profileKey);
-}
-
-function isProfileKey(value: unknown): value is string {
-    return typeof value === 'string' && Buffer.from(value, 'base64').length === PROFILE_KEY_BYTES;
 }
 
 function isMediaPointer(value: unknown): value is MediaPointer {

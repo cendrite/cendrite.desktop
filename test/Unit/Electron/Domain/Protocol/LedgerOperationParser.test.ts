@@ -9,7 +9,7 @@ const member = {
     userTag: 'alice',
     displayName: 'Alice',
     privilege: 3,
-    avatarKey: null,
+    profileKey: null,
     writeKeys: ['d2s='],
     inviteKeys: ['aW52'],
     connectionIds: ['c1'],
@@ -46,11 +46,29 @@ describe('parseLedgerOperation', () => {
         expect(parseLedgerOperation(json)?.type).toBe(LedgerOperationType.GroupCreated);
     });
 
-    it('accepts a member whose optional avatar and group name were omitted from the JSON', () => {
-        const { avatarKey: _avatarKey, ...withoutAvatar } = member;
-        const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupCreated, members: [withoutAvatar] });
+    it('accepts a member whose optional profile key and group name were omitted from the JSON', () => {
+        const { profileKey: _profileKey, ...withoutKey } = member;
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupCreated, members: [withoutKey] });
 
         expect(parseLedgerOperation(json)?.type).toBe(LedgerOperationType.GroupCreated);
+    });
+
+    it('rejects a member whose profile key is not a profile key', () => {
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.GroupCreated, members: [{ ...member, profileKey: 'a2V5' }] });
+
+        expect(parseLedgerOperation(json)).toBeNull();
+    });
+
+    it('accepts a published profile key', () => {
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.ProfileKeyPublished, profileKey: Buffer.alloc(32, 1).toString('base64') });
+
+        expect(parseLedgerOperation(json)?.type).toBe(LedgerOperationType.ProfileKeyPublished);
+    });
+
+    it('rejects a published profile key of the wrong size', () => {
+        const json = JSON.stringify({ ...base, type: LedgerOperationType.ProfileKeyPublished, profileKey: 'a2V5' });
+
+        expect(parseLedgerOperation(json)).toBeNull();
     });
 
     it('accepts a device list', () => {

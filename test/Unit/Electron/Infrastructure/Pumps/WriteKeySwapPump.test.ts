@@ -6,7 +6,7 @@ import { GroupState } from '#electron/Domain/Projections/GroupState';
 import { GroupMember } from '#electron/Domain/Projections/GroupMember';
 import { GroupWriteKey } from '#electron/Domain/Encryption/GroupWriteKey';
 import { PendingGroupWriteKey } from '#electron/Domain/Encryption/PendingGroupWriteKey';
-import { WriteKeyRegisteredOperation } from '#electron/Domain/Protocol/LedgerOperation';
+import { LedgerOperation, ProfileKeyPublishedOperation } from '#electron/Domain/Protocol/LedgerOperation';
 import { ReplayResult } from '#electron/Application/Contracts/Services/ILedgerReplayService';
 import { generateWriteKeyPair, WriteKeyPair } from '#electron/Infrastructure/Crypto/LedgerCodec';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
@@ -18,10 +18,10 @@ const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const TAG = '222222222222';
 const b64 = (key: Buffer) => key.toString('base64');
 
-function replayed(member: { writeKeys?: string[]; inviteKeys?: string[] } | null, stalledAt: number | null = null): Result<ReplayResult> {
+function replayed(member: { writeKeys?: string[]; inviteKeys?: string[]; profileKey?: string } | null, stalledAt: number | null = null): Result<ReplayResult> {
     const state = new GroupState(GROUP_ID);
     if (member) {
-        state.members.set(TAG, new GroupMember(TAG, 'Bob', ChatPrivileges.Member, 1, member.writeKeys ?? [], member.inviteKeys ?? []));
+        state.members.set(TAG, new GroupMember(TAG, 'Bob', ChatPrivileges.Member, 1, member.writeKeys ?? [], member.inviteKeys ?? [], [], member.profileKey ?? null));
     }
     return Result.success({ state, rejected: [], verified: [], halted: null, stalledAt });
 }
@@ -42,9 +42,10 @@ interface Setup {
     pending?: WriteKeyPair;
     lifecycle?: GroupLifecycle;
     warning?: MembershipWarning | null;
+    profileKey?: string | null;
 }
 
-function setup({ syncs, append = Result.success(), pending, lifecycle = GroupLifecycle.Active, warning = null }: Setup) {
+function setup({ syncs, append = Result.success(), pending, lifecycle = GroupLifecycle.Active, warning = null, profileKey = null }: Setup) {
     const invite = generateWriteKeyPair();
     const keys = {
         current: new GroupWriteKey(GROUP_ID, invite.publicKey, invite.privateKey, true),
@@ -62,7 +63,7 @@ function setup({ syncs, append = Result.success(), pending, lifecycle = GroupLif
     const results = syncs(invite);
     let syncCount = 0;
     const ledgerSyncService = { sync: vi.fn(async () => results[Math.min(syncCount++, results.length - 1)]) };
-    const ledgerWriter = { append: vi.fn(async (_groupId: string, _operation: WriteKeyRegisteredOperation) => append) };
+    const ledgerWriter = { append: vi.fn(async (_groupId: string, _operation: LedgerOperation) => append) };
     const send = vi.fn();
     const group = new Group(GROUP_ID, lifecycle);
     group.membershipWarning = warning;
@@ -75,7 +76,7 @@ function setup({ syncs, append = Result.success(), pending, lifecycle = GroupLif
     const sut = new WriteKeySwapPump(
         groupRepository as never,
         groupKeyRepository as never,
-        { get: async () => ({ userTag: TAG }) } as never,
+        { get: async () => ({ userTag: TAG, profileKey }) } as never,
         ledgerSyncService as never,
         ledgerWriter as never,
         { dispatch: send } as never,
@@ -188,6 +189,36 @@ describe('swapping invite keys', () => {
 
         expect(groupKeyRepository.getWriteKey).not.toHaveBeenCalled();
         expect(ledgerWriter.append).not.toHaveBeenCalled();
+    });
+});
+
+describe('publishing the profile key', () => {
+    const key = Buffer.alloc(32, 6).toString('base64');
+
+    test('publishes it once this device holds a write key and the group lacks it', async () => {
+        const { sut, ledgerWriter } = setup({ profileKey: key, syncs: (invite) => [replayed({ writeKeys: [b64(invite.publicKey)] })] });
+
+        await sut.reconcile(GROUP_ID);
+
+        expect(ledgerWriter.append).toHaveBeenCalledExactlyOnceWith(GROUP_ID, expect.objectContaining({ authorTag: TAG, profileKey: key }));
+        expect(ledgerWriter.append.mock.calls[0][1]).toBeInstanceOf(ProfileKeyPublishedOperation);
+    });
+
+    test('does not publish a key the group already has', async () => {
+        const { sut, ledgerWriter } = setup({ profileKey: key, syncs: (invite) => [replayed({ writeKeys: [b64(invite.publicKey)], profileKey: key })] });
+
+        await sut.reconcile(GROUP_ID);
+
+        expect(ledgerWriter.append).not.toHaveBeenCalled();
+    });
+
+    test('waits for the write key before publishing', async () => {
+        const { sut, ledgerWriter } = setup({ profileKey: key, syncs: holdingInvite });
+
+        await sut.reconcile(GROUP_ID);
+
+        expect(ledgerWriter.append).toHaveBeenCalledOnce();
+        expect(ledgerWriter.append.mock.calls[0][1]).not.toBeInstanceOf(ProfileKeyPublishedOperation);
     });
 });
 

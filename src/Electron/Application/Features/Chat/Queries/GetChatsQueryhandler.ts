@@ -61,7 +61,7 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
                                 member.privilege,
                                 profile?.name ?? member.displayName ?? member.userTag,
                                 member.devices,
-                                profile?.avatarKey ?? member.avatarKey,
+                                profile?.avatarKey ?? null,
                             );
                         }),
                         chat.messageTtl,

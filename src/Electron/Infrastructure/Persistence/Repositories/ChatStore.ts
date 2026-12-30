@@ -154,6 +154,10 @@ export class ChatStore implements IChatStore {
         await this.memberRepository.update({ id: memberId }, { connectionIds });
     }
 
+    public async setMemberKey(memberId: string, profileKey: string, profileVersion: string): Promise<void> {
+        await this.memberRepository.update({ id: memberId }, { profileKey, profileVersion });
+    }
+
     public async markListed(chatId: string): Promise<void> {
         await this.chatRepository.update({ id: chatId, listed: false }, { listed: true });
     }

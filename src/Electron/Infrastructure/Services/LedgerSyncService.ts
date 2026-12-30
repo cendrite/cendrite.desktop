@@ -20,6 +20,7 @@ import { GroupWriteKey } from '#electron/Domain/Encryption/GroupWriteKey';
 import { KeyGrant } from '#electron/Domain/Protocol/KeyChanges';
 import { v4 as uuid } from 'uuid';
 import { buildReadSigningInput, buildSigningInput, hashEvent, signOuter } from '../Crypto/LedgerCodec.js';
+import { deriveProfileVersion } from '../Crypto/ProfileCodec.js';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
 const PAGE_SIZE = 500;
@@ -158,7 +159,12 @@ export class LedgerSyncService implements ILedgerSyncService {
             return unchanged ? [] : [{ memberId: member.id, connectionIds }];
         });
 
-        if (missing.length === 0 && !renamed && changedPrivileges.length === 0 && removedIds.length === 0 && changedDevices.length === 0) return false;
+        const changedKeys = chat.members.flatMap((member) => {
+            const profileKey = state.members.get(member.userTag)?.profileKey;
+            return profileKey && profileKey !== member.profileKey ? [{ memberId: member.id, profileKey }] : [];
+        });
+
+        if (missing.length === 0 && !renamed && changedPrivileges.length === 0 && removedIds.length === 0 && changedDevices.length === 0 && changedKeys.length === 0) return false;
 
         await this.chatStore.removeMembers(removedIds);
 
@@ -166,7 +172,7 @@ export class LedgerSyncService implements ILedgerSyncService {
             await this.chatStore.addMembers(
                 groupId,
                 missing.map((member) =>
-                    ChatMember.createExternal(uuid().toString(), member.privilege, member.userTag, member.displayName, member.connectionIds),
+                    ChatMember.createExternal(uuid().toString(), member.privilege, member.userTag, member.displayName, member.connectionIds, member.profileKey, versionOf(member.profileKey)),
                 ),
             );
         }
@@ -181,8 +187,16 @@ export class LedgerSyncService implements ILedgerSyncService {
             await this.chatStore.setMemberDevices(memberId, connectionIds);
         }
 
+        for (const { memberId, profileKey } of changedKeys) {
+            await this.chatStore.setMemberKey(memberId, profileKey, versionOf(profileKey)!);
+        }
+
         return true;
     }
+}
+
+function versionOf(profileKey: string | null): string | null {
+    return profileKey ? deriveProfileVersion(Buffer.from(profileKey, 'base64')) : null;
 }
 
 function toRecord(groupId: string, event: LedgerEvent): LedgerEventRecord {

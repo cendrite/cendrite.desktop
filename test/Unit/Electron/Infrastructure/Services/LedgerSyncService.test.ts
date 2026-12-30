@@ -6,6 +6,7 @@ import { IUserRepository } from '#electron/Application/Contracts/Repositories/IU
 import { GroupMember } from '#electron/Domain/Projections/GroupMember';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { describe, expect, test, vi } from 'vitest';
+import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { LedgerSyncService } from '../../../../../src/Electron/Infrastructure/Services/LedgerSyncService.js';
 import {
     ILedgerProvider,
@@ -92,7 +93,7 @@ function replayService(result: Partial<ReplayResult> = {}): ILedgerReplayService
     };
 }
 
-function chatDependencies(chat: { members: { id?: string; userTag: string; privilege?: ChatPrivileges; connectionIds?: string[] | null }[]; groupName?: string | null } | null = null, send = vi.fn()) {
+function chatDependencies(chat: { members: { id?: string; userTag: string; privilege?: ChatPrivileges; connectionIds?: string[] | null; profileKey?: string | null; profileVersion?: string | null }[]; groupName?: string | null } | null = null, send = vi.fn()) {
     return [
         {
             getChat: async () => chat,
@@ -106,6 +107,10 @@ function chatDependencies(chat: { members: { id?: string; userTag: string; privi
             setMemberDevices: vi.fn(async (memberId: string, connectionIds: string[]) => {
                 const member = chat?.members.find((candidate) => candidate.id === memberId);
                 if (member) member.connectionIds = connectionIds;
+            }),
+            setMemberKey: vi.fn(async (memberId: string, profileKey: string, profileVersion: string) => {
+                const member = chat?.members.find((candidate) => candidate.id === memberId);
+                if (member) Object.assign(member, { profileKey, profileVersion });
             }),
             removeMembers: vi.fn(async (memberIds: string[]) => {
                 if (chat) chat.members = chat.members.filter((member) => !memberIds.includes(member.id ?? ''));
@@ -483,6 +488,24 @@ describe('syncing', () => {
         await sut.sync(GROUP_ID);
 
         expect(chat.members[0].connectionIds).toEqual(['bob-phone']);
+        expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });
+    });
+
+    test('stores the profile key a member published', async () => {
+        const log = logRepository();
+        const groups = groupRepository();
+        const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
+        const profileKey = Buffer.alloc(32, 8).toString('base64');
+        const state = new GroupState(GROUP_ID);
+        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone'], profileKey));
+        const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member, connectionIds: ['bob-phone'], profileKey: null }] };
+        const send = vi.fn();
+
+        const sut = new LedgerSyncService(p, log.repository, groups.repository, replayService({ state }), groupKeys(), ...chatDependencies(chat, send));
+
+        await sut.sync(GROUP_ID);
+
+        expect(chat.members[0]).toMatchObject({ profileKey, profileVersion: deriveProfileVersion(Buffer.from(profileKey, 'base64')) });
         expect(send).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });
     });
 

@@ -57,7 +57,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
                     member.privilege,
                     profile?.name ?? member.displayName ?? member.userTag,
                     member.devices,
-                    profile?.avatarKey ?? member.avatarKey,
+                    profile?.avatarKey ?? null,
                 );
             }),
             chat.messageTtl,

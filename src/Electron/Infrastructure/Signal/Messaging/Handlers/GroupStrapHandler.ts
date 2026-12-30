@@ -11,6 +11,7 @@ import { Group } from '#electron/Domain/Entities/Group';
 import { GroupLifecycle } from '#electron/Domain/Enums/GroupLifecycle';
 import { GroupStrapPayload } from '#electron/Domain/Protocol/Payload';
 import { publicKeyFromPrivate } from '#electron/Infrastructure/Crypto/LedgerCodec';
+import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { v4 as uuid } from 'uuid';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 
@@ -60,6 +61,8 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
                     member.userTag,
                     member.displayName,
                     member.connectionIds,
+                    member.profileKey ?? null,
+                    member.profileKey ? deriveProfileVersion(Buffer.from(member.profileKey, 'base64')) : null,
                 ),
             );
 

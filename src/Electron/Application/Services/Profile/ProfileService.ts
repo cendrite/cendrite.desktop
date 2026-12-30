@@ -31,9 +31,10 @@ export class ProfileService implements IProfileService {
         if (!profile.success) return Result.fail(profile.errorMessage);
 
         const user = await this.userRepository.get(false);
-        if (user.username !== profile.data.name || user.avatarKey !== profile.data.avatarKey) {
+        if (user.username !== profile.data.name || user.avatarKey !== profile.data.avatarKey || user.profileKey !== store.data.profileKey) {
             user.username = profile.data.name;
             user.avatarKey = profile.data.avatarKey;
+            user.profileKey = store.data.profileKey;
             await this.userRepository.update(user);
         }
 
