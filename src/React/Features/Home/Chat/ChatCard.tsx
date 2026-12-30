@@ -14,7 +14,7 @@ interface ChatCardProps {
 export const ChatCard: React.FC<ChatCardProps> = ({ chat }) => {
     const { selectedItem, homeDispatch } = useHomePage();
     const { user } = useUser();
-    const unreadMessages = chat.getUnreadMessages(user!.connectionId);
+    const unreadMessages = chat.getUnreadMessages(user!);
     const isSelected = selectedItem.type === 'chat' && selectedItem.value.id === chat.id;
     const name = chat.isGroup ? chat.displayName : (chat.chatMembers[0]?.name ?? "?");
     const lastMessage = chat.messages.length > 0 ? chat.messages[chat.messages.length - 1] : null;
@@ -60,7 +60,7 @@ export const ChatCard: React.FC<ChatCardProps> = ({ chat }) => {
                 </div>
                 <span
                     className={`text-xs truncate max-w-[220px] mt-0.5 
-                ${chat.getUnreadMessagesCount(user!.connectionId) > 0 ? 'text-fg' : 'text-fg-subtle'}
+                ${unreadMessages.length > 0 ? 'text-fg' : 'text-fg-subtle'}
                 ${lastMessage?.hasText ? 'font-normal' : 'italic'}`}
                 >
                     {lastMessage?.previewText || 'draft..'}

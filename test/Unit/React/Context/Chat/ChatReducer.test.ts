@@ -4,6 +4,9 @@ import { ChatState } from '../../../../../src/React/Context/Chat/ChatContext.tsx
 import { ChatViewModel } from '../../../../../src/React/Models/ChatViewModel.ts';
 import { MessageViewModel } from '../../../../../src/React/Models/MessageViewModel.ts';
 import { DeliveryStatus } from '../../../../../src/Shared/Enums/DeliveryStatus.ts';
+import { User } from '../../../../../src/React/Models/User.ts';
+
+const me = new User('u1', 'me', 'tag', 'd1', 'me', ['me-phone'], null);
 
 function message(id: string, chatId = 'c1', status = DeliveryStatus.Received, senderId = 'them', at = 0): MessageViewModel {
     return new MessageViewModel(id, chatId, senderId, 'text-' + id, new Date(at), [], status);
@@ -235,14 +238,14 @@ describe('marking as read', () => {
 
     test('lowers the unread count for the current user', () => {
         const before = chat('c1', [message('m1', 'c1'), message('m2', 'c1')]);
-        expect(before.getUnreadMessagesCount('me')).toBe(2);
+        expect(before.getUnreadMessages(me).length).toBe(2);
 
         const state = chatReducer(stateOf([before]), {
             type: ChatActionType.MarkAsRead,
             payload: { chatId: 'c1', messagesIds: ['m1'] },
         });
 
-        expect(state.chats[0].getUnreadMessagesCount('me')).toBe(1);
+        expect(state.chats[0].getUnreadMessages(me).length).toBe(1);
     });
 });
 
