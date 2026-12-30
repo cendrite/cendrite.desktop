@@ -33,6 +33,7 @@ interface Setup {
     friendTag?: string | null;
     verifiedAs?: string | null;
     chatWith?: string;
+    muted?: boolean;
 }
 
 function setup({
@@ -45,6 +46,7 @@ function setup({
     friendTag = 'bob',
     verifiedAs = null,
     chatWith = 'bob',
+    muted = false,
 }: Setup = {}) {
     const chat = { id: CHAT_ID, members: [{ userTag: chatWith, devices: memberDevices }] };
     const friend = friendTag ? { id: friendTag, connectionIds: [{ connectionId: 'bob-laptop' }] } : null;
@@ -77,6 +79,8 @@ function setup({
         ledgerSyncService as never,
         { getIdentityKey: async () => 'identity' } as never,
         deviceVerifier as never,
+        { get: async () => null } as never,
+        { get: async () => (muted ? { chatId: CHAT_ID, muted } : null) } as never,
     );
 
     return { sut, chatStore, mediaService, ledgerSyncService, notificationService, windowSend, deviceVerifier };
@@ -179,6 +183,14 @@ describe('notifying about a message', () => {
         await sut.handlePayload('bob-laptop', (group ? groupMessage() : directMessage()));
 
         expect(notificationService.notifyMessage).toHaveBeenCalledOnce();
+    });
+
+    test('stays quiet in a muted chat', async () => {
+        const { sut, notificationService } = setup({ muted: true });
+
+        await sut.handlePayload('bob-laptop', groupMessage());
+
+        expect(notificationService.notifyMessage).not.toHaveBeenCalled();
     });
 });
 

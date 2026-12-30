@@ -92,6 +92,14 @@ export function useChatEvents(
         [activeChatId, chats, chatDispatch, homeDispatch, notificationDispatch],
     );
 
+    const handleMutesChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'mutesChanged' }>) => {
+            chatDispatch({ type: ChatActionType.SetMuted, payload: { chatIds: evt.chatIds } });
+        },
+        [chatDispatch],
+    );
+
+    useMessageEdit('mutesChanged', handleMutesChanged);
     useMessageEdit('groupRemoved', handleGroupRemoved);
     useMessageEdit('groupChanged', handleGroupChanged);
     useMessageEdit('deliveryStatus', handleDeliveryStatusUpdate);

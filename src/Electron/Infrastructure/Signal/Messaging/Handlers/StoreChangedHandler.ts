@@ -6,6 +6,7 @@ import { IUserRepository } from '#electron/Application/Contracts/Repositories/IU
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IFriendService } from '#electron/Application/Services/Friend/FriendService';
 import { StoreChangedPayload } from '#electron/Domain/Protocol/Payload';
+import { mutedChats } from '#electron/Domain/AccountStore/AccountStoreDocument';
 import { IPayloadHandler, PayloadOutcome } from './IPayloadHandler.js';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 
@@ -51,6 +52,7 @@ export class StoreChangedHandler implements IPayloadHandler<StoreChangedPayload>
         }
 
         this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'friendRequestsChanged' });
+        this.rendererEventDispatcher.dispatch('eventMessage', { kind: 'mutesChanged', chatIds: mutedChats(store.data) });
 
         return PayloadOutcome.Handled;
     }

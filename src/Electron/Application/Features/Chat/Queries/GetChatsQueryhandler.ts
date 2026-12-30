@@ -10,6 +10,7 @@ import { IGroupRepository } from "#electron/Application/Contracts/Repositories/I
 import { IMediaStore } from "#electron/Application/Contracts/Repositories/IMediaStore";
 import { IProfileCacheRepository } from "#electron/Application/Contracts/Repositories/IProfileCacheRepository";
 import { ProfileCache } from "#electron/Domain/Entities/ProfileCache";
+import { IChatSettingRepository } from "#electron/Application/Contracts/Repositories/IChatSettingRepository";
 import { Handler } from "#electron/Application/Mediator/Handler";
 import { GetChatsQuery } from "#shared/Chat/GetChats";
 
@@ -19,6 +20,7 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
         private readonly mediaStore: IMediaStore,
         private readonly groupRepository: IGroupRepository,
         private readonly profileCacheRepository: IProfileCacheRepository,
+        private readonly chatSettingRepository: IChatSettingRepository,
     ) { }
     public async handle(request: GetChatsQuery): Promise<Result<ChatContract[]>> {
 
@@ -36,11 +38,13 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
         const friendVersions = chats.flatMap((chat) => chat.members.flatMap((member) => (member.friend ? [member.friend.profileVersion] : [])));
         const profiles = await this.profileCacheRepository.getMany(friendVersions);
 
-        const chatDtos = await this.mapToDto(chats, groupIds, profiles);
+        const muted = new Set((await this.chatSettingRepository.getAll()).filter((setting) => setting.muted).map((setting) => setting.chatId));
+
+        const chatDtos = await this.mapToDto(chats, groupIds, profiles, muted);
         return Result.success<ChatContract[]>(chatDtos);
     }
 
-    private async mapToDto(chats: Chat[], groupIds: Set<string>, profiles: ProfileCache[]): Promise<ChatContract[]> {
+    private async mapToDto(chats: Chat[], groupIds: Set<string>, profiles: ProfileCache[], muted: Set<string>): Promise<ChatContract[]> {
         return Promise.all(
             chats.map(
                 async (chat) =>
@@ -61,7 +65,7 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
                             );
                         }),
                         chat.messageTtl,
-                        chat.muted,
+                        muted.has(chat.id),
                         chat.muteTimer,
                         await Promise.all(chat.messages.map((m) => this.toMessageContracts(m))),
                     ),

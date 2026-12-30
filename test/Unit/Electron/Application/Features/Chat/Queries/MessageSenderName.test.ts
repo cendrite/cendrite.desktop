@@ -13,7 +13,7 @@ const chatStore = {
 };
 
 test('loading chats returns the saved sender name and message token', async () => {
-    const sut = new GetChatsQueryHandler(chatStore as never, {} as never, { getIds: async () => ['chat-1'] } as never, { getMany: async () => [] } as never);
+    const sut = new GetChatsQueryHandler(chatStore as never, {} as never, { getIds: async () => ['chat-1'] } as never, { getMany: async () => [] } as never, { getAll: async () => [] } as never);
 
     const result = await sut.handle(new GetChatsQuery(30, 20));
 

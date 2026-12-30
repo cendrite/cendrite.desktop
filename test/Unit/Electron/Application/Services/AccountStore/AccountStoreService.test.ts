@@ -2,13 +2,14 @@ import { describe, expect, test, vi } from 'vitest';
 import { AccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 import { FriendRequest } from '#electron/Domain/Entities/FriendRequest';
+import { ChatSetting } from '#electron/Domain/Entities/ChatSetting';
 import { encryptStore, generateDataKey, generateProfileKey } from '#electron/Infrastructure/Crypto/AccountStoreCodec';
 import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import { Result } from '#shared/Result/Result';
 
 const userId = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
-function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave: string }) => FriendRequest[] = () => []) {
+function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave: string }) => FriendRequest[] = () => [], storedSettings: ChatSetting[] = []) {
     const dataKey = generateDataKey();
     const [own, bob, carol, dave] = [generateProfileKey(), generateProfileKey(), generateProfileKey(), generateProfileKey()];
     const keys = { carol: carol.toString('base64'), dave: dave.toString('base64') };
@@ -16,6 +17,7 @@ function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave
         profileKey: own.toString('base64'),
         friends: { bob: { addedAt: 1, profileKey: bob.toString('base64') } },
         incomingRequests: { carol: { receivedAt: 1, profileKey: keys.carol }, dave: { receivedAt: 2, profileKey: keys.dave } },
+        chats: { 'chat-1': { muted: true, archived: false }, 'chat-2': { muted: true, archived: false } },
     };
     const ciphertext = encryptStore(dataKey, userId, 2, Buffer.from(JSON.stringify(document))).toString('base64');
 
@@ -31,6 +33,11 @@ function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave
         delete: vi.fn(async () => undefined),
     };
     const profileCacheRepository = { deleteExcept: vi.fn(async () => undefined) };
+    const chatSettingRepository = {
+        getAll: vi.fn(async () => storedSettings),
+        save: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+    };
 
     const sut = new AccountStoreService(
         accountStoreProvider as never,
@@ -39,9 +46,10 @@ function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave
         { deleteByFriendId: vi.fn() } as never,
         friendRequestRepository as never,
         profileCacheRepository as never,
+        chatSettingRepository as never,
     );
 
-    return { sut, friendRepository, friendRequestRepository, profileCacheRepository, keys, bobKey: bob.toString('base64'), versions: [own, bob, carol, dave].map(deriveProfileVersion) };
+    return { sut, friendRepository, friendRequestRepository, profileCacheRepository, chatSettingRepository, keys, bobKey: bob.toString('base64'), versions: [own, bob, carol, dave].map(deriveProfileVersion) };
 }
 
 describe('syncing the account store', () => {
@@ -96,5 +104,23 @@ describe('syncing the account store', () => {
         expect(friendRequestRepository.delete).not.toHaveBeenCalled();
         expect(friendRequestRepository.save).toHaveBeenCalledOnce();
         expect(friendRequestRepository.save).toHaveBeenCalledWith(new FriendRequest('dave', keys.dave, 2));
+    });
+});
+
+describe('mirroring the chat settings', () => {
+    test('stores the muted chats this device does not have yet', async () => {
+        const { sut, chatSettingRepository } = setup([], () => [], [new ChatSetting('chat-1', true)]);
+
+        await sut.syncStore();
+
+        expect(chatSettingRepository.save).toHaveBeenCalledExactlyOnceWith(new ChatSetting('chat-2', true));
+    });
+
+    test('removes the settings of chats that are no longer in the store', async () => {
+        const { sut, chatSettingRepository } = setup([], () => [], [new ChatSetting('chat-1', true), new ChatSetting('chat-3', true)]);
+
+        await sut.syncStore();
+
+        expect(chatSettingRepository.delete).toHaveBeenCalledExactlyOnceWith('chat-3');
     });
 });

@@ -25,6 +25,7 @@ import { DeclineFriendRequestCommandHandler } from './Features/Friends/Commands/
 import { CancelFriendRequestCommandHandler } from './Features/Friends/Commands/CancelFriendRequestCommandHandler.js';
 import { SendFriendPayloadCommandHandler } from './Features/Friends/Commands/SendFriendPayloadCommandHandler.js';
 import { BlockUserCommandHandler } from './Features/Friends/Commands/BlockUserCommandHandler.js';
+import { MuteChatCommandHandler } from './Features/Chat/Commands/MuteChatCommandHandler.js';
 import { UnblockUserCommandHandler } from './Features/Friends/Commands/UnblockUserCommandHandler.js';
 import { RefreshProfilesCommandHandler } from './Features/Friends/Commands/RefreshProfilesCommandHandler.js';
 import { GetBlockedUsersQueryHandler } from './Features/Friends/Queries/GetBlockedUsersQueryHandler.js';
@@ -117,6 +118,7 @@ const chatHandlers = {
     sendMessageCommandHandler: asClass(SendMessageCommandHandler, { lifetime: Lifetime.SINGLETON }),
     messageSentCommandHandler: asClass(MessageSentCommandHandler, { lifetime: Lifetime.SINGLETON }),
     resendMessageCommandHandler: asClass(ResendMessageCommandHandler, { lifetime: Lifetime.SINGLETON }),
+    muteChatCommandHandler: asClass(MuteChatCommandHandler, { lifetime: Lifetime.SINGLETON }),
 };
 
 const userHandlers = {

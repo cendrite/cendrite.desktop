@@ -280,3 +280,14 @@ describe('delivery status updates', () => {
         expect(state.chats[0]).toBe(existing);
     });
 });
+
+describe('muting', () => {
+    test('marks exactly the listed chats as muted', () => {
+        const state = chatReducer(stateOf([chat('c1'), chat('c2')]), {
+            type: ChatActionType.SetMuted,
+            payload: { chatIds: ['c2'] },
+        });
+
+        expect(state.chats.map((c) => c.muted)).toEqual([false, true]);
+    });
+});

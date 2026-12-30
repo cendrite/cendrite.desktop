@@ -108,3 +108,17 @@ export class UnblockOperation extends AccountStoreOperation {
         delete document.blocked[this.tag];
     }
 }
+
+export class MuteChatOperation extends AccountStoreOperation {
+    constructor(
+        public readonly chatId: string,
+        public readonly muted: boolean,
+    ) {
+        super();
+    }
+
+    apply(document: AccountStoreDocument): void {
+        if (this.muted) document.chats[this.chatId] = { muted: true, archived: false };
+        else delete document.chats[this.chatId];
+    }
+}

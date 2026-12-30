@@ -12,8 +12,7 @@ export enum ChatActionType {
     RemoveMessage = 3,
     UpdateMessage = 4,
     UpdateChat = 5,
-    MuteChat = 6,
-    UnmuteChat = 7,
+    SetMuted = 6,
     MarkAsRead = 8,
     Clear = 9,
     SetActiveChat = 10,
@@ -32,8 +31,7 @@ export type ChatAction =
     | { type: ChatActionType.UpdateMessage; payload: MessageViewModel }
     | { type: ChatActionType.PrependMessages; payload: { chatId: string; messages: MessageViewModel[] } }
     | { type: ChatActionType.UpdateChat; payload: ChatViewModel }
-    | { type: ChatActionType.MuteChat; payload: ChatViewModel }
-    | { type: ChatActionType.UnmuteChat; payload: ChatViewModel }
+    | { type: ChatActionType.SetMuted; payload: { chatIds: string[] } }
     | { type: ChatActionType.MarkAsRead; payload: { chatId: string; messagesIds: string[] } }
     | { type: ChatActionType.SetActiveChat; payload: { chatId: string } }
     | { type: ChatActionType.ClearActiveChat }
@@ -58,6 +56,17 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
         case ChatActionType.AddChat:
             if (state.chats.some((c) => c.id === action.payload.id)) return state;
             return { ...state, chats: [...state.chats, action.payload] };
+
+        case ChatActionType.SetMuted:
+            return {
+                ...state,
+                chats: state.chats.map((chat) => {
+                    const muted = action.payload.chatIds.includes(chat.id);
+                    if (chat.muted === muted) return chat;
+
+                    return new ChatViewModel(chat.id, chat.chatMembers, chat.messages, chat.isGroup, chat.groupName, muted, chat.mutedTimer);
+                }),
+            };
 
         case ChatActionType.SyncGroup:
             return {
