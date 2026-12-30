@@ -42,6 +42,8 @@ export interface IChatStore {
 
     setMemberKey(memberId: string, profileKey: string, profileVersion: string): Promise<void>;
 
+    getMembers(userTags: string[]): Promise<ChatMember[]>;
+
     /**
      * Show a chat in the chat list
      **/

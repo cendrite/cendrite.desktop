@@ -137,9 +137,8 @@ export class GroupService implements IGroupService {
         const members: GroupMemberRef[] = [
             new GroupMemberRef(
                 user.userTag,
-                user.username,
                 ChatPrivileges.Owner,
-                null,
+                user.profileKey,
                 [ownWriteKey.publicKey.toString('base64')],
                 mintInviteKeys(ownConnectionIds.filter((connectionId) => connectionId !== device.connectionId)),
                 ownConnectionIds,
@@ -150,9 +149,8 @@ export class GroupService implements IGroupService {
             members.push(
                 new GroupMemberRef(
                     member.userTag,
-                    member.friend?.profile?.name ?? member.displayName,
                     member.privilege,
-                    null,
+                    member.friend?.profileKey ?? member.profileKey,
                     [],
                     mintInviteKeys(member.devices),
                     member.devices,
@@ -199,10 +197,8 @@ export class GroupService implements IGroupService {
         const allowed = await this.mayAddMember(group, userTag, friend.id);
         if (!allowed.success) return allowed;
 
-        const name = friend.profile?.name ?? friend.id;
-
         if (group.lifecycle === GroupLifecycle.Draft && !group.pendingStart) {
-            await this.chatStore.addMembers(groupId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend, name)]);
+            await this.chatStore.addMembers(groupId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend)]);
             this.announceGroupChanged(groupId);
             return Result.success();
         }
@@ -218,9 +214,8 @@ export class GroupService implements IGroupService {
             userTag,
             new GroupMemberRef(
                 friend.id,
-                name,
                 ChatPrivileges.Member,
-                null,
+                friend.profileKey,
                 [],
                 invitePublicKeys,
                 devices,
@@ -532,7 +527,6 @@ export class GroupService implements IGroupService {
             (member) =>
                 new GroupMemberRef(
                     member.userTag,
-                    member.displayName,
                     member.privilege,
                     member.profileKey,
                     member.writeKeys,

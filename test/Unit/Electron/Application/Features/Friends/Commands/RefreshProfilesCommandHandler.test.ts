@@ -15,7 +15,7 @@ function person(tag: string) {
     return { tag, profileKey: key.toString('base64'), version: deriveProfileVersion(key) };
 }
 
-function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = [], requesters: ReturnType<typeof person>[] = []) {
+function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = [], requesters: ReturnType<typeof person>[] = [], members: ReturnType<typeof person>[] = []) {
     const friendRepository = {
         getByIds: vi.fn(async (ids: string[]) => friends.filter((f) => ids.includes(f.tag)).map((f) => ({ id: f.tag, profileKey: f.profileKey }))),
     };
@@ -23,7 +23,10 @@ function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = []
         getAll: vi.fn(async () => requesters.map((r) => new FriendRequest(r.tag, r.profileKey, r.version, 1))),
     };
     const profileCacheRepository = { getMany: vi.fn(async (versions: string[]) => cached.filter((c) => versions.includes(c.version))) };
-    const everyone = [...friends, ...requesters];
+    const chatStore = {
+        getMembers: vi.fn(async (tags: string[]) => members.filter((m) => tags.includes(m.tag)).map((m) => ({ userTag: m.tag, profileKey: m.profileKey }))),
+    };
+    const everyone = [...friends, ...requesters, ...members];
     const profileService = {
         readProfile: vi.fn(async (profileKey: string) => {
             const found = everyone.find((p) => p.profileKey === profileKey)!;
@@ -38,9 +41,10 @@ function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = []
         profileCacheRepository as never,
         profileService as never,
         { dispatch } as never,
+        chatStore as never,
     );
 
-    return { sut, friendRequestRepository, profileService, dispatch };
+    return { sut, friendRequestRepository, chatStore, profileService, dispatch };
 }
 
 describe('refreshing shown profiles', () => {
@@ -122,6 +126,16 @@ describe('refreshing shown profiles', () => {
 
         expect(friendRequestRepository.getAll).toHaveBeenCalledOnce();
         expect(profileService.readProfile).toHaveBeenCalledExactlyOnceWith(carol.profileKey);
+    });
+
+    test('reads group members who are not friends with the key they published in the group', async () => {
+        const [bob, dave] = [person('bob'), person('dave')];
+        const { sut, profileService } = setup([bob], [], [], [dave]);
+
+        await sut.handle(new RefreshProfilesCommand(['bob', 'dave']));
+
+        expect(profileService.readProfile).toHaveBeenCalledTimes(2);
+        expect(profileService.readProfile).toHaveBeenCalledWith(dave.profileKey);
     });
 
     test('reads friends from the friend table and only the other tags from the local requests', async () => {

@@ -19,7 +19,7 @@ const directMessage = () => new DirectMessagePayload('msg-1', DIRECT_CHAT_ID, ['
 
 function stateWith(...devices: string[]) {
     const state = new GroupState(CHAT_ID);
-    state.members.set('member', new GroupMember('member', 'Member', ChatPrivileges.Member, 1, [], [], devices));
+    state.members.set('member', new GroupMember('member', ChatPrivileges.Member, 1, [], [], devices));
     return state;
 }
 

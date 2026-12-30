@@ -8,7 +8,7 @@ import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
 
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
-const member = new GroupMemberRef('alice', 'Alice', ChatPrivileges.Owner, null, ['write'], [], ['alice-laptop']);
+const member = new GroupMemberRef('alice', ChatPrivileges.Owner, null, ['write'], [], ['alice-laptop']);
 
 function received(payload: object): InboxMessage {
     return new InboxMessage('msg-1', 'bob-laptop', JSON.stringify(payload), new Date(), true);

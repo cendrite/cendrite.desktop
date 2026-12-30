@@ -1,4 +1,4 @@
-﻿import { Repository } from 'typeorm';
+﻿import { In, IsNull, Not, Repository } from 'typeorm';
 import { Chat } from '#electron/Domain/Aggregates/Chat';
 import { getDbContext } from '../Context/DatabaseContext.js';
 import { ChatMember } from '#electron/Domain/Entities/ChatMember';
@@ -62,7 +62,7 @@ export class ChatStore implements IChatStore {
     public async getChatWithMembers(chatId: string): Promise<Chat> {
         const chat = await this.chatRepository.findOne({
             where: { id: chatId },
-            relations: { setting: true, members: { friend: { connectionIds: true, profile: true } } },
+            relations: { setting: true, members: { profile: true, friend: { connectionIds: true, profile: true } } },
         });
         if (!chat) {
             throw new Error(`Chat with ID ${chatId} not found`);
@@ -82,6 +82,7 @@ export class ChatStore implements IChatStore {
             .leftJoinAndSelect('members.friend', 'friend')
             .leftJoinAndSelect('friend.connectionIds', 'connectionIds')
             .leftJoinAndSelect('friend.profile', 'profile')
+            .leftJoinAndSelect('members.profile', 'memberProfile')
             .leftJoinAndSelect('chat.messages', 'messages')
             .where('chat.listed = :listed', { listed: true })
             .addSelect('MAX(messages.timestamp)', 'latestMessage')
@@ -91,6 +92,7 @@ export class ChatStore implements IChatStore {
             .addGroupBy('friend.id')
             .addGroupBy('connectionIds.id')
             .addGroupBy('profile.version')
+            .addGroupBy('memberProfile.version')
             .orderBy('latestMessage', 'DESC')
             .limit(limit)
             .getMany();
@@ -163,6 +165,10 @@ export class ChatStore implements IChatStore {
 
     public async setMemberKey(memberId: string, profileKey: string, profileVersion: string): Promise<void> {
         await this.memberRepository.update({ id: memberId }, { profileKey, profileVersion });
+    }
+
+    public async getMembers(userTags: string[]): Promise<ChatMember[]> {
+        return this.memberRepository.findBy({ userTag: In(userTags), profileKey: Not(IsNull()) });
     }
 
     public async markListed(chatId: string): Promise<void> {

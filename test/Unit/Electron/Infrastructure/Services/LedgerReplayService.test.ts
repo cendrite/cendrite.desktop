@@ -87,7 +87,7 @@ class Member {
     public readonly device: Device;
     public readonly writeKey = generateWriteKeyPair();
 
-    constructor(public readonly userTag: string, public readonly displayName: string) {
+    constructor(public readonly userTag: string) {
         this.device = new Device(`${userTag}-device`, userTag);
     }
 
@@ -189,7 +189,6 @@ class LogBuilder {
 function ref(member: Member, privilege: ChatPrivileges, invited = true): GroupMemberRef {
     return new GroupMemberRef(
         member.userTag,
-        member.displayName,
         privilege,
         null,
         invited ? [] : [member.writeKeyPublic],
@@ -227,8 +226,8 @@ function memberAdded(author: Member, member: Member, privilege = ChatPrivileges.
 
 describe('a well formed log', () => {
     test('applies every operation and tracks the head', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -246,8 +245,8 @@ describe('a well formed log', () => {
     });
 
     test('keeps the devices of an added member', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [{ publicKey: bob.writeKeyPublic, role: roleFor(ChatPrivileges.Member) }] })
@@ -260,8 +259,8 @@ describe('a well formed log', () => {
     });
 
     test('refuses operations from a member who only holds an invite key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob, ChatPrivileges.Admin), { invitesAdded: [invite(bob.writeKeyPublic, ChatPrivileges.Admin)] })
@@ -281,8 +280,8 @@ describe('a well formed log', () => {
     });
 
     test('seats invitees with invite keys only', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder().add(alice, created(alice, bob), createdKeys(alice, bob)).build();
 
         const result = await sut().replay(GROUP_ID, events);
@@ -294,8 +293,8 @@ describe('a well formed log', () => {
     });
 
     test('is deterministic', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -309,8 +308,8 @@ describe('a well formed log', () => {
     });
 
     test('removes a member and revokes their keys', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -329,7 +328,7 @@ describe('a well formed log', () => {
     });
 
     test('records a member published device list', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, {
@@ -347,7 +346,7 @@ describe('a well formed log', () => {
     });
 
     test('records the profile key a member published for themselves', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const profileKey = Buffer.alloc(32, 3).toString('base64');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -360,10 +359,10 @@ describe('a well formed log', () => {
         expect(result.state.members.get('alice')!.profileKey).toBe(profileKey);
     });
 
-    test('ignores a profile key someone else put in a member reference', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
-        const placed = new GroupMemberRef(bob.userTag, bob.displayName, ChatPrivileges.Member, Buffer.alloc(32, 4).toString('base64'), [], [bob.writeKeyPublic], ['bob-device']);
+    test('takes the profile key the inviter put in a member reference', async () => {
+        const alice = new Member('alice');
+        const bob = new Member('bob');
+        const placed = new GroupMemberRef(bob.userTag, ChatPrivileges.Member, Buffer.alloc(32, 4).toString('base64'), [], [bob.writeKeyPublic], ['bob-device']);
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, new MemberAddedOperation(alice.userTag, placed), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -371,14 +370,14 @@ describe('a well formed log', () => {
 
         const result = await sut().replay(GROUP_ID, events);
 
-        expect(result.state.members.get('bob')!.profileKey).toBeNull();
+        expect(result.state.members.get('bob')!.profileKey).toBe(Buffer.alloc(32, 4).toString('base64'));
     });
 });
 
 describe('a profile key published with an invite key', () => {
     test('is rejected until the member registered a write key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice, bob), createdKeys(alice, bob))
             .add(bob, new ProfileKeyPublishedOperation(bob.userTag, Buffer.alloc(32, 5).toString('base64'), 2))
@@ -393,7 +392,7 @@ describe('a profile key published with an invite key', () => {
 
 describe('a log the server could not have produced honestly', () => {
     test('halts when the outer signature does not verify', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder().add(alice, created(alice), createdKeys(alice)).build();
         events[0].payload[events[0].payload.length - 1] ^= 0xff;
 
@@ -404,8 +403,8 @@ describe('a log the server could not have produced honestly', () => {
     });
 
     test('halts on a broken chain link', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), {
@@ -421,8 +420,8 @@ describe('a log the server could not have produced honestly', () => {
     });
 
     test('halts on a version gap', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)], version: 5 })
@@ -436,9 +435,9 @@ describe('a log the server could not have produced honestly', () => {
 
 describe('operations the log rejects but still chains', () => {
     test('rejects an unauthorised add and keeps verifying later events', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
-        const carol = new Member('carol', 'Carol');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
+        const carol = new Member('carol');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -463,8 +462,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects an operation signed by another identity', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -488,8 +487,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a device list published for someone else', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] })
@@ -509,9 +508,9 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects granting a key the operation never declared', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
-        const mallory = new Member('mallory', 'Mallory');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
+        const mallory = new Member('mallory');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -525,9 +524,9 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects inviting a key the operation never declared', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
-        const mallory = new Member('mallory', 'Mallory');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
+        const mallory = new Member('mallory');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -541,8 +540,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a new member who is handed a write key instead of an invite key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -556,8 +555,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects an invite whose role does not match the new member privilege', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -571,8 +570,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('changes a privilege when every key of the member changes role with it', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice, bob), createdKeys(alice, bob))
@@ -588,8 +587,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a privilege change whose role changes do not match', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice, bob), createdKeys(alice, bob))
@@ -603,8 +602,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects the owner adding another owner', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -618,9 +617,9 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects an admin adding a member at their own privilege', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
-        const carol = new Member('carol', 'Carol');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
+        const carol = new Member('carol');
         const next = generateWriteKeyPair();
         const nextPublic = next.publicKey.toString('base64');
 
@@ -644,8 +643,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a creation that hands an invitee a write key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const operation = new GroupCreatedOperation(alice.userTag, 'Trip', [
             ref(alice, ChatPrivileges.Owner, false),
             ref(bob, ChatPrivileges.Member, false),
@@ -660,8 +659,8 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a write key that belongs to no member', async () => {
-        const alice = new Member('alice', 'Alice');
-        const stranger = new Member('stranger', 'Stranger');
+        const alice = new Member('alice');
+        const stranger = new Member('stranger');
 
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -680,7 +679,7 @@ describe('operations the log rejects but still chains', () => {
     });
 
     test('rejects a payload encrypted for another position', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder().add(alice, created(alice), { ...createdKeys(alice), encryptAtVersion: 9 }).build();
 
         const result = await sut().replay(GROUP_ID, events);
@@ -691,7 +690,7 @@ describe('operations the log rejects but still chains', () => {
 
 describe('a missing epoch key', () => {
     test('stalls instead of rejecting, so it can resume once the key arrives', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder().add(alice, created(alice), createdKeys(alice)).build();
 
         const result = await sut([]).replay(GROUP_ID, events);
@@ -712,7 +711,7 @@ describe('authors verified through their device chain', () => {
     });
 
     test('accepts an operation signed from another of the author\'s devices', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const phone = alice.addDevice('phone');
 
         const events = new LogBuilder()
@@ -727,7 +726,7 @@ describe('authors verified through their device chain', () => {
     });
 
     test('accepts an operation signed by a device the author has since removed', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const tablet = alice.addDevice('tablet');
         removedDevices.add(tablet.connectionId);
 
@@ -743,7 +742,7 @@ describe('authors verified through their device chain', () => {
     });
 
     test('rejects an operation signed by a device whose chain does not verify', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const unknown = new Device('alice-unknown', null);
 
         const events = new LogBuilder()
@@ -758,8 +757,8 @@ describe('authors verified through their device chain', () => {
     });
 
     test('rejects a creation signed by a device of someone else', async () => {
-        const alice = new Member('alice', 'Alice');
-        const mallory = new Member('mallory', 'Mallory');
+        const alice = new Member('alice');
+        const mallory = new Member('mallory');
 
         const events = new LogBuilder().add(alice, created(alice), { ...createdKeys(alice), signWith: mallory }).build();
 
@@ -770,7 +769,7 @@ describe('authors verified through their device chain', () => {
     });
 
     test('stalls instead of rejecting when a device chain cannot be fetched', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const offline: IDeviceVerifier = {
             verify: async (connectionId, signalIdentityKey) => {
                 if (connectionId === 'alice-phone') throw new Error('offline');
@@ -806,7 +805,7 @@ describe('remembered authors', () => {
     };
 
     test('reports each author it verified through the chain', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, renamed(alice, 2))
@@ -821,7 +820,7 @@ describe('remembered authors', () => {
     });
 
     test('uses a remembered author without asking the chain again', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, renamed(alice, 2))
@@ -836,7 +835,7 @@ describe('remembered authors', () => {
     });
 
     test('rejects an operation whose remembered author is someone else', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, renamed(alice, 2))
@@ -850,7 +849,7 @@ describe('remembered authors', () => {
     });
 
     test('remembers nothing for a device the chain does not approve', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const events = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, renamed(alice, 2), { signFrom: new Device('alice-unknown', null) })
@@ -873,8 +872,8 @@ describe('swapping an invite key for a write key', () => {
     }
 
     test('moves the invited member onto their own write key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const next = generateWriteKeyPair();
         const swap = swapped(bob, next);
 
@@ -891,8 +890,8 @@ describe('swapping an invite key for a write key', () => {
     });
 
     test('lets the member author operations with the new key', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const next = generateWriteKeyPair();
         const swap = swapped(bob, next);
 
@@ -919,8 +918,8 @@ describe('swapping an invite key for a write key', () => {
     });
 
     test('rejects the creator swapping an invitee\'s key from its own device', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const swap = swapped(bob, generateWriteKeyPair());
 
         const events = new LogBuilder()
@@ -935,7 +934,7 @@ describe('swapping an invite key for a write key', () => {
     });
 
     test('rejects a swap signed with a write key', async () => {
-        const alice = new Member('alice', 'Alice');
+        const alice = new Member('alice');
         const next = generateWriteKeyPair();
 
         const events = new LogBuilder()
@@ -952,8 +951,8 @@ describe('swapping an invite key for a write key', () => {
     });
 
     test('rejects a swap onto a key that is already in the group', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
 
         const events = new LogBuilder()
             .add(alice, created(alice, bob), createdKeys(alice, bob))
@@ -969,8 +968,8 @@ describe('swapping an invite key for a write key', () => {
     });
 
     test('rejects a swap whose key changes do not match', async () => {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const swap = swapped(bob, generateWriteKeyPair());
 
         const events = new LogBuilder()
@@ -986,8 +985,8 @@ describe('swapping an invite key for a write key', () => {
 
 describe('being removed', () => {
     function joined() {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const builder = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [{ publicKey: bob.writeKeyPublic, role: roleFor(ChatPrivileges.Member) }] });
@@ -1033,7 +1032,7 @@ describe('being removed', () => {
 
     test('clears the removal when the member is added again', async () => {
         const { alice, bob, builder } = joined();
-        const again = new Member('bob', 'Bob');
+        const again = new Member('bob');
         const events = builder
             .add(alice, new MemberRemovedOperation(alice.userTag, bob.userTag), { keysRemoved: [bob.writeKeyPublic] })
             .add(alice, memberAdded(alice, again), { invitesAdded: [{ publicKey: again.writeKeyPublic, role: roleFor(ChatPrivileges.Member) }] })
@@ -1048,11 +1047,11 @@ describe('being removed', () => {
 
 describe('a device leaving', () => {
     const twoKeys = (bob: Member, second: string) =>
-        new MemberAddedOperation('alice', new GroupMemberRef(bob.userTag, bob.displayName, ChatPrivileges.Member, null, [], [bob.writeKeyPublic, second], ['bob-device', 'bob-phone']));
+        new MemberAddedOperation('alice', new GroupMemberRef(bob.userTag, ChatPrivileges.Member, null, [], [bob.writeKeyPublic, second], ['bob-device', 'bob-phone']));
 
     function joined(secondInvite: string | null = null) {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const next = generateWriteKeyPair();
         const nextPublic = next.publicKey.toString('base64');
         const role = roleFor(ChatPrivileges.Member);
@@ -1115,15 +1114,15 @@ describe('a device leaving', () => {
 
 describe('a member leaving', () => {
     function joined(secondInvite: string | null = null) {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const next = generateWriteKeyPair();
         const nextPublic = next.publicKey.toString('base64');
         const role = roleFor(ChatPrivileges.Member);
         const inviteKeys = [bob.writeKeyPublic, ...(secondInvite ? [secondInvite] : [])];
         const added = new MemberAddedOperation(
             alice.userTag,
-            new GroupMemberRef(bob.userTag, bob.displayName, ChatPrivileges.Member, null, [], inviteKeys, ['bob-device', 'bob-phone']),
+            new GroupMemberRef(bob.userTag, ChatPrivileges.Member, null, [], inviteKeys, ['bob-device', 'bob-phone']),
         );
         const builder = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
@@ -1193,8 +1192,8 @@ describe('a member leaving', () => {
 
 describe('the owner leaving', () => {
     function owned() {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const builder = new LogBuilder()
             .add(alice, created(alice), createdKeys(alice))
             .add(alice, memberAdded(alice, bob), { invitesAdded: [invite(bob.writeKeyPublic)] });
@@ -1230,8 +1229,8 @@ describe('the owner leaving', () => {
 
 describe('closing a group', () => {
     function closable(bobPrivilege: ChatPrivileges) {
-        const alice = new Member('alice', 'Alice');
-        const bob = new Member('bob', 'Bob');
+        const alice = new Member('alice');
+        const bob = new Member('bob');
         const next = generateWriteKeyPair();
         const nextPublic = next.publicKey.toString('base64');
         const builder = new LogBuilder()

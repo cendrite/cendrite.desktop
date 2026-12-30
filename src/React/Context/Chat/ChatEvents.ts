@@ -99,6 +99,14 @@ export function useChatEvents(
         [chatDispatch],
     );
 
+    const handleProfilesChanged = useCallback(
+        (evt: Extract<EventMessage, { kind: 'profilesChanged' }>) => {
+            chatDispatch({ type: ChatActionType.SetProfiles, payload: evt.profiles });
+        },
+        [chatDispatch],
+    );
+
+    useMessageEdit('profilesChanged', handleProfilesChanged);
     useMessageEdit('mutesChanged', handleMutesChanged);
     useMessageEdit('groupRemoved', handleGroupRemoved);
     useMessageEdit('groupChanged', handleGroupChanged);

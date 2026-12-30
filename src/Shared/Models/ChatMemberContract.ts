@@ -5,7 +5,7 @@ export class ChatMemberContract {
     friendId: string | null;
     userTag: string;
     privelege: ChatPrivileges;
-    displayName: string;
+    username: string;
     connectionsIds: string[] | null;
     avatarKey: string | null;
 
@@ -14,7 +14,7 @@ export class ChatMemberContract {
         friendId: string | null,
         userTag: string,
         privelege: number,
-        displayName: string,
+        username: string,
         connectionsIds: string[] | null = null,
         avatarKey: string | null = null,
     ) {
@@ -22,7 +22,7 @@ export class ChatMemberContract {
         this.friendId = friendId;
         this.userTag = userTag;
         this.privelege = privelege;
-        this.displayName = displayName;
+        this.username = username;
         this.connectionsIds = connectionsIds;
         this.avatarKey = avatarKey;
     }

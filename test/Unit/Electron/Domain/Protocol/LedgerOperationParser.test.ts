@@ -7,7 +7,6 @@ import { LedgerOperationType } from '../../../../../src/Electron/Domain/Enums/Le
 
 const member = {
     userTag: 'alice',
-    displayName: 'Alice',
     privilege: 3,
     profileKey: null,
     writeKeys: ['d2s='],

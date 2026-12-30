@@ -3,6 +3,7 @@ import {EntitySchema} from "typeorm";
 import {BaseSchema} from "./BaseSchema.js";
 import {Friend} from "#electron/Domain/Aggregates/Friend";
 import { Chat } from "#electron/Domain/Aggregates/Chat";
+import { ProfileCache } from "#electron/Domain/Entities/ProfileCache";
 
 export const ChatMemberSchema = new EntitySchema<ChatMember>({
     name: "ChatMember",
@@ -15,10 +16,6 @@ export const ChatMemberSchema = new EntitySchema<ChatMember>({
         },
         privilege: {
             type: "integer",
-        },
-        displayName: {
-            type: "text",
-            nullable: true
         },
         // Nullable because synchronize cannot add a non-null column to a populated table; it is backfilled on startup.
         userTag: {
@@ -39,6 +36,15 @@ export const ChatMemberSchema = new EntitySchema<ChatMember>({
         }
     },
     relations: {
+        profile: {
+            target: () => ProfileCache,
+            type: "many-to-one",
+            joinColumn: { name: "profileVersion", referencedColumnName: "version" },
+            createForeignKeyConstraints: false,
+            persistence: false,
+            nullable: true,
+            eager: false,
+        },
         friend: {
             target: () => Friend,
             type: "many-to-one",

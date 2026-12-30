@@ -45,7 +45,7 @@ export class FriendCancelHandler implements IPayloadHandler<FriendCancelPayload>
             title: 'Friend request cancelled',
             description: `${tag} cancelled their friend request`,
             occurredOn: new Date().toISOString(),
-            data: { tag, username: tag, displayName: null, avatarKey: null },
+            data: { tag, username: tag, avatarKey: null },
         };
         this.rendererEventDispatcher.dispatch('changeEvent', event);
     }

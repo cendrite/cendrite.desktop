@@ -43,13 +43,13 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
                         groupIds.has(chat.id),
                         chat.groupName,
                         chat.members.map((member) => {
-                            const profile = member.friend?.profile;
+                            const profile = member.friend?.profile ?? member.profile;
                             return new ChatMemberContract(
                                 member.id,
                                 member.friend?.id ?? null,
                                 member.userTag,
                                 member.privilege,
-                                profile?.name ?? member.displayName ?? member.userTag,
+                                profile?.name ?? member.userTag,
                                 member.devices,
                                 profile?.avatarKey ?? null,
                             );

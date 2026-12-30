@@ -25,8 +25,8 @@ import { deriveProfileVersion } from '../../../../../../../src/Electron/Infrastr
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const inviteKey = generateWriteKeyPair();
 const bobKey = Buffer.alloc(32, 7).toString('base64');
-const bob = new GroupMemberRef('bob', 'Bob', ChatPrivileges.Owner, bobKey, [], [], ['bob-laptop', 'bob-phone']);
-const alice = new GroupMemberRef('alice', 'Alice', ChatPrivileges.Admin, null, [], [], ['alice-laptop']);
+const bob = new GroupMemberRef('bob', ChatPrivileges.Owner, bobKey, [], [], ['bob-laptop', 'bob-phone']);
+const alice = new GroupMemberRef('alice', ChatPrivileges.Admin, null, [], [], ['alice-laptop']);
 
 beforeAll(async () => {
     await initializeDatabase(':memory:');
@@ -77,7 +77,6 @@ describe('receiving a group strap', () => {
         expect(chat.members).toHaveLength(1);
         expect(chat.members[0]).toMatchObject({
             userTag: 'bob',
-            displayName: 'Bob',
             privilege: ChatPrivileges.Owner,
             connectionIds: ['bob-laptop', 'bob-phone'],
             profileKey: bobKey,

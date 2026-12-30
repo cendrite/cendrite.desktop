@@ -71,7 +71,7 @@ export class FriendService implements IFriendService {
             title: 'Friend added',
             description: `${friend.username} is now your friend`,
             occurredOn: new Date().toISOString(),
-            data: { tag: friend.id, username: friend.username, displayName: null, avatarKey: friend.avatarKey, connectionIds: friend.connectionIds },
+            data: { tag: friend.id, username: friend.username, avatarKey: friend.avatarKey, connectionIds: friend.connectionIds },
         };
         this.rendererEventDispatcher.dispatch('changeEvent', event);
     }

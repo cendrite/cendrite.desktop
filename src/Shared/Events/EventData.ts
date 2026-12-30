@@ -2,14 +2,12 @@
 export interface FriendRequestEvent {
     tag: string;
     username: string;
-    displayName: string | null;
     avatarKey: string | null;
 }
 
 export interface FriendRequestAcceptedEvent {
     tag: string;
     username: string;
-    displayName: string | null;
     avatarKey: string | null;
     connectionIds: string[];
 }

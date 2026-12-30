@@ -13,9 +13,9 @@ function stateWith(...members: GroupMember[]) {
 }
 
 const alice = (privilege = ChatPrivileges.Owner, writeKeys = [KEY], inviteKeys: string[] = []) =>
-    new GroupMember('alice', 'Alice', privilege, 1, writeKeys, inviteKeys);
+    new GroupMember('alice', privilege, 1, writeKeys, inviteKeys);
 const other = (userTag: string, privilege: ChatPrivileges, joinedAtVersion: number) =>
-    new GroupMember(userTag, userTag, privilege, joinedAtVersion, [`${userTag}-key`]);
+    new GroupMember(userTag, privilege, joinedAtVersion, [`${userTag}-key`]);
 
 describe('choosing a successor', () => {
     test('prefers the highest role over the longest membership', () => {

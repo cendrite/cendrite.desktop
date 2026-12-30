@@ -172,7 +172,7 @@ export class LedgerSyncService implements ILedgerSyncService {
             await this.chatStore.addMembers(
                 groupId,
                 missing.map((member) =>
-                    ChatMember.createExternal(uuid().toString(), member.privilege, member.userTag, member.displayName, member.connectionIds, member.profileKey, versionOf(member.profileKey)),
+                    ChatMember.createExternal(uuid().toString(), member.privilege, member.userTag, member.connectionIds, member.profileKey, versionOf(member.profileKey)),
                 ),
             );
         }

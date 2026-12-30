@@ -5,6 +5,10 @@ import { ChatViewModel } from '../../../../../src/React/Models/ChatViewModel.ts'
 import { MessageViewModel } from '../../../../../src/React/Models/MessageViewModel.ts';
 import { DeliveryStatus } from '../../../../../src/Shared/Enums/DeliveryStatus.ts';
 import { User } from '../../../../../src/React/Models/User.ts';
+import { ChatMemberViewModel } from '../../../../../src/React/Models/ChatMemberViewModel.ts';
+import { Contact } from '../../../../../src/React/Models/Contact.ts';
+import { ProfileContract } from '../../../../../src/Shared/Models/ProfileContract.ts';
+import { ChatPrivileges } from '../../../../../src/Shared/Enums/ChatPrivileges.ts';
 
 const me = new User('u1', 'me', 'tag', 'd1', 'me', ['me-phone'], null);
 
@@ -289,5 +293,22 @@ describe('muting', () => {
         });
 
         expect(state.chats.map((c) => c.muted)).toEqual([false, true]);
+    });
+});
+
+describe('profile updates', () => {
+    test('rename and re-picture group members who are not contacts', () => {
+        const contact = new ChatMemberViewModel('m1', ChatPrivileges.Member, 'Bob', 'bob', [], new Contact('bob', 'Bob', null, []), null);
+        const stranger = new ChatMemberViewModel('m2', ChatPrivileges.Member, 'Erin', 'erin', [], null, null);
+        const group = new ChatViewModel('c1', [contact, stranger], [], true, 'group');
+
+        const state = chatReducer(stateOf([group]), {
+            type: ChatActionType.SetProfiles,
+            payload: [new ProfileContract('erin', 'Erin B', 'erin-avatar'), new ProfileContract('bob', 'Robert', 'bob-avatar')],
+        });
+
+        const [first, second] = state.chats[0].chatMembers;
+        expect(first.name).toBe('Bob');
+        expect([second.name, second.avatar]).toEqual(['Erin B', 'erin-avatar']);
     });
 });

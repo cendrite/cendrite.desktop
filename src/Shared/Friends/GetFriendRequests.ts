@@ -6,7 +6,6 @@ export class GetFriendRequestsQuery implements MediatorRequest<FriendRequestDto[
 export interface FriendRequestDto {
     userTag: string;
     username: string;
-    displayName: string | null;
     avatarKey: string | null;
     isSeen: boolean;
 }

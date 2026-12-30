@@ -22,8 +22,8 @@ function stateWith(privilege: ChatPrivileges, name: string | null = 'Trip') {
     const state = new GroupState(GROUP_ID);
     state.name = name;
     state.headHash = Buffer.alloc(32, 5);
-    state.members.set(ALICE, new GroupMember(ALICE, 'Alice', privilege, 1, [ALICE_KEY], [], ['alice-laptop']));
-    state.members.set('bob', new GroupMember('bob', 'Bob', ChatPrivileges.Member, 1, ['bob-key'], [], ['bob-laptop']));
+    state.members.set(ALICE, new GroupMember(ALICE, privilege, 1, [ALICE_KEY], [], ['alice-laptop']));
+    state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, ['bob-key'], [], ['bob-laptop']));
     return state;
 }
 

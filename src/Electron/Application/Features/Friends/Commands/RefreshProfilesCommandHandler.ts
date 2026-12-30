@@ -6,6 +6,7 @@ import { IFriendRepository } from '#electron/Application/Contracts/Repositories/
 import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { IRendererEventDispatcher } from '#electron/Application/Contracts/Services/IRendererEventDispatcher';
 import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
+import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
 import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
 import { deriveProfileVersion } from '#electron/Infrastructure/Crypto/ProfileCodec';
@@ -30,16 +31,23 @@ export class RefreshProfilesCommandHandler implements Handler<RefreshProfilesCom
         private readonly profileCacheRepository: IProfileCacheRepository,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
+        private readonly chatStore: IChatStore,
     ) { }
 
     public async handle(cmd: RefreshProfilesCommand): Promise<Result> {
         const people = (await this.friendRepository.getByIds(cmd.tags)).map((friend) => ({ tag: friend.id, profileKey: friend.profileKey }));
-        const others = cmd.tags.filter((tag) => !people.some((person) => person.tag === tag));
+        const others = () => cmd.tags.filter((tag) => !people.some((person) => person.tag === tag));
 
-        if (others.length > 0) {
+        if (others().length > 0) {
             const requests = await this.friendRequestRepository.getAll();
             for (const request of requests) {
-                if (others.includes(request.tag)) people.push({ tag: request.tag, profileKey: request.profileKey });
+                if (others().includes(request.tag)) people.push({ tag: request.tag, profileKey: request.profileKey });
+            }
+        }
+
+        if (others().length > 0) {
+            for (const member of await this.chatStore.getMembers(others())) {
+                if (!people.some((person) => person.tag === member.userTag)) people.push({ tag: member.userTag, profileKey: member.profileKey! });
             }
         }
 

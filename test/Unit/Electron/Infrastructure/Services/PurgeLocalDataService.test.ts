@@ -28,8 +28,8 @@ interface Setup {
 
 function stateWith(alice: ChatPrivileges | null, bob: ChatPrivileges = ChatPrivileges.Member) {
     const state = new GroupState(GROUP_A);
-    if (alice !== null) state.members.set('alice', new GroupMember('alice', 'Alice', alice, 1, [Buffer.from('alice-key').toString('base64')]));
-    state.members.set('bob', new GroupMember('bob', 'Bob', bob, 2, ['bob-key']));
+    if (alice !== null) state.members.set('alice', new GroupMember('alice', alice, 1, [Buffer.from('alice-key').toString('base64')]));
+    state.members.set('bob', new GroupMember('bob', bob, 2, ['bob-key']));
     return state;
 }
 

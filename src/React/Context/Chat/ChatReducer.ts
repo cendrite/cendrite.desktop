@@ -3,6 +3,8 @@ import { MessageViewModel } from '@/React/Models/MessageViewModel.ts';
 import { DeliveryStatus } from '@/Shared/Enums/DeliveryStatus.ts';
 import { ChatState } from './ChatContext.tsx';
 import { unknownAction } from '../unknownAction.ts';
+import { ChatMemberViewModel } from '@/React/Models/ChatMemberViewModel.ts';
+import { ProfileContract } from '@/Shared/Models/ProfileContract.ts';
 
 export enum ChatActionType {
     Init = -1,
@@ -20,6 +22,7 @@ export enum ChatActionType {
     PrependMessages = 12,
     UpdateMessageDeliveryStatus = 13,
     SyncGroup = 14,
+    SetProfiles = 15,
 }
 
 export type ChatAction =
@@ -40,7 +43,8 @@ export type ChatAction =
         type: ChatActionType.UpdateMessageDeliveryStatus;
         payload: { chatId: string; messageIds: string[]; status: DeliveryStatus };
     }
-    | { type: ChatActionType.SyncGroup; payload: ChatViewModel };
+    | { type: ChatActionType.SyncGroup; payload: ChatViewModel }
+    | { type: ChatActionType.SetProfiles; payload: ProfileContract[] };
 
 export const chatReducer = (state: ChatState, action: ChatAction): ChatState => {
     switch (action.type) {
@@ -65,6 +69,24 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
                     if (chat.muted === muted) return chat;
 
                     return new ChatViewModel(chat.id, chat.chatMembers, chat.messages, chat.isGroup, chat.groupName, muted, chat.mutedTimer);
+                }),
+            };
+
+        case ChatActionType.SetProfiles:
+            return {
+                ...state,
+                chats: state.chats.map((chat) => {
+                    const changed = chat.chatMembers.some((member) => !member.contact && action.payload.some((profile) => profile.tag === member.userTag));
+                    if (!changed) return chat;
+
+                    const members = chat.chatMembers.map((member) => {
+                        const profile = member.contact ? undefined : action.payload.find((candidate) => candidate.tag === member.userTag);
+                        return profile
+                            ? new ChatMemberViewModel(member.id, member.privilege, profile.username, member.userTag, member.connectionIds, null, profile.avatarKey)
+                            : member;
+                    });
+
+                    return new ChatViewModel(chat.id, members, chat.messages, chat.isGroup, chat.groupName, chat.muted, chat.mutedTimer);
                 }),
             };
 
