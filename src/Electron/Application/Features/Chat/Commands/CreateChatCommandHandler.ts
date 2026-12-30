@@ -5,8 +5,6 @@ import { ChatContract } from '#shared/Models/ChatContract';
 import { ChatMemberContract } from '#shared/Models/ChatMemberContract';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
-import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
-import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
 import { Handler } from '#electron/Application/Mediator/Handler';
 import { CreateChatCommand } from '#shared/Chat/CreateChat';
 import { IGroupService } from '#electron/Application/Services/Group/GroupService';
@@ -17,7 +15,6 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
         private readonly friendRepository: IFriendRepository,
         private readonly chatStore: IChatStore,
         private readonly groupService: IGroupService,
-        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async handle(cmd: CreateChatCommand): Promise<Result<ChatContract>> {
@@ -27,8 +24,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
             throw new Error('Friend not found');
         }
 
-        const profiles = await this.profileCacheRepository.getMany(friend.map((f) => f.profileVersion));
-        const chatMembers = friend.map((f) => ChatMember.create(uuid().toString(), cmd.chatMemberPrivilege, f, profiles.find((p) => p.version === f.profileVersion)?.name ?? f.id));
+        const chatMembers = friend.map((f) => ChatMember.create(uuid().toString(), cmd.chatMemberPrivilege, f, f.profile?.name ?? f.id));
 
         const newChat = new Chat(cmd.chatId, chatMembers, [], cmd.groupName);
 
@@ -38,18 +34,18 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
             await this.groupService.createGroup(chat.id);
         }
 
-        const chatContract = this.mapToContract(chat, cmd.isGroup, profiles);
+        const chatContract = this.mapToContract(chat, cmd.isGroup);
 
         return Result.success<ChatContract>(chatContract);
     }
 
-    private mapToContract(chat: Chat, isGroup: boolean, profiles: ProfileCache[]): ChatContract {
+    private mapToContract(chat: Chat, isGroup: boolean): ChatContract {
         return new ChatContract(
             chat.id,
             isGroup,
             chat.groupName,
             chat.members.map((member) => {
-                const profile = profiles.find((p) => p.version === member.friend?.profileVersion);
+                const profile = member.friend?.profile;
                 return new ChatMemberContract(
                     member.id,
                     member.friend?.id ?? null,
@@ -61,8 +57,8 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
                 );
             }),
             chat.messageTtl,
-            chat.muted,
-            chat.muteTimer,
+            chat.setting?.muted ?? false,
+            null,
             [],
         );
     }

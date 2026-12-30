@@ -91,13 +91,12 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
         { get: async () => ({ connectionId: 'alice-laptop' }) } as never,
         chatStore as never,
         ledgerWriter as never,
-        { getById: async () => ({ id: CAROL, profileVersion: 'carol-version', connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
+        { getById: async () => ({ id: CAROL, profile: { name: 'Carol' }, connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
         ledgerSyncService as never,
         eventRepository as never,
         sessionManager as never,
         messageHubHandler as never,
         { dispatch: windowSend } as never,
-        { get: async (version: string) => (version === 'carol-version' ? { version, name: 'Carol', avatarKey: null } : null) } as never,
     );
 
     return { sut, ledgerWriter, ledgerSyncService, chatStore, eventRepository, encrypted, messageHubHandler, windowSend };

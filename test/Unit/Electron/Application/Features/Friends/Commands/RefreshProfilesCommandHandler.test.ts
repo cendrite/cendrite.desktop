@@ -20,7 +20,7 @@ function setup(friends: ReturnType<typeof person>[], cached: ProfileCache[] = []
         getByIds: vi.fn(async (ids: string[]) => friends.filter((f) => ids.includes(f.tag)).map((f) => ({ id: f.tag, profileKey: f.profileKey }))),
     };
     const friendRequestRepository = {
-        getAll: vi.fn(async () => requesters.map((r) => new FriendRequest(r.tag, r.profileKey, 1))),
+        getAll: vi.fn(async () => requesters.map((r) => new FriendRequest(r.tag, r.profileKey, r.version, 1))),
     };
     const profileCacheRepository = { getMany: vi.fn(async (versions: string[]) => cached.filter((c) => versions.includes(c.version))) };
     const everyone = [...friends, ...requesters];

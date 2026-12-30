@@ -2,6 +2,7 @@
 import { Chat } from '#electron/Domain/Aggregates/Chat';
 import { getDbContext } from '../Context/DatabaseContext.js';
 import { ChatMember } from '#electron/Domain/Entities/ChatMember';
+import { ChatSetting } from '#electron/Domain/Entities/ChatSetting';
 import { Message } from '#electron/Domain/Entities/Message';
 import { ChatPrivileges } from '#shared/Enums/ChatPrivileges';
 import { DeliveryStatus } from '#shared/Enums/DeliveryStatus';
@@ -11,12 +12,14 @@ export class ChatStore implements IChatStore {
     private readonly chatRepository: Repository<Chat>;
     private readonly memberRepository: Repository<ChatMember>;
     private readonly messageRepository: Repository<Message>;
+    private readonly settingRepository: Repository<ChatSetting>;
 
     public constructor() {
         const dbContext = getDbContext();
         this.chatRepository = dbContext.getRepository(Chat);
         this.memberRepository = dbContext.getRepository(ChatMember);
         this.messageRepository = dbContext.getRepository(Message);
+        this.settingRepository = dbContext.getRepository(ChatSetting);
     }
 
     public async hasMessage(messageId: string): Promise<boolean> {
@@ -59,7 +62,7 @@ export class ChatStore implements IChatStore {
     public async getChatWithMembers(chatId: string): Promise<Chat> {
         const chat = await this.chatRepository.findOne({
             where: { id: chatId },
-            relations: { members: { friend: { connectionIds: true } } },
+            relations: { setting: true, members: { friend: { connectionIds: true, profile: true } } },
         });
         if (!chat) {
             throw new Error(`Chat with ID ${chatId} not found`);
@@ -74,16 +77,20 @@ export class ChatStore implements IChatStore {
     public async getChats(limit: number): Promise<Chat[]> {
         return this.chatRepository
             .createQueryBuilder('chat')
+            .leftJoinAndSelect('chat.setting', 'setting')
             .leftJoinAndSelect('chat.members', 'members')
             .leftJoinAndSelect('members.friend', 'friend')
             .leftJoinAndSelect('friend.connectionIds', 'connectionIds')
+            .leftJoinAndSelect('friend.profile', 'profile')
             .leftJoinAndSelect('chat.messages', 'messages')
             .where('chat.listed = :listed', { listed: true })
             .addSelect('MAX(messages.timestamp)', 'latestMessage')
             .groupBy('chat.id')
+            .addGroupBy('setting.chatId')
             .addGroupBy('members.id')
             .addGroupBy('friend.id')
             .addGroupBy('connectionIds.id')
+            .addGroupBy('profile.version')
             .orderBy('latestMessage', 'DESC')
             .limit(limit)
             .getMany();
@@ -162,7 +169,13 @@ export class ChatStore implements IChatStore {
         await this.chatRepository.update({ id: chatId, listed: false }, { listed: true });
     }
 
+    public async setMuted(chatIds: string[]): Promise<void> {
+        await this.settingRepository.clear();
+        await this.settingRepository.save(chatIds.map((chatId) => new ChatSetting(chatId, true)));
+    }
+
     public async clear(): Promise<void> {
+        await this.settingRepository.clear();
         await this.chatRepository.clear();
         await this.memberRepository.clear();
         await this.messageRepository.clear();

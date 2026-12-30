@@ -47,6 +47,8 @@ export interface IChatStore {
      **/
     markListed(chatId: string): Promise<void>;
 
+    setMuted(chatIds: string[]): Promise<void>;
+
     /**
      * Store a message in the store
      **/

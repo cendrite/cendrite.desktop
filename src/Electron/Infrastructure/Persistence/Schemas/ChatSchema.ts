@@ -3,6 +3,7 @@ import {Chat} from "#electron/Domain/Aggregates/Chat";
 import {BaseSchema} from "./BaseSchema.js";
 import {ChatMember} from "#electron/Domain/Entities/ChatMember";
 import {Message} from "#electron/Domain/Entities/Message";
+import {ChatSetting} from "#electron/Domain/Entities/ChatSetting";
 
 export const ChatSchema = new EntitySchema<Chat>({
     name: "Chat",
@@ -22,20 +23,21 @@ export const ChatSchema = new EntitySchema<Chat>({
             type: "integer",
             nullable: true,
         },
-        muted: {
-            type: "boolean",
-            default: false,
-        },
-        muteTimer: {
-            type: "integer",
-            nullable: true,
-        },
         listed: {
             type: "boolean",
             default: true,
         },
     },
     relations: {
+        setting: {
+            target: () => ChatSetting,
+            type: "one-to-one",
+            joinColumn: { name: "id", referencedColumnName: "chatId" },
+            createForeignKeyConstraints: false,
+            persistence: false,
+            nullable: true,
+            eager: false,
+        },
         members: {
             target: () => ChatMember,
             type: "one-to-many",

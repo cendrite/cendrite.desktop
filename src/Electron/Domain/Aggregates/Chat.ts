@@ -1,5 +1,6 @@
 ﻿import { Message } from '../Entities/Message.js';
 import { ChatMember } from '../Entities/ChatMember.js';
+import { ChatSetting } from '../Entities/ChatSetting.js';
 
 export class Chat {
     id: string;
@@ -7,8 +8,7 @@ export class Chat {
     members: ChatMember[];
     messages: Message[];
     messageTtl: number | null;
-    muted: boolean;
-    muteTimer: number | null;
+    setting!: ChatSetting | null;
     listed: boolean;
 
     constructor(
@@ -17,15 +17,12 @@ export class Chat {
         messages: Message[],
         groupName: string | null = null,
         messageTtl: number = 0,
-        muted: boolean = false,
         listed: boolean = true,
     ) {
         this.id = id;
         this.members = members;
-        this.muteTimer = null;
         this.groupName = groupName;
         this.messageTtl = messageTtl;
-        this.muted = muted;
         this.listed = listed;
         this.messages = messages;
     }

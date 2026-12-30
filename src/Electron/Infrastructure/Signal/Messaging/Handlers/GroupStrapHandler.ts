@@ -66,7 +66,7 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
                 ),
             );
 
-        await this.chatStore.create(new Chat(payload.groupId, members, [], payload.groupName, 0, false, false));
+        await this.chatStore.create(new Chat(payload.groupId, members, [], payload.groupName, 0, false));
 
         await this.groupRepository.create(
             new Group(

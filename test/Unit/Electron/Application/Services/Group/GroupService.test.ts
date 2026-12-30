@@ -66,7 +66,7 @@ function setup(createResults: Result<void>[] = []) {
                         displayName: 'Bob',
                         privilege: ChatPrivileges.Member,
                         devices: ['bob-laptop', 'bob-phone'],
-                        friend: { profileVersion: 'bob-version' },
+                        friend: { profile: { name: 'Bobby' } },
                     },
                 ],
             }),
@@ -78,7 +78,6 @@ function setup(createResults: Result<void>[] = []) {
         {} as never,
         {} as never,
         {} as never,
-        { getMany: async () => [{ version: 'bob-version', name: 'Bobby', avatarKey: null }] } as never,
     );
 
     return { sut, ledgerWriter, ownWriteKey, group, saved };
