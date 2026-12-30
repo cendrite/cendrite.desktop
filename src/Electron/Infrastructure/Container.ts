@@ -49,7 +49,6 @@ import { DeviceClient } from './Clients/DeviceClient.js';
 import { TokenClient } from './Clients/TokenClient.js';
 import { AuthenticationClient } from './Clients/AuthenticationClient.js';
 import { MediaProvider } from './Clients/MediaProvider.js';
-import { UserClient } from './Clients/UserClient.js';
 import { EventRepository } from './Persistence/Repositories/EventRepository.js';
 import { InboxRepository } from './Persistence/Repositories/InboxRepository.js';
 import { AppearanceSettingsRepository } from './Persistence/Repositories/AppearanceSettingsRepository.js';
@@ -149,7 +148,6 @@ const providers = {
     profileProvider: asClass(ProfileClient, { lifetime: Lifetime.SINGLETON }),
     ledgerProvider: asClass(LedgerClient, { lifetime: Lifetime.SINGLETON }),
     mediaProvider: asClass(MediaProvider, { lifetime: Lifetime.SINGLETON }),
-    userProvider: asClass(UserClient, { lifetime: Lifetime.SINGLETON }),
     gifProvider: asFunction(
         () => new KlipyClient(app.isPackaged ? KLIPY_API_KEY : (process.env.KLIPY_API_KEY ?? '')),
     ).singleton(),
@@ -200,8 +198,6 @@ const httpClients = {
     mediaApiClient: asFunction(
         (tokenManager: TokenManager) => new ApiClient(API_URLS.MEDIA.BASE, tokenManager),
     ).singleton(),
-
-    userApiClient: asFunction((tokenManager: TokenManager) => new ApiClient(API_URLS.USER, tokenManager)).singleton(),
 };
 
 export const infrastructureResolvers = {

@@ -1,18 +1,9 @@
 ﻿
-export interface AvatarUpdatedEvent{
-    userTag: string;
-    avatarKey: string | null;
-}
-
 export interface FriendRequestEvent {
     tag: string;
     username: string;
     displayName: string | null;
     avatarKey: string | null;
-}
-
-export interface FriendRequestRejectedEvent {
-    tag: string;
 }
 
 export interface FriendRequestAcceptedEvent {
@@ -40,16 +31,6 @@ export interface DeviceAddedEvent {
 export interface AccountKeyRotatedEvent {
     deviceId: string;
     deviceName: string;
-}
-
-export interface UserLoggedInEvent { 
-    connectionId: string;
-    userTag: string;
-}
-
-export interface UserLoggedOutEvent {
-    connectionId: string;
-    userTag: string;
 }
 
 export interface ClientDeletedEvent {
