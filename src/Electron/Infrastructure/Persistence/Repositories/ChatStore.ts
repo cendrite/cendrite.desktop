@@ -167,8 +167,8 @@ export class ChatStore implements IChatStore {
         await this.memberRepository.update({ id: memberId }, { profileKey, profileVersion });
     }
 
-    public async getMembers(userTags: string[]): Promise<ChatMember[]> {
-        return this.memberRepository.findBy({ userTag: In(userTags), profileKey: Not(IsNull()) });
+    public async getMembers(userTags?: string[]): Promise<ChatMember[]> {
+        return this.memberRepository.findBy({ userTag: userTags ? In(userTags) : undefined, profileKey: Not(IsNull()) });
     }
 
     public async markListed(chatId: string): Promise<void> {

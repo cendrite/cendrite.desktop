@@ -3,6 +3,7 @@ import { ProfileChangedHandler } from '#electron/Infrastructure/Signal/Messaging
 import { PayloadOutcome } from '#electron/Infrastructure/Signal/Messaging/Handlers/IPayloadHandler';
 import { ProfileChangedPayload } from '#electron/Domain/Protocol/Payload';
 import { Result } from '#shared/Result/Result';
+import { ProfileContract } from '#shared/Models/ProfileContract';
 
 function setup(sender: { userTag: string; removed: boolean } | null) {
     const sessionManager = { getIdentityKey: vi.fn(async () => 'identity') };
@@ -11,7 +12,11 @@ function setup(sender: { userTag: string; removed: boolean } | null) {
     const friend = { id: 'bob', profileKey: 'bob-key', connectionIds: [{ connectionId: 'bob-laptop' }] };
     const friendRepository = { getById: vi.fn(async (tag: string) => (tag === 'bob' ? friend : null)) };
     const friendService = { syncFriend: vi.fn(async () => Result.success()) };
-    const profileService = { refreshProfile: vi.fn(async () => Result.success({ avatarKey: 'alice-avatar-key' })) };
+    const profileService = {
+        refreshProfile: vi.fn(async () => Result.success({ avatarKey: 'alice-avatar-key' })),
+        readProfile: vi.fn(async () => Result.success({ name: 'Erin B', avatarKey: 'erin-avatar' })),
+    };
+    const chatStore = { getMembers: vi.fn(async (tags: string[]) => (tags.includes('erin') ? [{ userTag: 'erin', profileKey: 'erin-key' }] : [])) };
     const dispatch = vi.fn();
 
     const sut = new ProfileChangedHandler(
@@ -22,6 +27,7 @@ function setup(sender: { userTag: string; removed: boolean } | null) {
         friendService as never,
         profileService as never,
         { dispatch } as never,
+        chatStore as never,
     );
 
     return { sut, friendService, profileService, dispatch };
@@ -48,13 +54,23 @@ describe('receiving a profile change', () => {
         expect(friendService.syncFriend).not.toHaveBeenCalled();
     });
 
-    test('from someone who is not a friend, does nothing', async () => {
+    test('from a group member who is not a friend, reads the profile under the key they published', async () => {
+        const { sut, profileService, dispatch } = setup({ userTag: 'erin', removed: false });
+
+        await sut.handlePayload('erin-laptop', new ProfileChangedPayload());
+
+        expect(profileService.readProfile).toHaveBeenCalledWith('erin-key');
+        expect(dispatch).toHaveBeenCalledWith('eventMessage', { kind: 'profilesChanged', profiles: [new ProfileContract('erin', 'Erin B', 'erin-avatar')] });
+    });
+
+    test('from someone who is neither a friend nor in a group, does nothing', async () => {
         const { sut, friendService, profileService } = setup({ userTag: 'mallory', removed: false });
 
         await sut.handlePayload('mallory-laptop', new ProfileChangedPayload());
 
         expect(friendService.syncFriend).not.toHaveBeenCalled();
         expect(profileService.refreshProfile).not.toHaveBeenCalled();
+        expect(profileService.readProfile).not.toHaveBeenCalled();
     });
 
     test('from a device that does not verify, does nothing', async () => {
