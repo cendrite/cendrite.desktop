@@ -7,6 +7,7 @@ import { ChatStore } from './Persistence/Repositories/ChatStore.js';
 import { UserRepository } from './Persistence/Repositories/UserRepository.js';
 import { MediaStore } from './Persistence/Store/MediaStore.js';
 import { FriendRepository } from './Persistence/Repositories/FriendRepository.js';
+import { FriendRequestRepository } from './Persistence/Repositories/FriendRequestRepository.js';
 import { SignalManager } from './Signal/SignalManager.js';
 import { MessageHubHandler } from './Signal/Messaging/MessageHubHandler.js';
 import { ChangeEventHubHandler } from './Signal/ChangeEvent/ChangeEventHubHandler.js';
@@ -99,6 +100,7 @@ const persistence = {
     userRepository: asClass(UserRepository, { lifetime: Lifetime.SINGLETON }),
     mediaStore: asClass(MediaStore, { lifetime: Lifetime.SINGLETON }),
     friendRepository: asClass(FriendRepository, { lifetime: Lifetime.SINGLETON }),
+    friendRequestRepository: asClass(FriendRequestRepository, { lifetime: Lifetime.SINGLETON }),
     eventRepository: asClass(EventRepository, { lifetime: Lifetime.SINGLETON }),
     inboxRepository: asClass(InboxRepository, { lifetime: Lifetime.SINGLETON }),
     appearanceSettingsRepository: asClass(AppearanceSettingsRepository, { lifetime: Lifetime.SINGLETON }),

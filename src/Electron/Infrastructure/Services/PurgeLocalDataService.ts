@@ -8,6 +8,7 @@ import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/
 import { IDeviceRepository } from '#electron/Application/Contracts/Repositories/IDeviceRepository';
 import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Repositories/IAccountStoreStateRepository';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
 import { IUserRepository } from '#electron/Application/Contracts/Repositories/IUserRepository';
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
 import { IProtocolStore } from '../Interfaces/IProtocolStore.js';
@@ -43,6 +44,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         private readonly ledgerWriter: ILedgerWriter,
         private readonly ledgerReplayService: ILedgerReplayService,
         private readonly avatarRepository: IAvatarRepository,
+        private readonly friendRequestRepository: IFriendRequestRepository,
     ) { }
 
     public async purgeLocalData(): Promise<void> {
@@ -53,6 +55,7 @@ export class PurgeLocalDataService implements IPurgeLocalData {
         await this.deviceRepository.delete();
         await this.accountStoreStateRepository.delete();
         await this.friendRepository.deleteAll();
+        await this.friendRequestRepository.deleteAll();
         await this.chatStore.clear();
         await this.protocolStore.deleteAll();
         await this.ledgerLogRepository.deleteAll();

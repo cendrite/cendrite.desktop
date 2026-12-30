@@ -1,14 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 import { GetFriendRequestsQueryHandler } from '#electron/Application/Features/Friends/Queries/GetFriendRequestsQueryHandler';
 import { GetFriendRequestsQuery } from '#shared/Friends/GetFriendRequests';
+import { FriendRequest } from '#electron/Domain/Entities/FriendRequest';
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 
 function setup() {
-    const accountStoreService = {
-        syncStore: vi.fn(async () => Result.success({
-            incomingRequests: { bob: { receivedAt: 1, profileKey: 'bob-key' }, carol: { receivedAt: 2, profileKey: 'carol-key' } },
-        })),
+    const friendRequestRepository = {
+        getAll: vi.fn(async () => [new FriendRequest('bob', 'bob-key', 1), new FriendRequest('carol', 'carol-key', 2)]),
     };
     const profileService = {
         readProfile: vi.fn(async (profileKey: string) => profileKey === 'bob-key'
@@ -17,13 +16,13 @@ function setup() {
     };
     const avatarRepository = { save: vi.fn(async () => 'bob-avatar-key') };
 
-    const sut = new GetFriendRequestsQueryHandler(accountStoreService as never, profileService as never, avatarRepository as never);
+    const sut = new GetFriendRequestsQueryHandler(friendRequestRepository as never, profileService as never, avatarRepository as never);
 
     return { sut, avatarRepository };
 }
 
 describe('listing friend requests', () => {
-    test('shows each requester with their profile name and avatar', async () => {
+    test('shows each stored requester with their profile name and avatar', async () => {
         const { sut, avatarRepository } = setup();
 
         const result = await sut.handle(new GetFriendRequestsQuery());

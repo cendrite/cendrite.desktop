@@ -1,5 +1,6 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
+import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -9,6 +10,7 @@ import { IAccountStoreStateRepository } from '#electron/Application/Contracts/Re
 import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
+import { FriendRequest } from '#electron/Domain/Entities/FriendRequest';
 import { ProfileDocument } from '#electron/Domain/Profile/ProfileDocument';
 import { deriveProfileVersion, encryptProfile } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import {
@@ -45,6 +47,7 @@ export class AccountStoreService implements IAccountStoreService {
         private readonly friendRepository: IFriendRepository,
         private readonly chatStore: IChatStore,
         private readonly avatarRepository: IAvatarRepository,
+        private readonly friendRequestRepository: IFriendRequestRepository,
     ) { }
 
     public async syncStore(): Promise<Result<AccountStoreDocument>> {
@@ -53,7 +56,7 @@ export class AccountStoreService implements IAccountStoreService {
 
         const { state, version, document, documentHash } = latest.data;
         await this.accountStoreStateRepository.save(new AccountStoreState(state.id, state.dataKey, state.recoveryPublicKey, version, documentHash));
-        await this.writeFriendsTable(document);
+        await this.writeLocalTables(document);
 
         return Result.success(document);
     }
@@ -82,7 +85,7 @@ export class AccountStoreService implements IAccountStoreService {
                 await this.accountStoreStateRepository.save(
                     new AccountStoreState(state.id, state.dataKey, state.recoveryPublicKey, saved.data.version, hashStoreDocument(plaintext)),
                 );
-                await this.writeFriendsTable(document);
+                await this.writeLocalTables(document);
 
                 return Result.success(document);
             }
@@ -112,7 +115,7 @@ export class AccountStoreService implements IAccountStoreService {
         return Result.success({ state, version, document: JSON.parse(plaintext.toString('utf8')) as AccountStoreDocument, documentHash });
     }
 
-    private async writeFriendsTable(document: AccountStoreDocument): Promise<void> {
+    private async writeLocalTables(document: AccountStoreDocument): Promise<void> {
         const rows = await this.friendRepository.getAll();
 
         for (const row of rows) {
@@ -140,6 +143,19 @@ export class AccountStoreService implements IAccountStoreService {
                 row.profileKey = entry.profileKey;
                 await this.friendRepository.update(row);
             }
+        }
+
+        const requests = await this.friendRequestRepository.getAll();
+
+        for (const request of requests) {
+            if (!document.incomingRequests[request.tag]) await this.friendRequestRepository.delete(request.tag);
+        }
+
+        for (const [tag, entry] of Object.entries(document.incomingRequests)) {
+            const request = requests.find((row) => row.tag === tag);
+            if (request?.profileKey === entry.profileKey) continue;
+
+            await this.friendRequestRepository.save(new FriendRequest(tag, entry.profileKey, entry.receivedAt));
         }
 
         const profileKeys = [document.profileKey, ...Object.values(document.friends).map((friend) => friend.profileKey), ...Object.values(document.incomingRequests).map((request) => request.profileKey)];
