@@ -31,6 +31,7 @@ async function receive(senderId: string, members: unknown[]) {
         {} as never,
         {} as never,
         {} as never,
+        { get: async (version: string) => (version === 'bob-version' ? { version, name: 'Bobby', avatarKey: null } : null) } as never,
     );
 
     await sut.handlePayload(senderId, payload);
@@ -41,7 +42,8 @@ async function receive(senderId: string, members: unknown[]) {
 describe('saving the sender name with a message', () => {
     test.each([
         ['a member who is not a friend', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: null }, 'Bob'],
-        ['a friend with a newer name', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { username: 'Bobby' } }, 'Bobby'],
+        ['a friend with a newer name', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { profileVersion: 'bob-version' } }, 'Bobby'],
+        ['a friend not cached yet', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { profileVersion: 'other-version' } }, 'Bob'],
     ])('stores and shows the name of %s', async (_name, member, expected) => {
         expect(await receive('bob-laptop', [member])).toEqual({ stored: expected, shown: expected });
     });

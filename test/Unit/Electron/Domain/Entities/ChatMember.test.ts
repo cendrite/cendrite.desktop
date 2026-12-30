@@ -7,15 +7,14 @@ import { ChatPrivileges } from '../../../../../src/Shared/Enums/ChatPrivileges.j
 function friend(): Friend {
     const f = new Friend();
     f.id = 'alice';
-    f.username = 'Alice';
-    f.avatarKey = null;
+    f.profileVersion = 'alice-version';
     f.connectionIds = [new FriendConnectionId('device-a', f), new FriendConnectionId('device-b', f)];
     return f;
 }
 
 describe('a member created from a friend', () => {
     test('takes its tag and devices from the friend', () => {
-        const member = ChatMember.create('m1', ChatPrivileges.Member, friend());
+        const member = ChatMember.create('m1', ChatPrivileges.Member, friend(), 'Alice');
 
         expect(member.userTag).toBe('alice');
         expect(member.displayName).toBe('Alice');
@@ -23,7 +22,7 @@ describe('a member created from a friend', () => {
     });
 
     test('keeps its tag when the friend link is cleared', () => {
-        const member = ChatMember.create('m1', ChatPrivileges.Member, friend());
+        const member = ChatMember.create('m1', ChatPrivileges.Member, friend(), 'Alice');
         member.friend = null;
 
         expect(member.userTag).toBe('alice');

@@ -1,5 +1,6 @@
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
+import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { ILedgerSyncService } from '#electron/Application/Contracts/Services/ILedgerSyncService';
 import { IGroupRepository } from '#electron/Application/Contracts/Repositories/IGroupRepository';
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
@@ -37,6 +38,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         private readonly ledgerSyncService: ILedgerSyncService,
         private readonly sessionManager: ISessionManager,
         private readonly deviceVerifier: IDeviceVerifier,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
 
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
@@ -82,9 +84,10 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         }
 
         const existing = await this.chatStore.getChat(payload.chatId);
+        const profile = existing ? null : await this.profileCacheRepository.get(friend.profileVersion);
         const chat = existing
             ? await this.chatStore.getChatWithMembers(payload.chatId)
-            : await this.chatStore.create(new Chat(payload.chatId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend)], []));
+            : await this.chatStore.create(new Chat(payload.chatId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend, profile?.name ?? friend.id)], []));
         if (!chat.members.some((member) => member.userTag === friend.id)) {
             console.warn(`ChatMessageHandler: dropped a direct message from ${senderId}, chat ${payload.chatId} is not with ${friend.id}`);
             return PayloadOutcome.Handled;
@@ -120,7 +123,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         isOwnDevice: boolean,
     ): Promise<PayloadOutcome> {
         await this.chatStore.markListed(payload.chatId);
-        const senderName = this.senderNameFor(chat, senderId);
+        const senderName = await this.senderNameFor(chat, senderId);
 
         await this.chatStore.storeMessage(
             new Message(
@@ -151,7 +154,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
             ),
         });
 
-        if (!isOwnDevice) await this.notifyMessage(chat, senderId, payload, media.length);
+        if (!isOwnDevice) await this.notifyMessage(chat, senderName, payload, media.length);
 
         return PayloadOutcome.Handled;
     }
@@ -173,19 +176,20 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         return user.connectionIds?.some((connection) => connection.connectionId === senderId) ?? false;
     }
 
-    private async notifyMessage(chat: Chat, senderId: string, payload: MessagePayload, mediaCount: number): Promise<void> {
+    private async notifyMessage(chat: Chat, senderName: string | null, payload: MessagePayload, mediaCount: number): Promise<void> {
         if (chat.muted) return;
 
-        const sender = chat.members.find((member) => member.devices.includes(senderId))?.displayName ?? 'New message';
+        const sender = senderName ?? 'New message';
         const title = chat.groupName ? `${sender} in ${chat.groupName}` : sender;
         const preview = payload.text || (mediaCount > 1 ? `Sent ${mediaCount} attachments` : 'Sent an attachment');
 
         await this.notificationService.notifyMessage(title, preview);
     }
 
-    private senderNameFor(chat: Chat, senderId: string): string | null {
+    private async senderNameFor(chat: Chat, senderId: string): Promise<string | null> {
         const sender = chat.members.find((member) => member.devices.includes(senderId));
+        const profile = sender?.friend ? await this.profileCacheRepository.get(sender.friend.profileVersion) : null;
 
-        return sender?.friend?.username ?? sender?.displayName ?? null;
+        return profile?.name ?? sender?.displayName ?? null;
     }
 }

@@ -12,15 +12,12 @@ export const FriendSchema =new EntitySchema<Friend>({
             type: "text",
             primary: true,
         },
-        username: {
-            type: String
-        },
         profileKey: {
             type: "text"
         },
-        avatarKey: {
+        profileVersion: {
             type: "text",
-            nullable: true
+            default: ""
         }
     },
     relations: {

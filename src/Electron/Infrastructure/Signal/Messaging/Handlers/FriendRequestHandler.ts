@@ -3,7 +3,6 @@ import { IDeviceVerifier } from '#electron/Application/Contracts/Services/IDevic
 import { ISessionManager } from '#electron/Application/Contracts/Services/ISessionManager';
 import { IAccountStoreService } from '#electron/Application/Services/AccountStore/AccountStoreService';
 import { IProfileService } from '#electron/Application/Services/Profile/ProfileService';
-import { IAvatarRepository } from '#electron/Application/Contracts/Repositories/IAvatarRepository';
 import { AddIncomingRequestOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { FriendRequestPayload } from '#electron/Domain/Protocol/Payload';
 import { ChangeEvent } from '#shared/Events/ChangeEvent';
@@ -19,7 +18,6 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
         private readonly accountStoreService: IAccountStoreService,
         private readonly profileService: IProfileService,
         private readonly rendererEventDispatcher: IRendererEventDispatcher,
-        private readonly avatarRepository: IAvatarRepository,
     ) { }
 
     public async handlePayload(senderId: string, payload: FriendRequestPayload): Promise<PayloadOutcome> {
@@ -41,8 +39,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
             return PayloadOutcome.Handled;
         }
 
-        const avatarKey = await this.avatarRepository.save(profile.data.version, profile.data.avatar);
-        this.announceRequest(sender.userTag, profile.data.name, avatarKey);
+        this.announceRequest(sender.userTag, profile.data.name, profile.data.avatarKey);
 
         return PayloadOutcome.Handled;
     }

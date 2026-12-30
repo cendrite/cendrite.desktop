@@ -8,6 +8,7 @@ import { AcceptFriendRequestCommand } from '@/Shared/Friends/AcceptFriendRequest
 import { DeclineFriendRequestCommand } from '@/Shared/Friends/DeclineFriendRequest.ts';
 import { BlockUserCommand } from '@/Shared/Friends/BlockUser.ts';
 import { CaretLeftIcon, CheckIcon, ProhibitIcon, ShieldWarningIcon, XIcon } from '@phosphor-icons/react';
+import { useRefreshRequesters } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface PendingContactPage {
     pendingContact: PendingContact;
@@ -24,8 +25,10 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
     const [slideClass, setSlideClass] = useState('translate-x-full');
     const [loadingAction, setLoadingAction] = useState<LoadingAction>(null);
     const [error, setError] = useState<string | null>(null);
-    const { pendingContactDispatch } = usePendingContacts();
-    const name = pendingContact.username;
+    const { pendingContacts, pendingContactDispatch } = usePendingContacts();
+    const shown = pendingContacts.find((pending) => pending.id === pendingContact.id) ?? pendingContact;
+    const name = shown.username;
+    useRefreshRequesters([pendingContact.id]);
 
     useEffect(() => {
         setSlideClass('translate-x-0');
@@ -95,8 +98,8 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
                         <div className="h-24 w-24 overflow-hidden rounded-full ring-4 ring-surface">
                             <Avatar
                                 className="h-full w-full text-2xl"
-                                AvatarKey={pendingContact.avatarKey}
-                                Username={pendingContact.username}
+                                AvatarKey={shown.avatarKey}
+                                Username={shown.username}
                                 Seed={pendingContact.id}
                             />
                         </div>

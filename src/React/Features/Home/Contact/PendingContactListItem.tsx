@@ -6,6 +6,7 @@ import { useHomePage } from '@/React/Context/HomePage/HomePageContext.tsx';
 import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts';
 import { PendingContact } from '@/React/Models/PendingContact.ts';
 import ContactCard from '@/React/Common/Components/Cards/ContactCard.tsx';
+import { useRefreshRequesters } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface PendingContactListItemProps {
     contact: PendingContact;
@@ -15,6 +16,7 @@ const PendingContactListItem: React.FC<PendingContactListItemProps> = ({ contact
     const { selectedItem, homeDispatch } = useHomePage();
     const isSelected = selectedItem.type === 'pending' && selectedItem.value.id === contact.id;
     const { notificationDispatch } = useNotifications();
+    useRefreshRequesters([contact.id]);
 
     const onHandleClick = () => {
         if (isSelected) {

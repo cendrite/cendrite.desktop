@@ -12,7 +12,7 @@ export class ChatMember {
     friend!: Friend | null;
     chat!: Chat;
 
-    static create(id: string, privilege: ChatPrivileges, friend: Friend): ChatMember {
+    static create(id: string, privilege: ChatPrivileges, friend: Friend, displayName: string): ChatMember {
         const cm = new ChatMember();
         cm.id = id;
         cm.privilege = privilege;
@@ -20,7 +20,7 @@ export class ChatMember {
         cm.userTag = friend.id;
         cm.connectionIds = null;
         cm.avatarKey = null;
-        cm.displayName = friend.username;
+        cm.displayName = displayName;
         return cm;
     }
 
@@ -42,10 +42,6 @@ export class ChatMember {
         cm.avatarKey = avatarKey;
         cm.displayName = displayName;
         return cm;
-    }
-
-    public get avatar(): string | null {
-        return this.friend?.avatarKey ?? this.avatarKey;
     }
 
     public get devices(): string[] {

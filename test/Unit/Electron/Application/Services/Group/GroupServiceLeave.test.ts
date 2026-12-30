@@ -65,6 +65,7 @@ function setup(group: Group, state = stateWith(ChatPrivileges.Member), options: 
         sessionManager as never,
         messageHubHandler as never,
         { dispatch: vi.fn() } as never,
+        {} as never,
     );
 
     return { sut, ledgerSyncService, ledgerWriter, eventRepository, encrypted, messageHubHandler };

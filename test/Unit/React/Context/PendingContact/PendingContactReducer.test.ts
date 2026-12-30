@@ -5,6 +5,7 @@ import {
     pendingContactReducer,
 } from '../../../../../src/React/Context/PendingContact/PendingContactReducer.ts';
 import { PendingContact } from '../../../../../src/React/Models/PendingContact.ts';
+import { ProfileContract } from '../../../../../src/Shared/Models/ProfileContract.ts';
 
 const alice = new PendingContact('a', 'alice', false, 'Alice', 'alice-key');
 const bob = new PendingContact('b', 'bob', false, null, null);
@@ -68,6 +69,24 @@ describe('pendingContactReducer', () => {
         });
 
         expect(alice.IsSeen).toBe(false);
+    });
+
+    test('setting profiles renames and repaints the matching requesters and keeps whether they were seen', () => {
+        const seen = new PendingContact('a', 'alice', true, null);
+
+        const state = pendingContactReducer([seen, bob], {
+            type: PendingContactActionType.SetProfiles,
+            payload: [new ProfileContract('a', 'Alice B', 'new-key')],
+        });
+
+        expect(state[0]).toEqual(new PendingContact('a', 'Alice B', true, 'new-key'));
+        expect(state[1]).toBe(bob);
+    });
+
+    test('setting profiles of people who are not requesting keeps the same list', () => {
+        const before = [alice];
+
+        expect(pendingContactReducer(before, { type: PendingContactActionType.SetProfiles, payload: [new ProfileContract('zzz', 'Nobody', null)] })).toBe(before);
     });
 
     test('clear empties the list', () => {

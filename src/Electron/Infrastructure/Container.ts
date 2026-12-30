@@ -40,7 +40,7 @@ import { LedgerWriter } from './Services/LedgerWriter.js';
 import { LedgerReplayService } from './Services/LedgerReplayService.js';
 import { GroupKeyRepository } from './Persistence/Repositories/GroupKeyRepository.js';
 import { PrivateTokenRepository } from './Persistence/Repositories/PrivateTokenRepository.js';
-import { AvatarRepository } from './Persistence/Repositories/AvatarRepository.js';
+import { ProfileCacheRepository } from './Persistence/Repositories/ProfileCacheRepository.js';
 import { GroupRepository } from './Persistence/Repositories/GroupRepository.js';
 import { LedgerLogRepository } from './Persistence/Repositories/LedgerLogRepository.js';
 import { KeyStoreClient } from './Clients/KeyStoreClient.js';
@@ -136,7 +136,7 @@ const ledgerServices = {
 const ledgerPersistence = {
     groupKeyRepository: asClass(GroupKeyRepository, { lifetime: Lifetime.SINGLETON }),
     privateTokenRepository: asClass(PrivateTokenRepository, { lifetime: Lifetime.SINGLETON }),
-    avatarRepository: asClass(AvatarRepository, { lifetime: Lifetime.SINGLETON }),
+    profileCacheRepository: asClass(ProfileCacheRepository, { lifetime: Lifetime.SINGLETON }),
     groupRepository: asClass(GroupRepository, { lifetime: Lifetime.SINGLETON }),
     ledgerLogRepository: asClass(LedgerLogRepository, { lifetime: Lifetime.SINGLETON }),
 };

@@ -65,6 +65,7 @@ function setup(group: Group, state = stateWith(ChatPrivileges.Owner), afterAppen
         sessionManager as never,
         messageHubHandler as never,
         { dispatch: windowSend } as never,
+        {} as never,
     );
 
     return { sut, chatStore, ledgerSyncService, ledgerWriter, eventRepository, encrypted, messageHubHandler, windowSend };

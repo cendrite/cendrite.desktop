@@ -8,7 +8,7 @@ import { Result } from '#shared/Result/Result';
 
 const userId = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
-function setup(storedRequests: (keys: { carol: string; dave: string }) => FriendRequest[] = () => []) {
+function setup(rows: object[] = [], storedRequests: (keys: { carol: string; dave: string }) => FriendRequest[] = () => []) {
     const dataKey = generateDataKey();
     const [own, bob, carol, dave] = [generateProfileKey(), generateProfileKey(), generateProfileKey(), generateProfileKey()];
     const keys = { carol: carol.toString('base64'), dave: dave.toString('base64') };
@@ -24,34 +24,51 @@ function setup(storedRequests: (keys: { carol: string; dave: string }) => Friend
         get: vi.fn(async () => new AccountStoreState(userId, dataKey.toString('base64'), 'recovery-public', 1, null)),
         save: vi.fn(async () => undefined),
     };
-    const friendRepository = { getAll: vi.fn(async () => []), create: vi.fn(async () => undefined) };
-    const avatarRepository = { deleteExcept: vi.fn(async () => undefined) };
+    const friendRepository = { getAll: vi.fn(async () => rows), create: vi.fn(async () => undefined), update: vi.fn(async () => undefined) };
     const friendRequestRepository = {
         getAll: vi.fn(async () => storedRequests(keys)),
         save: vi.fn(async () => undefined),
         delete: vi.fn(async () => undefined),
     };
+    const profileCacheRepository = { deleteExcept: vi.fn(async () => undefined) };
 
     const sut = new AccountStoreService(
         accountStoreProvider as never,
         accountStoreStateRepository as never,
         friendRepository as never,
         { deleteByFriendId: vi.fn() } as never,
-        avatarRepository as never,
         friendRequestRepository as never,
+        profileCacheRepository as never,
     );
 
-    return { sut, avatarRepository, friendRequestRepository, keys, versions: [own, bob, carol, dave].map(deriveProfileVersion) };
+    return { sut, friendRepository, friendRequestRepository, profileCacheRepository, keys, bobKey: bob.toString('base64'), versions: [own, bob, carol, dave].map(deriveProfileVersion) };
 }
 
 describe('syncing the account store', () => {
-    test('keeps only the avatars of the account, its friends and its incoming requests', async () => {
-        const { sut, avatarRepository, versions } = setup();
+    test('keeps only the cached profiles of the account, its friends and its incoming requests', async () => {
+        const { sut, profileCacheRepository, versions } = setup();
 
         const result = await sut.syncStore();
 
         expect(result.success).toBe(true);
-        expect(avatarRepository.deleteExcept).toHaveBeenCalledWith(versions);
+        expect(profileCacheRepository.deleteExcept).toHaveBeenCalledWith(versions);
+    });
+
+    test('stores a new friend with the profile version their key derives', async () => {
+        const { sut, friendRepository, bobKey, versions } = setup();
+
+        await sut.syncStore();
+
+        expect(friendRepository.create).toHaveBeenCalledWith(expect.objectContaining({ id: 'bob', profileKey: bobKey, profileVersion: versions[1] }));
+    });
+
+    test('updates the profile key and version of a friend whose key changed', async () => {
+        const row = { id: 'bob', profileKey: 'old-key', profileVersion: 'old-version', connectionIds: [] };
+        const { sut, friendRepository, bobKey, versions } = setup([row]);
+
+        await sut.syncStore();
+
+        expect(friendRepository.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'bob', profileKey: bobKey, profileVersion: versions[1] }));
     });
 
     test('adds the incoming requests this device does not have yet', async () => {
@@ -64,7 +81,7 @@ describe('syncing the account store', () => {
     });
 
     test('removes the requests that are no longer in the store', async () => {
-        const { sut, friendRequestRepository } = setup(() => [new FriendRequest('erin', 'erin-key', 3)]);
+        const { sut, friendRequestRepository } = setup([], () => [new FriendRequest('erin', 'erin-key', 3)]);
 
         await sut.syncStore();
 
@@ -72,7 +89,7 @@ describe('syncing the account store', () => {
     });
 
     test('leaves unchanged requests alone and updates a changed profile key', async () => {
-        const { sut, friendRequestRepository, keys } = setup((stored) => [new FriendRequest('carol', stored.carol, 1), new FriendRequest('dave', 'old-key', 2)]);
+        const { sut, friendRequestRepository, keys } = setup([], (stored) => [new FriendRequest('carol', stored.carol, 1), new FriendRequest('dave', 'old-key', 2)]);
 
         await sut.syncStore();
 

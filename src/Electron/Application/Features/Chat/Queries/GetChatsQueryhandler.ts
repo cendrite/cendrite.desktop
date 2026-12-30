@@ -8,6 +8,8 @@ import { MessageContract } from "#shared/Models/MessageContract";
 import { IChatStore } from "#electron/Application/Contracts/Repositories/IChatStore";
 import { IGroupRepository } from "#electron/Application/Contracts/Repositories/IGroupRepository";
 import { IMediaStore } from "#electron/Application/Contracts/Repositories/IMediaStore";
+import { IProfileCacheRepository } from "#electron/Application/Contracts/Repositories/IProfileCacheRepository";
+import { ProfileCache } from "#electron/Domain/Entities/ProfileCache";
 import { Handler } from "#electron/Application/Mediator/Handler";
 import { GetChatsQuery } from "#shared/Chat/GetChats";
 
@@ -16,6 +18,7 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
         private readonly chatStore: IChatStore,
         private readonly mediaStore: IMediaStore,
         private readonly groupRepository: IGroupRepository,
+        private readonly profileCacheRepository: IProfileCacheRepository,
     ) { }
     public async handle(request: GetChatsQuery): Promise<Result<ChatContract[]>> {
 
@@ -30,11 +33,14 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
 
         const groupIds = new Set(await this.groupRepository.getIds());
 
-        const chatDtos = await this.mapToDto(chats, groupIds);
+        const friendVersions = chats.flatMap((chat) => chat.members.flatMap((member) => (member.friend ? [member.friend.profileVersion] : [])));
+        const profiles = await this.profileCacheRepository.getMany(friendVersions);
+
+        const chatDtos = await this.mapToDto(chats, groupIds, profiles);
         return Result.success<ChatContract[]>(chatDtos);
     }
 
-    private async mapToDto(chats: Chat[], groupIds: Set<string>): Promise<ChatContract[]> {
+    private async mapToDto(chats: Chat[], groupIds: Set<string>, profiles: ProfileCache[]): Promise<ChatContract[]> {
         return Promise.all(
             chats.map(
                 async (chat) =>
@@ -42,18 +48,18 @@ export class GetChatsQueryHandler implements Handler<GetChatsQuery, ChatContract
                         chat.id,
                         groupIds.has(chat.id),
                         chat.groupName,
-                        chat.members.map(
-                            (member) =>
-                                new ChatMemberContract(
-                                    member.id,
-                                    member.friend?.id ?? null,
-                                    member.userTag,
-                                    member.privilege,
-                                    member.friend?.username ?? member.displayName ?? member.userTag,
-                                    member.devices,
-                                    member.avatar,
-                                ),
-                        ),
+                        chat.members.map((member) => {
+                            const profile = profiles.find((p) => p.version === member.friend?.profileVersion);
+                            return new ChatMemberContract(
+                                member.id,
+                                member.friend?.id ?? null,
+                                member.userTag,
+                                member.privilege,
+                                profile?.name ?? member.displayName ?? member.userTag,
+                                member.devices,
+                                profile?.avatarKey ?? member.avatarKey,
+                            );
+                        }),
                         chat.messageTtl,
                         chat.muted,
                         chat.muteTimer,
