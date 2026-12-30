@@ -5,7 +5,7 @@ import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts'
 import { useUser } from '@/React/Context/User/UserContext.tsx';
 import Avatar from '@/React/Common/Components/Avatar/Avatar.tsx';
 import AvatarStack from '@/React/Common/Components/Avatar/AvatarStack.tsx';
-import { useRefreshFriends } from '@/React/Common/Hooks/ProfileRefresh.ts';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface ChatCardProps {
     chat: ChatViewModel;
@@ -19,7 +19,7 @@ export const ChatCard: React.FC<ChatCardProps> = ({ chat }) => {
     const name = chat.isGroup ? chat.displayName : (chat.chatMembers[0]?.name ?? "?");
     const lastMessage = chat.messages.length > 0 ? chat.messages[chat.messages.length - 1] : null;
     const friendId = chat.isGroup ? null : chat.chatMembers[0]?.contact?.id;
-    useRefreshFriends(friendId ? [friendId] : []);
+    useRefreshProfiles(friendId ? [friendId] : []);
 
     const onHandleClick = async () => {
         if (isSelected) {

@@ -50,7 +50,7 @@ describe('refreshing shown profiles', () => {
             new ProfileCache(stale.version, 'stale name', null, null, null, new Date(Date.now() - DAY_MS - 1000)),
         ]);
 
-        await sut.handle(new RefreshProfilesCommand(['fresh', 'stale', 'missing'], []));
+        await sut.handle(new RefreshProfilesCommand(['fresh', 'stale', 'missing']));
 
         expect(profileService.readProfile.mock.calls.map(([key]) => key).sort()).toEqual([stale.profileKey, missing.profileKey].sort());
     });
@@ -63,7 +63,7 @@ describe('refreshing shown profiles', () => {
             new ProfileCache(renamed.version, 'old name', null, null, null, old),
         ]);
 
-        await sut.handle(new RefreshProfilesCommand(['same', 'renamed', 'missing'], []));
+        await sut.handle(new RefreshProfilesCommand(['same', 'renamed', 'missing']));
 
         expect(dispatch).toHaveBeenCalledOnce();
         expect(dispatch.mock.calls[0][1].profiles).toEqual(
@@ -76,7 +76,7 @@ describe('refreshing shown profiles', () => {
         const bob = person('bob');
         const { sut, dispatch } = setup([bob], [new ProfileCache(bob.version, 'bob name', null, null, 'etag', new Date(0))]);
 
-        await sut.handle(new RefreshProfilesCommand(['bob'], []));
+        await sut.handle(new RefreshProfilesCommand(['bob']));
 
         expect(dispatch).not.toHaveBeenCalled();
     });
@@ -86,8 +86,8 @@ describe('refreshing shown profiles', () => {
         const { sut, profileService } = setup([bob]);
 
         await Promise.all([
-            sut.handle(new RefreshProfilesCommand(['bob', 'bob'], [])),
-            sut.handle(new RefreshProfilesCommand(['bob'], [])),
+            sut.handle(new RefreshProfilesCommand(['bob', 'bob'])),
+            sut.handle(new RefreshProfilesCommand(['bob'])),
         ]);
 
         expect(profileService.readProfile).toHaveBeenCalledOnce();
@@ -107,7 +107,7 @@ describe('refreshing shown profiles', () => {
             return read(profileKey);
         });
 
-        await sut.handle(new RefreshProfilesCommand(people.map((p) => p.tag), []));
+        await sut.handle(new RefreshProfilesCommand(people.map((p) => p.tag)));
 
         expect(profileService.readProfile).toHaveBeenCalledTimes(6);
         expect(most).toBe(4);
@@ -117,17 +117,30 @@ describe('refreshing shown profiles', () => {
         const carol = person('carol');
         const { sut, accountStoreService, profileService } = setup([], [], [carol]);
 
-        await sut.handle(new RefreshProfilesCommand([], ['carol', 'gone']));
+        await sut.handle(new RefreshProfilesCommand(['carol', 'gone']));
 
         expect(accountStoreService.syncStore).toHaveBeenCalledOnce();
         expect(profileService.readProfile).toHaveBeenCalledExactlyOnceWith(carol.profileKey);
+    });
+
+    test('reads friends from the friend table and only the other tags from the account store', async () => {
+        const bob = person('bob');
+        const carol = person('carol');
+        const { sut, accountStoreService, profileService } = setup([bob], [], [carol]);
+
+        await sut.handle(new RefreshProfilesCommand(['bob', 'carol']));
+
+        expect(accountStoreService.syncStore).toHaveBeenCalledOnce();
+        expect(profileService.readProfile).toHaveBeenCalledTimes(2);
+        expect(profileService.readProfile).toHaveBeenCalledWith(bob.profileKey);
+        expect(profileService.readProfile).toHaveBeenCalledWith(carol.profileKey);
     });
 
     test('does not read the account store when no requester is shown', async () => {
         const bob = person('bob');
         const { sut, accountStoreService } = setup([bob]);
 
-        await sut.handle(new RefreshProfilesCommand(['bob'], []));
+        await sut.handle(new RefreshProfilesCommand(['bob']));
 
         expect(accountStoreService.syncStore).not.toHaveBeenCalled();
     });

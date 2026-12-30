@@ -8,7 +8,7 @@ import { AcceptFriendRequestCommand } from '@/Shared/Friends/AcceptFriendRequest
 import { DeclineFriendRequestCommand } from '@/Shared/Friends/DeclineFriendRequest.ts';
 import { BlockUserCommand } from '@/Shared/Friends/BlockUser.ts';
 import { CaretLeftIcon, CheckIcon, ProhibitIcon, ShieldWarningIcon, XIcon } from '@phosphor-icons/react';
-import { useRefreshRequesters } from '@/React/Common/Hooks/ProfileRefresh.ts';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface PendingContactPage {
     pendingContact: PendingContact;
@@ -28,7 +28,7 @@ const PendingContactPage: React.FC<PendingContactPage> = ({ pendingContact, onCl
     const { pendingContacts, pendingContactDispatch } = usePendingContacts();
     const shown = pendingContacts.find((pending) => pending.id === pendingContact.id) ?? pendingContact;
     const name = shown.username;
-    useRefreshRequesters([pendingContact.id]);
+    useRefreshProfiles([pendingContact.id]);
 
     useEffect(() => {
         setSlideClass('translate-x-0');

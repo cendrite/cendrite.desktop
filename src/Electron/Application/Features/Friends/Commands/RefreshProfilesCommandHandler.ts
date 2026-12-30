@@ -33,13 +33,14 @@ export class RefreshProfilesCommandHandler implements Handler<RefreshProfilesCom
     ) { }
 
     public async handle(cmd: RefreshProfilesCommand): Promise<Result> {
-        const people = (await this.friendRepository.getByIds(cmd.friendIds)).map((friend) => ({ tag: friend.id, profileKey: friend.profileKey }));
+        const people = (await this.friendRepository.getByIds(cmd.tags)).map((friend) => ({ tag: friend.id, profileKey: friend.profileKey }));
+        const others = cmd.tags.filter((tag) => !people.some((person) => person.tag === tag));
 
-        if (cmd.requesterTags.length > 0) {
+        if (others.length > 0) {
             const store = await this.accountStoreService.syncStore();
             if (!store.success) return Result.fail(store.errorMessage);
 
-            for (const tag of cmd.requesterTags) {
+            for (const tag of others) {
                 const request = store.data.incomingRequests[tag];
                 if (request) people.push({ tag, profileKey: request.profileKey });
             }

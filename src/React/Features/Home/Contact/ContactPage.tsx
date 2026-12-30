@@ -10,7 +10,7 @@ import { useContacts } from '@/React/Context/Contacts/ContactContext.tsx';
 import { ContactActionType } from '@/React/Context/Contacts/ContactReducer.ts';
 import { useHomePage } from '@/React/Context/HomePage/HomePageContext.tsx';
 import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer.ts';
-import { useRefreshFriends } from '@/React/Common/Hooks/ProfileRefresh.ts';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 import { BellSlashIcon, CaretLeftIcon, ClockIcon, PaintBrushIcon, PencilSimpleIcon, ProhibitIcon } from '@phosphor-icons/react';
 
 interface ContactPageProps {
@@ -24,7 +24,7 @@ const ContactPage: React.FC<ContactPageProps> = ({ contact, onClose }) => {
     const { contactDispatch, getContactById } = useContacts();
     const { homeDispatch } = useHomePage();
     const shown = getContactById(contact.id) ?? contact;
-    useRefreshFriends([contact.id]);
+    useRefreshProfiles([contact.id]);
 
     useEffect(() => {
         setSlideClass('translate-x-0');
