@@ -277,7 +277,7 @@ describe('syncing', () => {
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
         for (const tag of ['alice', 'bob', 'carol']) {
-            state.members.set(tag, new GroupMember(tag, tag, ChatPrivileges.Member, 1, [], [], [`${tag}-device`]));
+            state.members.set(tag, new GroupMember(tag, ChatPrivileges.Member, 1, [], [], [`${tag}-device`]));
         }
         const chat = { members: [{ userTag: 'bob', privilege: ChatPrivileges.Member }] };
         const send = vi.fn();
@@ -296,7 +296,7 @@ describe('syncing', () => {
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
         state.name = 'New name';
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
         const chat = { members: [{ userTag: 'bob', privilege: ChatPrivileges.Member }], groupName: 'Old name' as string | null };
         const send = vi.fn();
 
@@ -314,7 +314,7 @@ describe('syncing', () => {
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
         state.name = 'Trip';
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
         const send = vi.fn();
 
         const sut = new LedgerSyncService(p, log.repository, groups.repository, replayService({ state }), groupKeys(), ...chatDependencies({ members: [{ userTag: 'bob', privilege: ChatPrivileges.Member }], groupName: 'Trip' }, send));
@@ -329,7 +329,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('alice', new GroupMember('alice', 'alice', ChatPrivileges.Admin, 1, [], [], ['alice-device']));
+        state.members.set('alice', new GroupMember('alice', ChatPrivileges.Admin, 1, [], [], ['alice-device']));
         const send = vi.fn();
 
         const sut = new LedgerSyncService(p, log.repository, groups.repository, replayService({ state }), groupKeys(), ...chatDependencies({ members: [] }, send));
@@ -345,7 +345,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('alice', new GroupMember('alice', 'alice', ChatPrivileges.Owner, 1, [], [], ['alice-device']));
+        state.members.set('alice', new GroupMember('alice', ChatPrivileges.Owner, 1, [], [], ['alice-device']));
 
         const sut = new LedgerSyncService(p, log.repository, groups.repository, replayService({ state, halted: { version: 1, reason: 'bad' } }), groupKeys(), ...chatDependencies({ members: [] }));
 
@@ -359,7 +359,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Admin, 1, [], [], ['bob-device']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Admin, 1, [], [], ['bob-device']));
         const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member }] };
         const send = vi.fn();
 
@@ -376,8 +376,8 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('alice', new GroupMember('alice', 'alice', ChatPrivileges.Owner, 1, [], [], ['alice-device']));
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
+        state.members.set('alice', new GroupMember('alice', ChatPrivileges.Owner, 1, [], [], ['alice-device']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
         const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member }, { id: 'member-carol', userTag: 'carol', privilege: ChatPrivileges.Member }] };
         const send = vi.fn();
 
@@ -466,7 +466,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, [], [], ['bob-device']));
         const dependencies = chatDependencies({ members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member }] });
 
         await new LedgerSyncService(p, log.repository, groups.repository, replayService({ state }), groupKeys(), ...dependencies).sync(GROUP_ID);
@@ -479,7 +479,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone']));
         const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member, connectionIds: ['bob-laptop', 'bob-phone'] }] };
         const send = vi.fn();
 
@@ -497,7 +497,7 @@ describe('syncing', () => {
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const profileKey = Buffer.alloc(32, 8).toString('base64');
         const state = new GroupState(GROUP_ID);
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone'], profileKey));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone'], profileKey));
         const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member, connectionIds: ['bob-phone'], profileKey: null }] };
         const send = vi.fn();
 
@@ -514,7 +514,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('bob', new GroupMember('bob', 'bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone']));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 1, ['key'], [], ['bob-phone']));
         const chat = { members: [{ id: 'member-bob', userTag: 'bob', privilege: ChatPrivileges.Member, connectionIds: null }] };
         const send = vi.fn();
 
@@ -531,7 +531,7 @@ describe('syncing', () => {
         const groups = groupRepository();
         const { provider: p } = provider([{ version: 1, archived: false, hasMore: false, events: [event(1)] }]);
         const state = new GroupState(GROUP_ID);
-        state.members.set('carol', new GroupMember('carol', 'carol', ChatPrivileges.Member, 1, [], [], ['carol-device']));
+        state.members.set('carol', new GroupMember('carol', ChatPrivileges.Member, 1, [], [], ['carol-device']));
         const chat = { members: [{ userTag: 'bob', privilege: ChatPrivileges.Member }] };
 
         const sut = new LedgerSyncService(p, log.repository, groups.repository, replayService({ state, halted: { version: 1, reason: 'bad' } }), groupKeys(), ...chatDependencies(chat));

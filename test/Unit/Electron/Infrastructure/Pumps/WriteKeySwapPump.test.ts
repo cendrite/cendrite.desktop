@@ -21,7 +21,7 @@ const b64 = (key: Buffer) => key.toString('base64');
 function replayed(member: { writeKeys?: string[]; inviteKeys?: string[]; profileKey?: string } | null, stalledAt: number | null = null): Result<ReplayResult> {
     const state = new GroupState(GROUP_ID);
     if (member) {
-        state.members.set(TAG, new GroupMember(TAG, 'Bob', ChatPrivileges.Member, 1, member.writeKeys ?? [], member.inviteKeys ?? [], [], member.profileKey ?? null));
+        state.members.set(TAG, new GroupMember(TAG, ChatPrivileges.Member, 1, member.writeKeys ?? [], member.inviteKeys ?? [], [], member.profileKey ?? null));
     }
     return Result.success({ state, rejected: [], verified: [], halted: null, stalledAt });
 }

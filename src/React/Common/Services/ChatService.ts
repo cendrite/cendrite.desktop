@@ -152,7 +152,7 @@ export class ChatService {
         const chatMember = new ChatMemberViewModel(
             memberDto.id,
             memberDto.privelege,
-            memberDto.displayName,
+            memberDto.username,
             memberDto.userTag,
             memberDto.connectionsIds ?? [],
             contact,
@@ -183,7 +183,7 @@ export class ChatService {
             return new ChatMemberViewModel(
                 memberDto.id,
                 memberDto.privelege,
-                memberDto.displayName,
+                memberDto.username,
                 memberDto.userTag,
                 memberDto.connectionsIds ?? [],
                 contact,
@@ -208,7 +208,7 @@ export class ChatService {
                 return new ChatMemberViewModel(
                     memberDto.id,
                     memberDto.privelege,
-                    memberDto.displayName,
+                    memberDto.username,
                     memberDto.userTag,
                     memberDto.connectionsIds ?? [],
                     contact,

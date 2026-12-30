@@ -84,7 +84,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         const existing = await this.chatStore.getChat(payload.chatId);
         const chat = existing
             ? await this.chatStore.getChatWithMembers(payload.chatId)
-            : await this.chatStore.create(new Chat(payload.chatId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend, friend.profile?.name ?? friend.id)], []));
+            : await this.chatStore.create(new Chat(payload.chatId, [ChatMember.create(uuid().toString(), ChatPrivileges.Member, friend)], []));
         if (!chat.members.some((member) => member.userTag === friend.id)) {
             console.warn(`ChatMessageHandler: dropped a direct message from ${senderId}, chat ${payload.chatId} is not with ${friend.id}`);
             return PayloadOutcome.Handled;
@@ -185,6 +185,6 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
 
     private senderNameFor(chat: Chat, senderId: string): string | null {
         const sender = chat.members.find((member) => member.devices.includes(senderId));
-        return sender?.friend?.profile?.name ?? sender?.displayName ?? null;
+        return (sender?.friend?.profile ?? sender?.profile)?.name ?? sender?.userTag ?? null;
     }
 }

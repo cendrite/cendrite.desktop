@@ -164,7 +164,6 @@ function created(): LedgerOperation {
     return new GroupCreatedOperation('alice', 'Trip', [
         new GroupMemberRef(
             'alice',
-            'Alice',
             ChatPrivileges.Owner,
             null,
             [writeKeyPair.publicKey.toString('base64')],
@@ -173,7 +172,6 @@ function created(): LedgerOperation {
         ),
         new GroupMemberRef(
             'bob',
-            'Bob',
             ChatPrivileges.Member,
             null,
             [],
@@ -472,7 +470,6 @@ describe('appending', () => {
         const state = new GroupState(GROUP_ID);
         state.members.set('bob', {
             userTag: 'bob',
-            displayName: 'Bob',
             privilege: ChatPrivileges.Member,
             identityKey: 'bob-identity',
             joinedAtVersion: 2,
@@ -508,7 +505,6 @@ describe('appending', () => {
         const state = new GroupState(GROUP_ID);
         state.members.set('bob', {
             userTag: 'bob',
-            displayName: 'Bob',
             privilege: ChatPrivileges.Member,
             identityKey: 'bob-identity',
             joinedAtVersion: 2,
@@ -574,7 +570,7 @@ describe('appending', () => {
             GROUP_ID,
             new MemberAddedOperation(
                 'alice',
-                new GroupMemberRef('bob', 'Bob', ChatPrivileges.Member, null, [], [Buffer.alloc(32, 0xd4).toString('base64')], []),
+                new GroupMemberRef('bob', ChatPrivileges.Member, null, [], [Buffer.alloc(32, 0xd4).toString('base64')], []),
             ),
         );
 
@@ -649,7 +645,7 @@ describe('handing over ownership', () => {
         const state = new GroupState(GROUP_ID);
         state.version = 4;
         state.headHash = Buffer.alloc(32, 0x5a);
-        state.members.set('bob', new GroupMember('bob', 'Bob', ChatPrivileges.Member, 2, [bobKey.toString('base64')]));
+        state.members.set('bob', new GroupMember('bob', ChatPrivileges.Member, 2, [bobKey.toString('base64')]));
 
         let syncs = 0;
         const writer = new LedgerWriter(

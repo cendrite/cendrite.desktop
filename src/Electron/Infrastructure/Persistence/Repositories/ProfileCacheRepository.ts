@@ -3,6 +3,7 @@ import { In, Not } from 'typeorm';
 import { Repository } from 'typeorm/repository/Repository.js';
 import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
 import { ProfileCache } from '#electron/Domain/Entities/ProfileCache';
+import { ChatMember } from '#electron/Domain/Entities/ChatMember';
 import { getDbContext } from '../Context/DatabaseContext.js';
 
 export class ProfileCacheRepository implements IProfileCacheRepository {
@@ -38,7 +39,14 @@ export class ProfileCacheRepository implements IProfileCacheRepository {
     }
 
     public async deleteExcept(versions: string[]): Promise<void> {
-        await this.profiles.delete({ version: Not(In(versions)) });
+        const members = this.profiles.manager.getRepository(ChatMember).createQueryBuilder('member').select('member.profileVersion').where('member.profileVersion IS NOT NULL');
+
+        await this.profiles
+            .createQueryBuilder()
+            .delete()
+            .where({ version: Not(In(versions)) })
+            .andWhere(`version NOT IN (${members.getQuery()})`)
+            .execute();
     }
 
     public async deleteAll(): Promise<void> {

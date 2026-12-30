@@ -51,7 +51,7 @@ export class FriendRequestHandler implements IPayloadHandler<FriendRequestPayloa
             title: 'Friend request',
             description: `${name} sent you a friend request`,
             occurredOn: new Date().toISOString(),
-            data: { tag, username: name, displayName: null, avatarKey },
+            data: { tag, username: name, avatarKey },
         };
         this.rendererEventDispatcher.dispatch('changeEvent', event);
     }

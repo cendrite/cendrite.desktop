@@ -40,15 +40,15 @@ async function receive(senderId: string, members: unknown[]) {
 
 describe('saving the sender name with a message', () => {
     test.each([
-        ['a member who is not a friend', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: null }, 'Bob'],
-        ['a friend with a newer name', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { profile: { name: 'Bobby' } } }, 'Bobby'],
-        ['a friend not cached yet', { userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: { profile: null } }, 'Bob'],
+        ['a member who is not a friend', { userTag: 'bob', devices: ['bob-laptop'], profile: { name: 'Bob' }, friend: null }, 'Bob'],
+        ['a friend with a newer name', { userTag: 'bob', devices: ['bob-laptop'], profile: null, friend: { profile: { name: 'Bobby' } } }, 'Bobby'],
+        ['a member with no profile yet', { userTag: 'bob', devices: ['bob-laptop'], profile: null, friend: { profile: null } }, 'bob'],
     ])('stores and shows the name of %s', async (_name, member, expected) => {
         expect(await receive('bob-laptop', [member])).toEqual({ stored: expected, shown: expected });
     });
 
     test('saves no name for a device that belongs to no member', async () => {
-        const result = await receive('alice-phone', [{ userTag: 'bob', devices: ['bob-laptop'], displayName: 'Bob', friend: null }]);
+        const result = await receive('alice-phone', [{ userTag: 'bob', devices: ['bob-laptop'], profile: null, friend: null }]);
 
         expect(result).toEqual({ stored: null, shown: null });
     });

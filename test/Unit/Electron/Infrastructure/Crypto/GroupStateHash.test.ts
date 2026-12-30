@@ -18,8 +18,8 @@ function state(members: GroupMember[], name: string | null = 'Trip', messageTtl:
     return s;
 }
 
-const alice = () => new GroupMember('alice', 'Alice', ChatPrivileges.Owner, 1, ['wk-a'], [], ['a-laptop', 'a-phone']);
-const bob = () => new GroupMember('bob', 'Bob', ChatPrivileges.Member, 1, [], ['ik-b'], ['b-laptop']);
+const alice = () => new GroupMember('alice', ChatPrivileges.Owner, 1, ['wk-a'], [], ['a-laptop', 'a-phone']);
+const bob = () => new GroupMember('bob', ChatPrivileges.Member, 1, [], ['ik-b'], ['b-laptop']);
 
 const u32 = (n: number) => {
     const b = Buffer.alloc(4);
@@ -61,16 +61,9 @@ describe('group state hash', () => {
     });
 
     test('does not depend on the order members or keys were added in', () => {
-        const reordered = new GroupMember('alice', 'Alice', ChatPrivileges.Owner, 1, ['wk-a'], [], ['a-phone', 'a-laptop']);
+        const reordered = new GroupMember('alice', ChatPrivileges.Owner, 1, ['wk-a'], [], ['a-phone', 'a-laptop']);
 
         expect(groupStateHash(state([bob(), reordered]))).toEqual(groupStateHash(state([alice(), bob()])));
-    });
-
-    test('ignores display names, which are not membership', () => {
-        const renamed = alice();
-        renamed.displayName = 'Ali';
-
-        expect(groupStateHash(state([renamed, bob()]))).toEqual(groupStateHash(state([alice(), bob()])));
     });
 
     test('changes with a privilege, a key or a device', () => {

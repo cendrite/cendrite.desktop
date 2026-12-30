@@ -4,7 +4,6 @@ import { LedgerOperationType } from '../Enums/LedgerOperationType.js';
 export class GroupMemberRef {
     constructor(
         public readonly userTag: string,
-        public readonly displayName: string,
         public readonly privilege: ChatPrivileges,
         public readonly profileKey: string | null,
         public readonly writeKeys: string[],

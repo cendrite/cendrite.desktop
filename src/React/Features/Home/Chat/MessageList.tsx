@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 import { MessageViewModel } from '@/React/Models/MessageViewModel.ts';
 import MessageBubble from './MessageBubble.tsx';
 import { senderNameFor } from './MessageSender.ts';
@@ -161,6 +162,8 @@ const MessageList: React.FC<MessageListProps> = ({ chat }) => {
     const { container, content, showJump, onScroll, jumpToBottom } = useChatScroll(chat);
 
     const isMine = (senderId: string) => user?.IsUserConnectionId(senderId) ?? false;
+    const senders = chat.isGroup ? chat.chatMembers.filter((member) => chat.messages.some((message) => member.devices.includes(message.senderId))) : [];
+    useRefreshProfiles(senders.map((member) => member.userTag));
 
     return (
         <div className="relative flex-1 min-h-0">

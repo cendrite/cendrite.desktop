@@ -29,16 +29,16 @@ function stateWith(...members: GroupMember[]) {
     return state;
 }
 
-const alice = (privilege = ChatPrivileges.Owner) => new GroupMember(ALICE, 'Alice', privilege, 1, [ALICE_KEY], [], ['alice-laptop', 'alice-phone']);
-const bob = () => new GroupMember(BOB, 'Bob', ChatPrivileges.Member, 1, ['bob-key'], [], ['bob-laptop']);
-const carol = (inviteKeys = ['carol-invite']) => new GroupMember(CAROL, 'Carol', ChatPrivileges.Member, 6, [], inviteKeys, ['carol-laptop']);
+const alice = (privilege = ChatPrivileges.Owner) => new GroupMember(ALICE, privilege, 1, [ALICE_KEY], [], ['alice-laptop', 'alice-phone']);
+const bob = () => new GroupMember(BOB, ChatPrivileges.Member, 1, ['bob-key'], [], ['bob-laptop']);
+const carol = (inviteKeys = ['carol-invite']) => new GroupMember(CAROL, ChatPrivileges.Member, 6, [], inviteKeys, ['carol-laptop']);
 const replayed = (state: GroupState) => Result.success<ReplayResult>({ state, rejected: [], verified: [], halted: null, stalledAt: null });
 
 function invite() {
     return new GroupChangeEvent(
         'event-1',
         GROUP_ID,
-        new MemberAddedOperation(ALICE, new GroupMemberRef(CAROL, 'Carol', ChatPrivileges.Member, null, [], ['carol-invite'], ['carol-laptop'])),
+        new MemberAddedOperation(ALICE, new GroupMemberRef(CAROL, ChatPrivileges.Member, null, [], ['carol-invite'], ['carol-laptop'])),
         { 'carol-laptop': 'carol-private' },
         new Date(1),
     );
@@ -91,7 +91,7 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
         { get: async () => ({ connectionId: 'alice-laptop' }) } as never,
         chatStore as never,
         ledgerWriter as never,
-        { getById: async () => ({ id: CAROL, profile: { name: 'Carol' }, connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
+        { getById: async () => ({ id: CAROL, profileKey: 'carol-key', connectionIds: [{ connectionId: 'carol-laptop' }, { connectionId: 'carol-phone' }] }) } as never,
         ledgerSyncService as never,
         eventRepository as never,
         sessionManager as never,
@@ -103,7 +103,7 @@ function setup({ syncState = stateWith(alice(), bob()), afterAppend, group = new
 }
 
 describe('adding a member', () => {
-    test('queues one invite key per device of the friend', async () => {
+    test('queues one invite key per device of the friend, with their profile key', async () => {
         const { sut, eventRepository, ledgerWriter } = setup();
 
         const result = await sut.addMember(GROUP_ID, CAROL);
@@ -113,7 +113,7 @@ describe('adding a member', () => {
         expect(Object.keys(event.inviteKeys)).toEqual(['carol-laptop', 'carol-phone']);
         expect(event.operation.member.inviteKeys).toHaveLength(2);
         expect(event.operation.member.privilege).toBe(ChatPrivileges.Member);
-        expect(event.operation.member.displayName).toBe('Carol');
+        expect(event.operation.member.profileKey).toBe('carol-key');
         expect(ledgerWriter.append).not.toHaveBeenCalled();
     });
 
@@ -139,7 +139,7 @@ describe('adding a member before the first message', () => {
         const result = await sut.addMember(GROUP_ID, CAROL);
 
         expect(result.success).toBe(true);
-        expect(chatStore.addMembers.mock.calls[0][1].map((member) => [member.userTag, member.displayName])).toEqual([[CAROL, 'Carol']]);
+        expect(chatStore.addMembers.mock.calls[0][1].map((member) => member.userTag)).toEqual([CAROL]);
         expect(eventRepository.appendEvent).not.toHaveBeenCalled();
         expect(ledgerSyncService.sync).not.toHaveBeenCalled();
         expect(windowSend).toHaveBeenCalledWith('eventMessage', { kind: 'groupChanged', groupId: GROUP_ID });

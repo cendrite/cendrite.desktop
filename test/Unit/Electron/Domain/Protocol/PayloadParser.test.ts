@@ -16,7 +16,7 @@ import { DeliveryStatus } from '../../../../../src/Shared/Enums/DeliveryStatus.j
 const GROUP_ID = '0199673a-3c1e-7c2b-9f2e-5d8b1a4c7e10';
 const DIRECT_CHAT_ID = '3f2b8c1d9e4a7b6c5d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e';
 const media = [new MediaPointer('media-1', 'image/png', 'iv', 'key')];
-const member = new GroupMemberRef('alice', 'Alice', ChatPrivileges.Owner, null, ['write'], [], ['alice-laptop']);
+const member = new GroupMemberRef('alice', ChatPrivileges.Owner, null, ['write'], [], ['alice-laptop']);
 
 const sent = (payload: object) => JSON.stringify(payload);
 

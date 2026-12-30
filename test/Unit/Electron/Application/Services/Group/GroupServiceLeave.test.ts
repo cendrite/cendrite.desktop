@@ -21,8 +21,8 @@ const BOB = '222222222222';
 function stateWith(alice: ChatPrivileges | null, bob: ChatPrivileges | null = ChatPrivileges.Owner) {
     const state = new GroupState(GROUP_ID);
     state.headHash = Buffer.alloc(32, 5);
-    if (alice !== null) state.members.set(ALICE, new GroupMember(ALICE, 'Alice', alice, 1, [ALICE_KEY, 'alice-phone-key'], [], ['alice-laptop', 'alice-phone']));
-    if (bob !== null) state.members.set(BOB, new GroupMember(BOB, 'Bob', bob, 1, ['bob-key'], [], ['bob-laptop']));
+    if (alice !== null) state.members.set(ALICE, new GroupMember(ALICE, alice, 1, [ALICE_KEY, 'alice-phone-key'], [], ['alice-laptop', 'alice-phone']));
+    if (bob !== null) state.members.set(BOB, new GroupMember(BOB, bob, 1, ['bob-key'], [], ['bob-laptop']));
     return state;
 }
 

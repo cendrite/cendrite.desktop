@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Radio, RadioGroup } from '@headlessui/react';
 import { TrashIcon, XIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
@@ -49,6 +50,7 @@ const ManageMembersModal: React.FC<ManageMembersModalProps> = ({ chat, privilege
     const [removedTags, setRemovedTags] = useState<string[]>([]);
     const [confirmingTag, setConfirmingTag] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    useRefreshProfiles(isOpen ? chat.chatMembers.map((member) => member.userTag) : []);
 
     useEffect(() => {
         setChangedRoles((current) =>

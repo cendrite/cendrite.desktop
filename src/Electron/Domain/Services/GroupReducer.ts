@@ -110,12 +110,12 @@ export function applyOperation(state: GroupState, operation: LedgerOperation, co
                     member.userTag,
                     new GroupMember(
                         member.userTag,
-                        member.displayName,
                         member.privilege,
                         context.version,
                         [...member.writeKeys],
                         [...member.inviteKeys],
                         member.connectionIds,
+                        member.profileKey ?? null,
                     ),
                 );
             }
@@ -127,12 +127,12 @@ export function applyOperation(state: GroupState, operation: LedgerOperation, co
                 operation.member.userTag,
                 new GroupMember(
                     operation.member.userTag,
-                    operation.member.displayName,
                     operation.member.privilege,
                     context.version,
                     [],
                     [...operation.member.inviteKeys],
                     [...operation.member.connectionIds],
+                    operation.member.profileKey ?? null,
                 ),
             );
             break;

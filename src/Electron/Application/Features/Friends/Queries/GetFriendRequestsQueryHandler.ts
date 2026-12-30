@@ -12,7 +12,7 @@ export class GetFriendRequestsQueryHandler implements Handler<GetFriendRequestsQ
         const requests = await this.friendRequestRepository.getAll();
 
         return Result.success(
-            requests.map(({ tag, profile }): FriendRequestDto => ({ userTag: tag, username: profile?.name ?? tag, displayName: null, avatarKey: profile?.avatarKey ?? null, isSeen: false })),
+            requests.map(({ tag, profile }): FriendRequestDto => ({ userTag: tag, username: profile?.name ?? tag, avatarKey: profile?.avatarKey ?? null, isSeen: false })),
         );
     }
 }

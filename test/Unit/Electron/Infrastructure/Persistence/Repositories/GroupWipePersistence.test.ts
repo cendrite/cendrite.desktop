@@ -54,7 +54,7 @@ describe('wiping one group from the local database', () => {
         const keys = new GroupKeyRepository();
 
         for (const [index, id] of [GROUP, OTHER].entries()) {
-            await chats.create(new Chat(id, [ChatMember.createExternal(`0199673a-3c1e-7c2b-9f2e-5d8b1a4c7f1${index}`, ChatPrivileges.Member, 'bob', 'Bob', ['bob'])], [], 'Trip'));
+            await chats.create(new Chat(id, [ChatMember.createExternal(`0199673a-3c1e-7c2b-9f2e-5d8b1a4c7f1${index}`, ChatPrivileges.Member, 'bob', ['bob'])], [], 'Trip'));
             const messageId = `0199673a-3c1e-7c2b-9f2e-5d8b1a4c7f2${index}`;
             await chats.storeMessage(new Message(messageId, id, 'bob', new Date(), 'hi', [new MessageMedia(`0199673a-3c1e-7c2b-9f2e-5d8b1a4c7f3${index}`, 0 as never, messageId)], DeliveryStatus.Received, 'token'));
             await log.append([record(id)]);

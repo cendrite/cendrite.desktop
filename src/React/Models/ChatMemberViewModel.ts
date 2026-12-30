@@ -4,7 +4,7 @@ import { Contact } from "./Contact.ts";
 export class ChatMemberViewModel {
     id: string;
     privilege: ChatPrivileges;
-    displayName: string | null;
+    username: string | null;
     userTag: string;
     connectionIds: string[];
     avatarKey: string | null;
@@ -14,7 +14,7 @@ export class ChatMemberViewModel {
     constructor(
         id: string,
         privilege: ChatPrivileges,
-        displayName: string | null,
+        username: string | null,
         userTag: string,
         connectionIds: string[],
         contact: Contact | null,
@@ -22,7 +22,7 @@ export class ChatMemberViewModel {
     ) {
         this.id = id;
         this.privilege = privilege;
-        this.displayName = displayName;
+        this.username = username;
         this.userTag = userTag;
         this.connectionIds = connectionIds;
         this.contact = contact;
@@ -30,7 +30,7 @@ export class ChatMemberViewModel {
     }
 
     public get name(): string {
-        return this.contact?.username ?? this.displayName ?? this.userTag;
+        return this.contact?.username ?? this.username ?? this.userTag;
     }
 
     public get avatar(): string | null {

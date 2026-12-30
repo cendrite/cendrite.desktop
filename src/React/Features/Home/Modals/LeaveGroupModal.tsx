@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Radio, RadioGroup } from '@headlessui/react';
 import clsx from 'clsx';
 import { ChatViewModel } from '@/React/Models/ChatViewModel.ts';
@@ -24,6 +25,7 @@ const LeaveGroupModal: React.FC<LeaveGroupModalProps> = ({ chat, privilege, isOp
     const [error, setError] = useState<string | null>(null);
 
     const members = chat.chatMembers;
+    useRefreshProfiles(isOpen ? members.map((member) => member.userTag) : []);
     const choosingOwner =
         !draft &&
         privilege === ChatPrivileges.Owner &&

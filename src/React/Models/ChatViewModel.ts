@@ -39,7 +39,7 @@ export class ChatViewModel {
 
         return (
             this.groupName ??
-            this.chatMembers.map((member) => member.displayName ?? member.contact?.username).join(', ')
+            this.chatMembers.map((member) => member.name).join(', ')
         );
     }
 

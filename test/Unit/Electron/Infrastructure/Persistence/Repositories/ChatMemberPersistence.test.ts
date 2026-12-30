@@ -25,7 +25,7 @@ beforeAll(async () => {
 describe('storing a chat member privilege', () => {
     test('comes back as a number and follows a change', async () => {
         const store = new ChatStore();
-        await store.create(new Chat(CHAT_ID, [ChatMember.createExternal(MEMBER_ID, ChatPrivileges.Member, 'bob', 'Bob', ['bob-device'])], [], 'Trip'));
+        await store.create(new Chat(CHAT_ID, [ChatMember.createExternal(MEMBER_ID, ChatPrivileges.Member, 'bob', ['bob-device'])], [], 'Trip'));
 
         expect((await store.getChatWithMembers(CHAT_ID)).members[0].privilege).toBe(ChatPrivileges.Member);
 

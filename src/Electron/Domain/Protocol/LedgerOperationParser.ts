@@ -84,7 +84,6 @@ export function isMemberRef(value: unknown): value is GroupMemberRef {
     return (
         isObject(value) &&
         typeof value.userTag === 'string' &&
-        typeof value.displayName === 'string' &&
         isPrivilege(value.privilege) &&
         (value.profileKey === null || value.profileKey === undefined || isProfileKey(value.profileKey)) &&
         isArrayOf(value.writeKeys, isString) &&

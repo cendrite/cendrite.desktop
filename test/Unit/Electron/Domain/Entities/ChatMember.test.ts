@@ -14,15 +14,14 @@ function friend(): Friend {
 
 describe('a member created from a friend', () => {
     test('takes its tag and devices from the friend', () => {
-        const member = ChatMember.create('m1', ChatPrivileges.Member, friend(), 'Alice');
+        const member = ChatMember.create('m1', ChatPrivileges.Member, friend());
 
         expect(member.userTag).toBe('alice');
-        expect(member.displayName).toBe('Alice');
         expect(member.devices).toEqual(['device-a', 'device-b']);
     });
 
     test('keeps its tag when the friend link is cleared', () => {
-        const member = ChatMember.create('m1', ChatPrivileges.Member, friend(), 'Alice');
+        const member = ChatMember.create('m1', ChatPrivileges.Member, friend());
         member.friend = null;
 
         expect(member.userTag).toBe('alice');
@@ -31,17 +30,16 @@ describe('a member created from a friend', () => {
 });
 
 describe('a member who is not a friend', () => {
-    test('carries its own tag, name and devices', () => {
-        const member = ChatMember.createExternal('m2', ChatPrivileges.Member, 'carol', 'Carol', ['device-c']);
+    test('carries its own tag and devices', () => {
+        const member = ChatMember.createExternal('m2', ChatPrivileges.Member, 'carol', ['device-c']);
 
         expect(member.friend).toBeNull();
         expect(member.userTag).toBe('carol');
-        expect(member.displayName).toBe('Carol');
         expect(member.devices).toEqual(['device-c']);
     });
 
     test('has no devices until the ledger says so', () => {
-        const member = ChatMember.createExternal('m2', ChatPrivileges.Member, 'carol', 'Carol');
+        const member = ChatMember.createExternal('m2', ChatPrivileges.Member, 'carol');
 
         expect(member.devices).toEqual([]);
     });

@@ -8,6 +8,7 @@ import { ProfileCache } from '../../../../../../src/Electron/Domain/Entities/Pro
 import { FriendRequest } from '../../../../../../src/Electron/Domain/Entities/FriendRequest.js';
 import { FriendRequestRepository } from '../../../../../../src/Electron/Infrastructure/Persistence/Repositories/FriendRequestRepository.js';
 import { FriendRepository } from '../../../../../../src/Electron/Infrastructure/Persistence/Repositories/FriendRepository.js';
+import { ProfileCacheRepository } from '../../../../../../src/Electron/Infrastructure/Persistence/Repositories/ProfileCacheRepository.js';
 import { ChatPrivileges } from '../../../../../../src/Shared/Enums/ChatPrivileges.js';
 
 beforeAll(async () => {
@@ -49,4 +50,18 @@ test('a friend request and a friend load their cached profile', async () => {
 
     expect(request.profile?.name).toBe('Carol');
     expect(friend.profile?.name).toBe('Carol');
+});
+
+test('a group member loads the profile of the key they published, and the cache cleanup keeps it', async () => {
+    const sut = new ChatStore();
+    const cache = new ProfileCacheRepository();
+    await getDbContext().getRepository(ProfileCache).save(new ProfileCache('erin-version', 'Erin', null, 'erin-avatar', null, new Date()));
+    await getDbContext().getRepository(ProfileCache).save(new ProfileCache('gone-version', 'Gone', null, null, null, new Date()));
+    await sut.create(new Chat('group-1', [ChatMember.createExternal('m1', ChatPrivileges.Member, 'erin', [], 'erin-key', 'erin-version')], [], 'Trip'));
+
+    await cache.deleteExcept([]);
+
+    const chat = await sut.getChatWithMembers('group-1');
+    expect(chat.members[0].profile?.name).toBe('Erin');
+    expect(await cache.get('gone-version')).toBeNull();
 });

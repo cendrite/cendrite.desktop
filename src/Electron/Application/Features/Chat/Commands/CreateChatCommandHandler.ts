@@ -24,7 +24,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
             throw new Error('Friend not found');
         }
 
-        const chatMembers = friend.map((f) => ChatMember.create(uuid().toString(), cmd.chatMemberPrivilege, f, f.profile?.name ?? f.id));
+        const chatMembers = friend.map((f) => ChatMember.create(uuid().toString(), cmd.chatMemberPrivilege, f));
 
         const newChat = new Chat(cmd.chatId, chatMembers, [], cmd.groupName);
 
@@ -51,7 +51,7 @@ export class CreateChatCommandHandler implements Handler<CreateChatCommand, Chat
                     member.friend?.id ?? null,
                     member.userTag,
                     member.privilege,
-                    profile?.name ?? member.displayName ?? member.userTag,
+                    profile?.name ?? member.userTag,
                     member.devices,
                     profile?.avatarKey ?? null,
                 );

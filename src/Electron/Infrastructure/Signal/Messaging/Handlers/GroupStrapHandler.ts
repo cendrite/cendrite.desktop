@@ -59,7 +59,6 @@ export class GroupStrapHandler implements IPayloadHandler<GroupStrapPayload> {
                     uuid().toString(),
                     member.privilege,
                     member.userTag,
-                    member.displayName,
                     member.connectionIds,
                     member.profileKey ?? null,
                     member.profileKey ? deriveProfileVersion(Buffer.from(member.profileKey, 'base64')) : null,

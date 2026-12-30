@@ -43,7 +43,7 @@ async function storeFriend(id: string): Promise<Friend> {
 describe('a group chat', () => {
     test('stores a member who is not a friend', async () => {
         const sut = new ChatStore();
-        const external = ChatMember.createExternal('m1', ChatPrivileges.Member, 'carol', 'Carol', ['carol-device']);
+        const external = ChatMember.createExternal('m1', ChatPrivileges.Member, 'carol', ['carol-device']);
 
         await sut.create(new Chat(GROUP_ID, [external], [], 'Trip'));
 
@@ -57,7 +57,7 @@ describe('a group chat', () => {
 
     test('keeps the sender name on a message after the member is removed', async () => {
         const sut = new ChatStore();
-        await sut.create(new Chat(GROUP_ID, [ChatMember.createExternal('m1', ChatPrivileges.Member, 'carol', 'Carol', ['carol-device'])], [], 'Trip'));
+        await sut.create(new Chat(GROUP_ID, [ChatMember.createExternal('m1', ChatPrivileges.Member, 'carol', ['carol-device'])], [], 'Trip'));
         await sut.storeMessage(new Message('msg-1', GROUP_ID, 'carol-device', new Date(1), 'hi', [], DeliveryStatus.Received, 'token', 'Carol'));
 
         await sut.removeMembers(['m1']);

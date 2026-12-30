@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import { ChatMemberViewModel } from '@/React/Models/ChatMemberViewModel.ts';
 import Avatar from './Avatar.tsx';
+import { useRefreshProfiles } from '@/React/Common/Hooks/ProfileRefresh.ts';
 
 interface AvatarStackProps {
     members: ChatMemberViewModel[];
@@ -15,6 +16,7 @@ const positions: Record<number, string[]> = {
 
 const AvatarStack: React.FC<AvatarStackProps> = ({ members, className }) => {
     const shown = members.slice(0, 3);
+    useRefreshProfiles(shown.map((member) => member.userTag));
 
     if (shown.length < 2) {
         const member = shown[0];
