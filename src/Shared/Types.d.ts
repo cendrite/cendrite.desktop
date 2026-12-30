@@ -28,7 +28,8 @@ declare global {
         | { kind: 'friendDevicesChanged'; tag: string; connectionIds: string[] }
         | { kind: 'ownDevicesChanged'; connectionIds: string[] }
         | { kind: 'ownAvatarChanged'; avatarKey: string | null }
-        | { kind: 'profilesChanged'; profiles: ProfileContract[] };
+        | { kind: 'profilesChanged'; profiles: ProfileContract[] }
+        | { kind: 'mutesChanged'; chatIds: string[] };
 
     interface AppEventMap {
         changeEvent: ChangeEvent;

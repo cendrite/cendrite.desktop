@@ -11,7 +11,7 @@ function setup(options: { senderTag?: string } = {}) {
     const deviceProvider = { lookupUser: vi.fn(async () => Result.success(chain)) };
     const userRepository = { get: async () => ({ userTag: 'alice' }) };
     const friendRepository = { getAll: vi.fn(async () => [{ id: 'bob' }]) };
-    const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: { carol: { addedAt: 1, profileKey: 'carol-key' } } })) };
+    const accountStoreService = { syncStore: vi.fn(async () => Result.success({ friends: { carol: { addedAt: 1, profileKey: 'carol-key' } }, chats: {} })) };
     const friendService = { syncFriend: vi.fn(async () => Result.success({})), announceRemoved: vi.fn() };
     const send = vi.fn();
 

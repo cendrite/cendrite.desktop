@@ -1,6 +1,7 @@
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IFriendRequestRepository } from '#electron/Application/Contracts/Repositories/IFriendRequestRepository';
 import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
+import { IChatSettingRepository } from '#electron/Application/Contracts/Repositories/IChatSettingRepository';
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { AccountStoreOperation } from '#electron/Domain/AccountStore/AccountStoreOperation';
 import { Friend } from '#electron/Domain/Aggregates/Friend';
@@ -11,6 +12,7 @@ import { ErrorMessage } from '#shared/Result/ErrorMessage';
 import { Result } from '#shared/Result/Result';
 import { AccountStoreState } from '#electron/Domain/Entities/AccountStoreState';
 import { FriendRequest } from '#electron/Domain/Entities/FriendRequest';
+import { ChatSetting } from '#electron/Domain/Entities/ChatSetting';
 import { ProfileDocument } from '#electron/Domain/Profile/ProfileDocument';
 import { deriveProfileVersion, encryptProfile } from '#electron/Infrastructure/Crypto/ProfileCodec';
 import {
@@ -48,6 +50,7 @@ export class AccountStoreService implements IAccountStoreService {
         private readonly chatStore: IChatStore,
         private readonly friendRequestRepository: IFriendRequestRepository,
         private readonly profileCacheRepository: IProfileCacheRepository,
+        private readonly chatSettingRepository: IChatSettingRepository,
     ) { }
 
     public async syncStore(): Promise<Result<AccountStoreDocument>> {
@@ -157,6 +160,19 @@ export class AccountStoreService implements IAccountStoreService {
             if (request?.profileKey === entry.profileKey) continue;
 
             await this.friendRequestRepository.save(new FriendRequest(tag, entry.profileKey, entry.receivedAt));
+        }
+
+        const settings = await this.chatSettingRepository.getAll();
+
+        for (const setting of settings) {
+            if (!document.chats[setting.chatId]) await this.chatSettingRepository.delete(setting.chatId);
+        }
+
+        for (const [chatId, entry] of Object.entries(document.chats)) {
+            const setting = settings.find((row) => row.chatId === chatId);
+            if (setting?.muted === entry.muted) continue;
+
+            await this.chatSettingRepository.save(new ChatSetting(chatId, entry.muted));
         }
 
         const profileKeys = [document.profileKey, ...Object.values(document.friends).map((friend) => friend.profileKey), ...Object.values(document.incomingRequests).map((request) => request.profileKey)];

@@ -24,6 +24,7 @@ import { GroupRecordSchema } from '../Schemas/GroupRecordSchema.js';
 import { PrivateTokenSchema } from '../Schemas/PrivateTokenSchema.js';
 import { AccountStoreStateSchema } from '../Schemas/AccountStoreStateSchema.js';
 import { FriendRequestSchema } from '../Schemas/FriendRequestSchema.js';
+import { ChatSettingSchema } from '../Schemas/ChatSettingSchema.js';
 import { ProfileCacheSchema } from '../Schemas/ProfileCacheSchema.js';
 import { MessageMediaSchema } from '../Schemas/MessageMediaSchema.js';
 import { OutboxEventSchema } from '../Schemas/OutboxEventSchema.js';
@@ -73,6 +74,7 @@ export async function initializeDatabase(dbPath: string | null = null): Promise<
             AccountStoreStateSchema,
             FriendRequestSchema,
             ProfileCacheSchema,
+            ChatSettingSchema,
         ],
         migrations: [],
         synchronize: true,

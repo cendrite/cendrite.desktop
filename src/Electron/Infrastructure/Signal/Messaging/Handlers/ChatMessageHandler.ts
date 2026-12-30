@@ -1,6 +1,7 @@
 import { IChatStore } from '#electron/Application/Contracts/Repositories/IChatStore';
 import { IFriendRepository } from '#electron/Application/Contracts/Repositories/IFriendRepository';
 import { IProfileCacheRepository } from '#electron/Application/Contracts/Repositories/IProfileCacheRepository';
+import { IChatSettingRepository } from '#electron/Application/Contracts/Repositories/IChatSettingRepository';
 import { ILedgerSyncService } from '#electron/Application/Contracts/Services/ILedgerSyncService';
 import { IGroupRepository } from '#electron/Application/Contracts/Repositories/IGroupRepository';
 import { IMediaStore } from '#electron/Application/Contracts/Repositories/IMediaStore';
@@ -39,6 +40,7 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
         private readonly sessionManager: ISessionManager,
         private readonly deviceVerifier: IDeviceVerifier,
         private readonly profileCacheRepository: IProfileCacheRepository,
+        private readonly chatSettingRepository: IChatSettingRepository,
     ) { }
 
     public async handlePayload(senderId: string, payload: MessagePayload): Promise<PayloadOutcome> {
@@ -177,7 +179,8 @@ export class ChatMessageHandler implements IPayloadHandler<MessagePayload> {
     }
 
     private async notifyMessage(chat: Chat, senderName: string | null, payload: MessagePayload, mediaCount: number): Promise<void> {
-        if (chat.muted) return;
+        const setting = await this.chatSettingRepository.get(chat.id);
+        if (setting?.muted) return;
 
         const sender = senderName ?? 'New message';
         const title = chat.groupName ? `${sender} in ${chat.groupName}` : sender;

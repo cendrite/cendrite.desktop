@@ -32,6 +32,7 @@ async function receive(senderId: string, members: unknown[]) {
         {} as never,
         {} as never,
         { get: async (version: string) => (version === 'bob-version' ? { version, name: 'Bobby', avatarKey: null } : null) } as never,
+        { get: async () => null } as never,
     );
 
     await sut.handlePayload(senderId, payload);

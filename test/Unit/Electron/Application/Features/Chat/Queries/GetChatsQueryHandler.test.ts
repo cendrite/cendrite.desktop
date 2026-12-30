@@ -23,7 +23,7 @@ test('names friend members from the profile cache and others from their member n
     ];
     const chatStore = { getChats: async () => [new Chat('chat-1', members, [])], getMessages: async () => [] };
     const profileCacheRepository = { getMany: async () => [new ProfileCache('bob-version', 'Bobby', null, 'bob-avatar', null, new Date())] };
-    const sut = new GetChatsQueryHandler(chatStore as never, {} as never, { getIds: async () => [] } as never, profileCacheRepository as never);
+    const sut = new GetChatsQueryHandler(chatStore as never, {} as never, { getIds: async () => [] } as never, profileCacheRepository as never, { getAll: async () => [] } as never);
 
     const result = await sut.handle(new GetChatsQuery(30, 20));
 

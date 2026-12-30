@@ -8,6 +8,7 @@ import { useHomePage } from '@/React/Context/HomePage/HomePageContext';
 import { HomePageActionType } from '@/React/Context/HomePage/HomePageReducer';
 import { useNotifications } from '@/React/Context/Notification/NotificationContext';
 import { NotificationActionType } from '@/React/Context/Notification/NotificationReducer';
+import { MuteChatCommand } from '@/Shared/Chat/MuteChat';
 
 export function useChatSettings() {
     const chatService = React.useMemo(() => new ChatService(), []);
@@ -53,9 +54,18 @@ export function useChatSettings() {
         [chatService, removeChat],
     );
 
-    const muteChat = useCallback((_chatId: string, _duration: number) => {
-        // Implementation for muting a chat
-    }, []);
+    const muteChat = useCallback(
+        async (chatId: string, muted: boolean) => {
+            const result = await window.electron.sendRequestAsync(new MuteChatCommand(chatId, muted));
+            if (!result.success) {
+                console.error('Failed to change mute', result.errorMessage);
+                return;
+            }
+
+            chatDispatch({ type: ChatActionType.SetMuted, payload: { chatIds: result.data } });
+        },
+        [chatDispatch],
+    );
 
     const archiveChat = useCallback((_chatId: string) => {
         // Implementation for archiving a chat

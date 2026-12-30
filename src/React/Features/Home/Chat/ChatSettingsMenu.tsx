@@ -18,7 +18,7 @@ interface ChatSettingsMenu {
 const menuButtonClass = 'w-full text-left px-3 py-2 text-sm text-fg-muted hover:bg-surface-hover rounded-md';
 
 const ChatSettingsMenu: React.FC<ChatSettingsMenu> = ({ chat }) => {
-    const { deleteChat } = useChatSettings();
+    const { deleteChat, muteChat } = useChatSettings();
     const privilege = useGroupPrivilege(chat.id);
     const editable = privilege >= ChatPrivileges.Admin;
     const [addingMember, setAddingMember] = useState(false);
@@ -124,12 +124,12 @@ const ChatSettingsMenu: React.FC<ChatSettingsMenu> = ({ chat }) => {
                                         {({ focus }) => (
                                             <button
                                                 className={`${menuButtonClass} ${focus ? 'bg-surface-hover' : ''}`}
-                                                onClick={() => {
+                                                onClick={async () => {
                                                     close();
-                                                    console.log('Mute', chat.id);
+                                                    await muteChat(chat.id, !chat.muted);
                                                 }}
                                             >
-                                                Mute notifications
+                                                {chat.muted ? 'Unmute notifications' : 'Mute notifications'}
                                             </button>
                                         )}
                                     </MenuItem>

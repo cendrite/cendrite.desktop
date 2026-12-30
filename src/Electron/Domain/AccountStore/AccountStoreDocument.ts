@@ -12,3 +12,7 @@ export class AccountStoreDocument {
         this.profileKey = profileKey;
     }
 }
+
+export function mutedChats(document: AccountStoreDocument): string[] {
+    return Object.entries(document.chats).filter(([, chat]) => chat.muted).map(([chatId]) => chatId);
+}
